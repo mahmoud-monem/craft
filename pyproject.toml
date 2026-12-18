@@ -1,0 +1,13 @@
+[project]
+name = "craft-checker"
+version = "0.1.0"
+description = "Structural checker for the craft plugin"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
