@@ -6,7 +6,7 @@ from checker.checks.scope import plugin_files
 from checker.model import Violation
 from checker.repo import Repo
 
-USER_NAME = r"[^/\\\s\"'`<>()\[\]{}]+"
+USER_NAME = r"[^/\\\s\"'`<>()\[\]{}$%]+"
 HOME_PATH_PATTERN = re.compile(
     rf"(?<![\w.~])(?:/Users/|/home/){USER_NAME}"
     rf"|(?i:[a-z]:\\+users\\+){USER_NAME}"

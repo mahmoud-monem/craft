@@ -66,6 +66,9 @@ def test_two_paths_on_one_line_are_both_reported(tmp_path):
         "/etc/x",
         "/home/<user>",
         r"C:\Users\<user>",
+        "/home/$USER/x",
+        "/home/${USER}/x",
+        r"C:\Users\%USERNAME%\x",
     ],
 )
 def test_portable_or_unrelated_text_passes(tmp_path, text):

@@ -138,7 +138,7 @@ Until task 12 lands there are no plugin references. Builders and reviewers of ta
 - **Integration tests:** the command line on a clean fixture tree exits 0; on a tree with a violation exits 1 and prints `path:line: rule: message`; with no path argument exits 2.
 - **Complexity:** normal. **Depends on:** none.
 
-### Task 2 — Structural checks  `[ ]`
+### Task 2 — Structural checks  `[x]`
 
 - **Goal:** the five checks that need no knowledge of reference content.
 - **Files (create):** `checker/checks/required_files.py`, `line_budget.py`, `skill_frontmatter.py`, `links.py`, `portable_paths.py`, one test file per check, `tests/checker/fixtures/`. **Modify:** `checker/config.py`.
