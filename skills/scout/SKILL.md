@@ -1,6 +1,6 @@
 ---
 name: scout
-description: Dispatches read-only investigators to locate or explain code. Use when the location is unknown, the search is broad, or a flow crosses many files. Picks the model by question difficulty and returns file and line facts with a short conclusion.
+description: Dispatches read-only investigators to locate code or trace a flow across many files. Use when the location is unknown or the search is broad; not for a question one file answers. Picks the model by question difficulty and returns file and line facts with a short conclusion.
 ---
 
 # scout

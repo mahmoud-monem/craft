@@ -14,9 +14,10 @@
 | Unit and integration tests of the checker | `uv run pytest` |
 | Structural check of the plugin | `uv run python -m checker .` |
 | Claude Code manifest validation | `claude plugin validate .` |
-| Load the plugin for one session without installing it | `claude --plugin-dir . plugin details craft@inline` |
+| Show the plugin's inventory and token cost without installing it | `claude --plugin-dir . plugin details craft@inline` |
+| Run one session with the plugin, without installing it | `claude --plugin-dir .` |
 
-`--strict` is not used: it turns the deliberate absence of `version` (C8) into an error, and it adds listing checks (icon, license) that matter only for a public directory submission.
+`--strict` is not used: it turns warnings into errors, and the deliberately absent `version` (C8) is a warning.
 
 Python 3.11 or later, standard library only at runtime. `pytest` is the single development dependency, declared in `pyproject.toml`.
 
@@ -178,7 +179,7 @@ Until task 12 lands there are no plugin references. Builders and reviewers of ta
 - **Files (create):** `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.antigravity-plugin/plugin.json`, `rules/AGENTS.md`, `claude/output-styles/craft.md`, `skills/build/SKILL.md`, `skills/debug/SKILL.md`, `skills/scout/SKILL.md`. **Modify:** `checker/config.py` (required files), `README.md`, `spec.md` section 13.
 - **Content:**
   - The always-on text in full: router, concise rules, "normal mode", and the few lines naming each harness's dispatch and question tools. At most 40 lines.
-  - The Claude manifest points `agents` and `outputStyles` at `claude/`. The output style sets `force-for-plugin: true` and keeps Claude Code's coding instructions.
+  - The Claude manifest points `outputStyles` at `claude/output-styles/`. Tasks 6 and 13 add each agent file to `agents` when they create it. The output style sets `force-for-plugin: true` and keeps Claude Code's coding instructions.
   - Each skill file has final frontmatter and a one-paragraph body; tasks 6, 7 and 14 write the bodies.
 - **Verification on Claude Code:** checker green; `claude plugin validate .` reports no error; with the plugin loaded through `--plugin-dir`, a new session lists `craft:build`, `craft:debug`, `craft:scout`, applies the output style, and holds the always-on text once. A real install waits for task 15, because an enabled plugin changes every session at once.
 - **Verification on Antigravity (owner):** with the folder in place as `~/.gemini/config/plugins/craft`, the plugin appears, the rule loads once, the three skills are found, and nothing in `claude/` or `.claude-plugin/` causes an error.
@@ -188,7 +189,7 @@ Until task 12 lands there are no plugin references. Builders and reviewers of ta
 ### Task 6 — Scout skill  `[ ]`
 
 - **Goal:** `craft:scout` as specified in spec 5.3.
-- **Files (create):** `skills/scout/brief.md`, `claude/agents/scout.md`. **Modify:** `skills/scout/SKILL.md`, `checker/config.py`.
+- **Files (create):** `skills/scout/brief.md`, `claude/agents/scout.md`. **Modify:** `skills/scout/SKILL.md`, `.claude-plugin/plugin.json`, `checker/config.py`.
 - **Content:** dispatch-or-inline rule; tier rubric with one example per tier; brief template; output format; fan-out cap. The Claude agent file sets read-only tools, the fast model, `omitClaudeMd` and `maxTurns`.
 - **Verification:** checker green; one trial dispatch per tier on this repository returns the fixed output format.
 - **Complexity:** normal. **Depends on:** 5.
@@ -231,7 +232,7 @@ All four depend on task 3 and are independent of each other.
 ### Task 13 — Briefs and Claude agent files  `[ ]`
 
 - **Goal:** the builder and reviewer roles of spec section 6.
-- **Files (create):** `skills/build/briefs/builder.md`, `skills/build/briefs/reviewer.md`, `claude/agents/builder.md`, `claude/agents/reviewer.md`. **Modify:** `checker/config.py`.
+- **Files (create):** `skills/build/briefs/builder.md`, `skills/build/briefs/reviewer.md`, `claude/agents/builder.md`, `claude/agents/reviewer.md`. **Modify:** `.claude-plugin/plugin.json`, `checker/config.py`.
 - **Content:**
   - Builder: the TDD loop, run-before-claim, never weaken a test, stop when the plan is wrong, the report block.
   - Reviewer: task scope and branch scope, what to check in each, the bug-hunt section used when the harness has no built-in review, severities, the report block.

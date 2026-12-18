@@ -4,7 +4,7 @@ A personal development workflow plugin for Claude Code and Google Antigravity.
 
 It takes a coding task through a gated flow — brainstorm, design, spec, plan, test-driven execution, review, pull request — and is built to spend as few tokens as it can.
 
-> **Status: design stage.** The spec is approved. The plugin files are not built yet, so the plugin cannot be installed today. The install steps below are the intended procedure and will be verified when the first build lands on `main`.
+> **Status: skeleton stage.** The manifests, the always-on rule and three skill stubs exist on the `feat/craft-v1` branch. The workflow itself is not written yet, so do not install the plugin yet. The install steps below are the intended procedure and will be verified before the first build lands on `main`.
 
 ## What it does
 
