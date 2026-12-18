@@ -23,6 +23,8 @@ REQUIRED_FILES = [
     Path("skills/build/SKILL.md"),
     Path("skills/debug/SKILL.md"),
     Path("skills/scout/SKILL.md"),
+    Path("skills/scout/brief.md"),
+    Path("claude/agents/scout.md"),
 ]
 
 BUDGETS = [
