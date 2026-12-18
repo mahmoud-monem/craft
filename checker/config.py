@@ -56,6 +56,9 @@ ID_PREFIXES = {
     }.items()
 }
 
+REFERENCE_SECTIONS = ("Rules", "Examples", "When not to apply", "Sources")
+CORE_REFERENCE = REFERENCES_FOLDER / "core.md"
+
 RULES_PATH = Path("rules/AGENTS.md")
 OUTPUT_STYLE_PATH = Path("claude/output-styles/craft.md")
 
@@ -67,7 +70,7 @@ def build_checks() -> list[Check]:
         SkillFrontmatterCheck(MAX_DESCRIPTION_WORDS),
         LinkCheck(),
         PortablePathCheck(),
-        ReferenceShapeCheck(),
+        ReferenceShapeCheck(f"{REFERENCES_FOLDER}/**/*.md", REFERENCE_SECTIONS, CORE_REFERENCE),
         RuleIdCheck(ID_PREFIXES),
         AlwaysOnParityCheck(RULES_PATH, OUTPUT_STYLE_PATH),
     ]

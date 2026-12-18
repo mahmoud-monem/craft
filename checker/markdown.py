@@ -8,7 +8,7 @@ from itertools import chain
 FRONTMATTER_FENCE = "---"
 FENCE_PATTERN = re.compile(r"^ {0,3}(`{3,}(?!.*`)|~{3,})(.*)$")
 FRONTMATTER_KEY_PATTERN = re.compile(r"^([A-Za-z_][\w-]*):(.*)$")
-HEADING_PATTERN = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
+HEADING_PATTERN = re.compile(r"^(#{1,6})\s+(.*?)(?:\s+#+)?\s*$")
 LINK_PATTERN = re.compile(
     r"\[[^\]]*\]\("
     r"(?:<(?P<angled>[^>]*)>|(?P<plain>(?:[^()\s]|\([^()\s]*\))+))"

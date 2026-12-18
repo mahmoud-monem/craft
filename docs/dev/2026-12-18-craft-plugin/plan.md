@@ -151,7 +151,7 @@ Until task 12 lands there are no plugin references. Builders and reviewers of ta
 - **Integration test:** a fixture plugin with one violation of each kind reports all five.
 - **Complexity:** normal. **Depends on:** 1.
 
-### Task 3 — Content checks  `[ ]`
+### Task 3 — Content checks  `[x]`
 
 - **Goal:** the three checks that know the reference format and the always-on text.
 - **Files (create):** `checker/checks/reference_shape.py`, `rule_ids.py`, `always_on_parity.py`, one test file per check. **Modify:** `checker/config.py`.

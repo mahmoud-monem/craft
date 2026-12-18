@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from checker.checks.per_file import inspect_each
+from checker.checks.per_file import collect_each, inspect_each
 from checker.markdown import MarkdownParseError
 from checker.model import Violation
 
@@ -47,3 +47,22 @@ def test_unreadable_content_becomes_a_violation_and_other_files_still_run(error,
 def test_programming_error_propagates():
     with pytest.raises(RuntimeError):
         inspect_each([Path("a.md")], "rule-x", raising(RuntimeError("bug")))
+
+
+def test_collect_each_returns_values_by_path_and_violations_for_unreadable_files():
+    broken, fine = Path("broken.md"), Path("fine.md")
+
+    def read(path: Path) -> str:
+        if path == broken:
+            raise MarkdownParseError("frontmatter block is not terminated")
+        return path.name
+
+    assert collect_each([broken, fine], "rule-x", read) == (
+        {fine: "fine.md"},
+        [Violation(broken, None, "rule-x", "frontmatter block is not terminated")],
+    )
+
+
+def test_collect_each_lets_programming_errors_propagate():
+    with pytest.raises(RuntimeError):
+        collect_each([Path("a.md")], "rule-x", raising(RuntimeError("bug")))

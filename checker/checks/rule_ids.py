@@ -1,8 +1,10 @@
+from __future__ import annotations
+
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from checker.checks.per_file import inspect_each
+from checker.checks.per_file import collect_each
 from checker.checks.scope import plugin_files
 from checker.markdown import MarkdownDoc
 from checker.model import Violation
@@ -10,7 +12,7 @@ from checker.repo import Repo
 
 RULE_ID = r"[A-Z]+-[1-9][0-9]*"
 DEFINITION_PATTERN = re.compile(rf"^\s*[-*+]\s+\*\*({RULE_ID})\*\*")
-MENTION_PATTERN = re.compile(rf"(?<![\w-])({RULE_ID})(?![\w-])")
+MENTION_PATTERN = re.compile(rf"(?<![A-Za-z0-9-])({RULE_ID})(?![A-Za-z0-9-])")
 
 
 @dataclass(frozen=True)
@@ -34,7 +36,7 @@ class ScannedFile:
     mentions: tuple[Occurrence, ...]
 
     @classmethod
-    def of(cls, path: Path, lines: tuple[tuple[int, str], ...]) -> "ScannedFile":
+    def of(cls, path: Path, lines: tuple[tuple[int, str], ...]) -> ScannedFile:
         definitions = tuple(
             Occurrence(match[1], path, number)
             for number, text in lines
@@ -55,15 +57,12 @@ class RuleIdCheck:
         self._prefixes = prefixes
 
     def run(self, repo: Repo) -> list[Violation]:
-        scans: dict[Path, ScannedFile] = {}
-
-        def inspect(path: Path) -> list[Violation]:
+        def scan(path: Path) -> ScannedFile:
             lines = MarkdownDoc.parse(repo.read(path)).lines_outside_code
-            scans[path] = ScannedFile.of(path, lines)
-            return []
+            return ScannedFile.of(path, lines)
 
-        unreadable = inspect_each(plugin_files(repo, "**/*.md"), self.name, inspect)
-        defining = {path: scan for path, scan in scans.items() if path in self._prefixes}
+        scans, unreadable = collect_each(plugin_files(repo, "**/*.md"), self.name, scan)
+        defining = {path: file for path, file in scans.items() if path in self._prefixes}
         return [
             *unreadable,
             *self._without_rules(defining),

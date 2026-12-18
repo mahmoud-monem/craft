@@ -145,3 +145,17 @@ def test_lines_outside_code_skip_frontmatter_and_fenced_code_and_keep_file_line_
     doc = MarkdownDoc.parse("---\nname: a\n---\none\n```\ncode\n```\ntwo\n")
 
     assert doc.lines_outside_code == ((4, "one"), (8, "two"))
+
+
+@pytest.mark.parametrize(
+    ("line", "text"),
+    [
+        ("## Rules ##", "Rules"),
+        ("## Rules   ####  ", "Rules"),
+        ("## C#", "C#"),
+        ("## C# ##", "C#"),
+        ("## Rules #x", "Rules #x"),
+    ],
+)
+def test_heading_text_loses_its_closing_hash_sequence(line, text):
+    assert MarkdownDoc.parse(line + "\n").headings == (Heading(2, text, 1),)

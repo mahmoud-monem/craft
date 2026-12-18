@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from itertools import zip_longest
 from pathlib import Path
 
-from checker.checks.per_file import inspect_each
+from checker.checks.per_file import collect_each
 from checker.markdown import MarkdownDoc, count_lines
 from checker.model import Violation
 from checker.repo import Repo
@@ -55,13 +55,11 @@ class AlwaysOnParityCheck:
         return self._compare(repo)
 
     def _compare(self, repo: Repo) -> list[Violation]:
-        bodies: dict[Path, NormalizedBody] = {}
+        def read_body(path: Path) -> NormalizedBody:
+            return NormalizedBody.of(repo.read(path))
 
-        def inspect(path: Path) -> list[Violation]:
-            bodies[path] = NormalizedBody.of(repo.read(path))
-            return []
-
-        unreadable = inspect_each([self._rules_path, self._output_style_path], self.name, inspect)
+        paths = [self._rules_path, self._output_style_path]
+        bodies, unreadable = collect_each(paths, self.name, read_body)
         return unreadable or self._differences(bodies)
 
     def _differences(self, bodies: dict[Path, NormalizedBody]) -> list[Violation]:

@@ -1,16 +1,20 @@
 from pathlib import Path
 
+import pytest
+
 from checker.checks.reference_shape import ReferenceShapeCheck
 from checker.model import Violation
 from checker.repo import Repo
 from tests.checker.tree import write_tree
 
 REFERENCE = "skills/build/references/clean-code.md"
+CORE = Path("skills/build/references/core.md")
+SECTIONS = ("Rules", "Examples", "When not to apply", "Sources")
 
 
 def run_check(root: Path, files: dict[str, str]) -> list[Violation]:
     write_tree(root, files)
-    return ReferenceShapeCheck().run(Repo(root))
+    return ReferenceShapeCheck("skills/build/references/**/*.md", SECTIONS, CORE).run(Repo(root))
 
 
 def sections(*names: str) -> str:
@@ -73,3 +77,47 @@ def test_files_outside_the_build_references_are_out_of_scope(tmp_path):
     files = {"skills/debug/references/techniques.md": "## Anything\n"}
 
     assert run_check(tmp_path, files) == []
+
+
+def test_duplicated_section_is_reported_as_a_duplicate_not_as_out_of_order(tmp_path):
+    files = {REFERENCE: sections("Rules", "Examples", "When not to apply", "Sources", "Rules")}
+
+    assert run_check(tmp_path, files) == [
+        Violation(Path(REFERENCE), 17, "reference-shape", "duplicate section: Rules")
+    ]
+
+
+COMPLETE = "## Rules\n## Examples\n## When not to apply\n## Sources\n"
+
+
+@pytest.mark.parametrize(
+    ("heading", "expected_messages"),
+    [
+        ("## Rules\n", ["duplicate section: Rules"]),
+        ("## rules\n", ["unexpected section: rules"]),
+        ("##  Notes\n", ["unexpected section: Notes"]),
+        ("## Notes ##\n", ["unexpected section: Notes"]),
+        ("## Sources ##\n", ["duplicate section: Sources"]),
+    ],
+)
+def test_extra_heading_forms_are_judged_by_their_cleaned_text(tmp_path, heading, expected_messages):
+    files = {REFERENCE: COMPLETE + heading}
+
+    assert [violation.message for violation in run_check(tmp_path, files)] == expected_messages
+
+
+def test_reference_that_is_not_utf8_becomes_a_violation(tmp_path):
+    (tmp_path / REFERENCE).parent.mkdir(parents=True)
+    (tmp_path / REFERENCE).write_bytes(b"\xff\xfe")
+
+    assert ReferenceShapeCheck("skills/build/references/**/*.md", SECTIONS, CORE).run(
+        Repo(tmp_path)
+    ) == [Violation(Path(REFERENCE), None, "reference-shape", "file is not valid UTF-8")]
+
+
+def test_reference_with_unterminated_frontmatter_becomes_a_violation(tmp_path):
+    files = {REFERENCE: "---\nname: x\n" + COMPLETE}
+
+    assert run_check(tmp_path, files) == [
+        Violation(Path(REFERENCE), None, "reference-shape", "frontmatter block is not terminated")
+    ]

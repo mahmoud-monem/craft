@@ -22,6 +22,10 @@ def run_check(root: Path, files: dict[str, str]) -> list[Violation]:
     return RuleIdCheck(PREFIXES).run(Repo(root))
 
 
+def messages(violations: list[Violation]) -> list[str]:
+    return [violation.message for violation in violations]
+
+
 def test_unique_ids_with_matching_prefixes_pass(tmp_path):
     files = {CLEAN_CODE: "- **CC-1** Name things.\n- **CC-2** Keep it small.\n"}
 
@@ -36,18 +40,13 @@ def test_id_defined_twice_in_one_file_is_reported_on_the_second_definition(tmp_p
     ]
 
 
-def messages(violations: list[Violation]) -> list[str]:
-    return [violation.message for violation in violations]
-
-
 def test_id_defined_in_two_files_is_reported_on_the_later_file(tmp_path):
     files = {CLEAN_CODE: "- **CC-1** One.\n", TESTING: "- **CC-1** Again.\n"}
 
-    violations = run_check(tmp_path, files)
-
-    assert Violation(
-        Path(TESTING), 1, "rule-ids", f"CC-1 is already defined at {CLEAN_CODE}:1"
-    ) in violations
+    assert run_check(tmp_path, files) == [
+        Violation(Path(TESTING), 1, "rule-ids", "CC-1 does not start with TEST-"),
+        Violation(Path(TESTING), 1, "rule-ids", f"CC-1 is already defined at {CLEAN_CODE}:1"),
+    ]
 
 
 def test_definition_with_the_prefix_of_another_file_is_reported(tmp_path):
@@ -128,3 +127,10 @@ def test_unreadable_file_becomes_a_violation(tmp_path):
     assert violations == [
         Violation(Path("skills/build/SKILL.md"), None, "rule-ids", "file is not valid UTF-8")
     ]
+
+
+@pytest.mark.parametrize("citation", ["CC-7", "_CC-7_", "*CC-7*", "(CC-7)", "`CC-7`"])
+def test_undefined_id_is_reported_however_the_citation_is_wrapped(tmp_path, citation):
+    files = {CLEAN_CODE: "- **CC-1** One.\n", "skills/build/SKILL.md": f"See {citation}.\n"}
+
+    assert messages(run_check(tmp_path, files)) == ["CC-7 is not defined anywhere"]
