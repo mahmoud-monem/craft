@@ -125,7 +125,7 @@ IDs are never renumbered. `core.md` cites the IDs of the rules it distills and d
 
 Until task 12 lands there are no plugin references. Builders and reviewers of tasks 1–4 follow the owner's global rules.
 
-### Task 1 — Checker core  `[ ]`
+### Task 1 — Checker core  `[x]`
 
 - **Goal:** the checker's model, file access, markdown parser, runner and command line, with no rules yet.
 - **Files (create):** `pyproject.toml`, `.gitignore`, `checker/__init__.py`, `checker/model.py` (`Violation`, `Check`), `checker/repo.py`, `checker/markdown.py`, `checker/runner.py`, `checker/config.py`, `checker/__main__.py`, `tests/checker/test_markdown.py`, `test_repo.py`, `test_runner.py`, `test_cli.py`.

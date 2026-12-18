@@ -85,6 +85,12 @@ def test_shorter_fence_does_not_close_a_longer_block():
     assert [heading.text for heading in doc.headings] == ["Outside"]
 
 
+def test_inline_triple_backtick_span_does_not_open_a_block():
+    doc = MarkdownDoc.parse("```inline``` text\n# Real\n")
+
+    assert [heading.text for heading in doc.headings] == ["Real"]
+
+
 @pytest.mark.parametrize(
     ("markdown", "target"),
     [
