@@ -9,10 +9,12 @@ PLUGIN_WITHOUT_README_AND_WITH_ONE_PROBLEM_OF_EACH_KIND = {
     "rules/AGENTS.md": "line\n" * 41,
     "skills/build/SKILL.md": "---\nname: wrong\ndescription: Builds\n---\n[gone](gone.md)\n",
     "skills/scout/SKILL.md": "---\nname: scout\ndescription: Scouts\n---\ncd /Users/mo\n",
+    "skills/build/references/clean-code.md": "## Rules\n- **CC-1** One.\n- **CC-1** Again.\n",
+    "claude/output-styles/craft.md": "different\n",
 }
 
 
-def test_each_structural_rule_reports_on_the_file_that_breaks_it(tmp_path):
+def test_each_rule_reports_on_the_file_that_breaks_it(tmp_path):
     write_tree(tmp_path, PLUGIN_WITHOUT_README_AND_WITH_ONE_PROBLEM_OF_EACH_KIND)
 
     violations = Runner(config.build_checks()).run(Repo(tmp_path))
@@ -23,4 +25,7 @@ def test_each_structural_rule_reports_on_the_file_that_breaks_it(tmp_path):
         (Path("skills/build/SKILL.md"), "skill-frontmatter"),
         (Path("skills/build/SKILL.md"), "links"),
         (Path("skills/scout/SKILL.md"), "portable-paths"),
+        (Path("skills/build/references/clean-code.md"), "reference-shape"),
+        (Path("skills/build/references/clean-code.md"), "rule-ids"),
+        (Path("claude/output-styles/craft.md"), "always-on-parity"),
     }

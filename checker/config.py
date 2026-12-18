@@ -1,9 +1,12 @@
 from pathlib import Path
 
+from checker.checks.always_on_parity import AlwaysOnParityCheck
 from checker.checks.line_budget import Budget, LineBudgetCheck
 from checker.checks.links import LinkCheck
 from checker.checks.portable_paths import PortablePathCheck
+from checker.checks.reference_shape import ReferenceShapeCheck
 from checker.checks.required_files import RequiredFilesCheck
+from checker.checks.rule_ids import RuleIdCheck
 from checker.checks.skill_frontmatter import SkillFrontmatterCheck
 from checker.model import Check
 
@@ -24,6 +27,38 @@ BUDGETS = [
 
 MAX_DESCRIPTION_WORDS = 50
 
+REFERENCES_FOLDER = Path("skills/build/references")
+
+ID_PREFIXES = {
+    REFERENCES_FOLDER / relative: prefix
+    for relative, prefix in {
+        "core.md": "LLM",
+        "clean-code.md": "CC",
+        "solid-oop.md": "OOP",
+        "clean-architecture.md": "ARCH",
+        "design-patterns.md": "PAT",
+        "pragmatic-engineering.md": "PRAG",
+        "testing.md": "TEST",
+        "rest-api.md": "REST",
+        "backend.md": "BE",
+        "git-github.md": "GIT",
+        "stacks/typescript.md": "TS",
+        "stacks/nestjs.md": "NEST",
+        "stacks/react.md": "REACT",
+        "stacks/nextjs.md": "NEXT",
+        "stacks/angular.md": "NG",
+        "stacks/js-testing.md": "JST",
+        "stacks/python.md": "PY",
+        "stacks/fastapi.md": "FAPI",
+        "agents/agent-principles.md": "AGENT",
+        "agents/google-adk.md": "ADK",
+        "agents/vercel-ai-sdk.md": "AISDK",
+    }.items()
+}
+
+RULES_PATH = Path("rules/AGENTS.md")
+OUTPUT_STYLE_PATH = Path("claude/output-styles/craft.md")
+
 
 def build_checks() -> list[Check]:
     return [
@@ -32,4 +67,7 @@ def build_checks() -> list[Check]:
         SkillFrontmatterCheck(MAX_DESCRIPTION_WORDS),
         LinkCheck(),
         PortablePathCheck(),
+        ReferenceShapeCheck(),
+        RuleIdCheck(ID_PREFIXES),
+        AlwaysOnParityCheck(RULES_PATH, OUTPUT_STYLE_PATH),
     ]

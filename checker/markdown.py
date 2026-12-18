@@ -42,16 +42,18 @@ class MarkdownDoc:
     headings: tuple[Heading, ...]
     links: tuple[Link, ...]
     line_count: int
+    lines_outside_code: tuple[tuple[int, str], ...]
 
     @classmethod
     def parse(cls, text: str) -> MarkdownDoc:
         raw_lines = _split_lines(text)
         lines = [line.rstrip("\n") for line in raw_lines]
         frontmatter, body_start = _split_frontmatter(lines)
-        outside_code = list(_lines_outside_code(lines, body_start))
+        outside_code = tuple(_lines_outside_code(lines, body_start))
         headings = tuple(chain.from_iterable(_headings_in(line, n) for n, line in outside_code))
         links = tuple(chain.from_iterable(_links_in(line, n) for n, line in outside_code))
-        return cls(frontmatter, "".join(raw_lines[body_start:]), headings, links, count_lines(text))
+        body = "".join(raw_lines[body_start:])
+        return cls(frontmatter, body, headings, links, count_lines(text), outside_code)
 
 
 def count_lines(text: str) -> int:

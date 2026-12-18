@@ -139,3 +139,9 @@ def test_list_item_before_any_key_is_ignored():
 
 def test_line_count_counts_every_line_of_the_text():
     assert MarkdownDoc.parse("a\nb\nc\n").line_count == 3
+
+
+def test_lines_outside_code_skip_frontmatter_and_fenced_code_and_keep_file_line_numbers():
+    doc = MarkdownDoc.parse("---\nname: a\n---\none\n```\ncode\n```\ntwo\n")
+
+    assert doc.lines_outside_code == ((4, "one"), (8, "two"))
