@@ -1,6 +1,6 @@
 # Debugging techniques
 
-Each section gives when to use the technique, its steps, its limits and its source. A line marked "practice" is common practice that the cited source does not state.
+Each section gives when to use the technique, its steps, its limits and its source. A statement followed by "(practice)" is common practice, or a fact, that the cited source does not state.
 
 ## Scientific method
 
@@ -8,7 +8,7 @@ Each section gives when to use the technique, its steps, its limits and its sour
 
 1. Ask one question about the failure.
 2. State a hypothesis that answers it.
-3. Derive a prediction that the hypothesis could fail.
+3. Derive a prediction that would prove the hypothesis wrong if it does not come true.
 4. Run an experiment that tests the prediction.
 5. Repeat steps 2 to 4 until the hypothesis agrees with every observation.
 6. Log each experiment: input, expectation, output, outcome. Number the hypotheses.
@@ -46,7 +46,7 @@ Each section gives when to use the technique, its steps, its limits and its sour
 5. When "good" and "bad" do not fit the question, use `git bisect start --term-old <term> --term-new <term>`, or the terms `old` and `new`.
 6. Finish with `git bisect reset`.
 
-**Limits:** when a skipped commit is next to the first bad one, git cannot name a single culprit. The terms `good`/`bad` and `old`/`new` cannot be mixed in one bisection. The test command must be reliable: a flaky test sends the search the wrong way (practice).
+**Limits:** when a skipped commit is next to the first bad one, git cannot name a single culprit. The terms `good`/`bad` and `old`/`new` cannot be mixed in one bisection. The test command must be reliable: a flaky test sends the search the wrong way (practice). Keep the test script outside the work tree, or untracked, so that every checkout runs the same test (practice).
 
 **Source:** [git-bisect](https://git-scm.com/docs/git-bisect), Git documentation.
 
@@ -70,14 +70,13 @@ Each section gives when to use the technique, its steps, its limits and its sour
 **Use when:** one case works and a similar case fails: another machine, another input, another version.
 
 1. Capture the same information from the working run and the failing run.
-2. Compare the two, and note what happens only in the failing run.
+2. Compare the two, and list what happens only in the failing run. List version, configuration, environment, input data and dependencies first (practice).
 3. Start with what touched the system last: the most recent changes.
 4. Make the working case fail, or the failing case work, by changing one difference at a time.
-5. Differences worth listing first: version, configuration, environment, input data and dependencies (practice).
 
 **Limits:** two runs differ in many irrelevant ways. A difference is a hypothesis until changing it alone flips the result.
 
-**Source:** Agans' rules 5 and 6, in [Debugging: 9 Indispensable Rules](https://embeddedartistry.com/blog/2017/9/6/debugging-9-indispensable-rules); Google SRE Book, [Effective Troubleshooting](https://sre.google/sre-book/effective-troubleshooting/).
+**Source:** Agans' rules, as summarized in [Debugging: 9 Indispensable Rules](https://embeddedartistry.com/blog/2017/9/6/debugging-9-indispensable-rules); Google SRE Book, [Effective Troubleshooting](https://sre.google/sre-book/effective-troubleshooting/).
 
 ## Boundary instrumentation
 
@@ -87,7 +86,7 @@ Each section gives when to use the technique, its steps, its limits and its sour
 2. Pick the search order. Walk from one end to the other when the flow is short. Split it in half when it is long.
 3. At the chosen boundary, look at the data that crosses it: log it, or assert what it must be (practice).
 4. Keep the part where the data first goes wrong, and repeat inside it.
-5. Stop at the one stage whose input is right and whose output is wrong. Remove the instrumentation afterwards.
+5. Stop at the one stage whose input is right and whose output is wrong. Remove the instrumentation afterwards (practice).
 
 **Limits:** the source describes the two search orders, not a logging recipe. Instrumentation changes timing, so use it with care on timing-dependent failures (practice).
 
@@ -97,12 +96,12 @@ Each section gives when to use the technique, its steps, its limits and its sour
 
 **Use when:** a test passes and fails on the same code.
 
-1. Run the test many times to measure how often it fails.
+1. Run the test many times to measure how often it fails (practice).
 2. Run the suite in random order. A failure that depends on the order points to state shared between tests.
 3. Run the suite in parallel. A failure that appears only then points to a dependence on another test's side effects.
 4. Run the test alone. Failing alone points inside the test or the code. Failing only in the suite points to another test (practice).
 5. Match the cause to a category: system state the test does not control or global state shared between tests, an assertion that is too strict (floating point, timing), or work on another thread that the test does not wait for.
-6. Fix the cause. Do not add a rerun or a sleep.
+6. Fix the cause instead of adding a rerun or a sleep (practice).
 
 **Limits:** rerunning a test or marking it as an expected failure hides the problem. The source calls permanent quarantine dangerous.
 
@@ -112,8 +111,8 @@ Each section gives when to use the technique, its steps, its limits and its sour
 
 **Use when:** a failure is intermittent or depends on timing, and threads or processes share state.
 
-1. Native code: build with `-fsanitize=thread -g -O1` and run. A `WARNING: ThreadSanitizer: data race` report shows both conflicting accesses and where each thread was created.
-2. Record the failure with `rr record <program>`. Its chaos mode makes an intermittent failure show up more often.
+1. Native code: build with `-fsanitize=thread -g -O1` and run. A `WARNING: ThreadSanitizer: data race` report shows both conflicting accesses and where each thread was created. Go: `go test -race` runs the same kind of detector (practice).
+2. Record the failure with `rr record --chaos <program>`. Chaos mode makes an intermittent failure show up more often.
 3. Replay with `rr replay`. The replay is the same every time, so set a watchpoint on the corrupted value and run backwards with `reverse-cont` to the write that corrupted it.
 4. Without these tools, repeat the test many times under load to raise the failure rate (practice).
 
@@ -125,13 +124,13 @@ Each section gives when to use the technique, its steps, its limits and its sour
 
 **Use when:** it is slow, or slower than before, and the bottleneck is unknown.
 
-1. Measure a baseline before changing anything, and keep the measurement repeatable.
-2. Apply the USE method: for every resource (CPU, memory, disk, network), check utilization, saturation and errors. Check errors first, because they are the quickest to interpret.
+1. Measure before changing anything, with a benchmark you can repeat (practice).
+2. Apply the USE method: for every resource (CPU, memory, disk, network), check utilization, saturation and errors. Check errors first, because they are the quickest to interpret. For a slow function or test inside one process, go straight to step 4 (practice).
 3. Follow up each finding with a closer tool.
-4. For CPU time, sample stacks with a profiler and draw a flame graph. The x-axis is the sorted stack population, not time. The y-axis is stack depth. Wide frames are where the time went.
-5. Change one thing, measure again, and compare with the baseline.
+4. For CPU time, sample stacks with a profiler and draw a flame graph. The x-axis is the sorted stack population, not time. The y-axis is stack depth. A frame's width is the time spent in it and in everything it calls. Wide frames with nothing above them, the plateaus at the top, are where the CPU time was spent.
+5. Change only what the evidence points to, then measure again with the same benchmark (practice).
 
-**Limits:** utilization is the average time a resource was busy, so a long average hides short bursts. Saturation is queued work. Avoid the two anti-methods the source names: the streetlight method (looking only where your familiar tools point) and random change. A flame graph shows no order of events.
+**Limits:** utilization is the average time a resource was busy, so a long average hides short bursts. Saturation is queued work. Avoid the two anti-methods the source names: the streetlight method (looking only where your familiar tools point) and random change (changing settings at a guess to see whether the number improves). A flame graph shows no order of events.
 
 **Source:** Gregg, [The USE Method](https://www.brendangregg.com/usemethod.html), [Performance Analysis Methodology](https://www.brendangregg.com/methodology.html) and [Flame Graphs](https://www.brendangregg.com/flamegraphs.html).
 
@@ -146,7 +145,7 @@ Each section gives when to use the technique, its steps, its limits and its sour
 5. Python: call `tracemalloc.start()` early, take two snapshots with `tracemalloc.take_snapshot()`, and compare them with `snapshot2.compare_to(snapshot1, 'lineno')`.
 6. Native code: build with `-fsanitize=address`, which includes leak detection on Linux, or run under Valgrind with `--leak-check=yes`.
 
-**Limits:** taking a heap snapshot in Node.js blocks the main thread and can double memory use for a moment. `tracemalloc` does not see memory allocated before it was started. Valgrind slows a program 20 to 30 times; AddressSanitizer about 2 times.
+**Limits:** taking a heap snapshot in Node.js blocks the main thread and can double memory use for a moment. `tracemalloc` does not see memory allocated before it was started. Valgrind slows a program 20 to 30 times; AddressSanitizer about 2 times. Leak checkers report memory that nothing points to at exit. Memory that is still referenced, such as a cache that only grows, is not a leak to them, so use snapshots for it (practice).
 
 **Source:** [Record heap snapshots](https://developer.chrome.com/docs/devtools/memory-problems/heap-snapshots), Chrome DevTools; [Using Heap Snapshot](https://nodejs.org/en/learn/diagnostics/memory/using-heap-snapshot), Node.js; [tracemalloc](https://docs.python.org/3/library/tracemalloc.html), Python documentation; [AddressSanitizer](https://clang.llvm.org/docs/AddressSanitizer.html), Clang; [Valgrind Quick Start](https://valgrind.org/docs/manual/quick-start.html).
 
@@ -155,7 +154,7 @@ Each section gives when to use the technique, its steps, its limits and its sour
 **Use when:** a live service misbehaves.
 
 1. Write the problem report: expected behavior, actual behavior, how to reproduce.
-2. Triage: stop the damage first, and preserve evidence such as logs.
+2. Triage: stop the damage first, and preserve evidence such as logs. As an agent, propose the mitigation and act only after the user confirms (practice).
 3. Examine: read the metrics, the logs and the traces of each component.
 4. Diagnose: simplify and reduce, ask what the system is doing, where and why, and check what touched it last.
 5. Test and treat: design tests whose outcomes rule hypotheses in or out, and take notes on what was tried.
@@ -177,7 +176,7 @@ Each section gives when to use the technique, its steps, its limits and its sour
 
 **Limits:** keep a way back to the code before the squeeze. When the squeezed test passes, the defect was lost in the last step: go back one step.
 
-**Source:** Beck, [The Saff Squeeze](https://newsletter.kentbeck.com/p/the-saff-squeeze). On keeping a regression test for every fixed bug: [How SQLite Is Tested](https://www.sqlite.org/testing.html).
+**Source:** Beck, [The Saff Squeeze](https://newsletter.kentbeck.com/p/the-saff-squeeze).
 
 ## Root cause depth
 
