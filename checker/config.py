@@ -10,7 +10,20 @@ from checker.checks.rule_ids import RuleIdCheck
 from checker.checks.skill_frontmatter import SkillFrontmatterCheck
 from checker.model import Check
 
-REQUIRED_FILES = [Path("README.md")]
+RULES_PATH = Path("rules/AGENTS.md")
+OUTPUT_STYLE_PATH = Path("claude/output-styles/craft.md")
+
+REQUIRED_FILES = [
+    Path("README.md"),
+    Path(".claude-plugin/plugin.json"),
+    Path(".claude-plugin/marketplace.json"),
+    Path(".antigravity-plugin/plugin.json"),
+    RULES_PATH,
+    OUTPUT_STYLE_PATH,
+    Path("skills/build/SKILL.md"),
+    Path("skills/debug/SKILL.md"),
+    Path("skills/scout/SKILL.md"),
+]
 
 BUDGETS = [
     Budget("rules/AGENTS.md", 40),
@@ -58,9 +71,6 @@ ID_PREFIXES = {
 
 REFERENCE_SECTIONS = ("Rules", "Examples", "When not to apply", "Sources")
 CORE_REFERENCE = REFERENCES_FOLDER / "core.md"
-
-RULES_PATH = Path("rules/AGENTS.md")
-OUTPUT_STYLE_PATH = Path("claude/output-styles/craft.md")
 
 
 def build_checks() -> list[Check]:

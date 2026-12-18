@@ -1,0 +1,14 @@
+{
+  "name": "craft",
+  "description": "The craft development workflow plugin.",
+  "owner": {
+    "name": "mahmoud-monem"
+  },
+  "plugins": [
+    {
+      "name": "craft",
+      "source": "./",
+      "description": "A gated development workflow: brainstorm, design, spec, plan, test-driven execution and review, with terse output."
+    }
+  ]
+}

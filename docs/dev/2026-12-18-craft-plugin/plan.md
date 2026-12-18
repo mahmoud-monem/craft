@@ -13,7 +13,10 @@
 |---|---|
 | Unit and integration tests of the checker | `uv run pytest` |
 | Structural check of the plugin | `uv run python -m checker .` |
-| Claude Code manifest validation | `claude plugin validate . --strict` |
+| Claude Code manifest validation | `claude plugin validate .` |
+| Load the plugin for one session without installing it | `claude --plugin-dir . plugin details craft@inline` |
+
+`--strict` is not used: it turns the deliberate absence of `version` (C8) into an error, and it adds listing checks (icon, license) that matter only for a public directory submission.
 
 Python 3.11 or later, standard library only at runtime. `pytest` is the single development dependency, declared in `pyproject.toml`.
 
@@ -177,7 +180,7 @@ Until task 12 lands there are no plugin references. Builders and reviewers of ta
   - The always-on text in full: router, concise rules, "normal mode", and the few lines naming each harness's dispatch and question tools. At most 40 lines.
   - The Claude manifest points `agents` and `outputStyles` at `claude/`. The output style sets `force-for-plugin: true` and keeps Claude Code's coding instructions.
   - Each skill file has final frontmatter and a one-paragraph body; tasks 6, 7 and 14 write the bodies.
-- **Verification on Claude Code:** checker green; `claude plugin validate . --strict` passes; install from the local path; a new session lists `craft:build`, `craft:debug`, `craft:scout`, applies the output style, and holds the always-on text once.
+- **Verification on Claude Code:** checker green; `claude plugin validate .` reports no error; with the plugin loaded through `--plugin-dir`, a new session lists `craft:build`, `craft:debug`, `craft:scout`, applies the output style, and holds the always-on text once. A real install waits for task 15, because an enabled plugin changes every session at once.
 - **Verification on Antigravity (owner):** with the folder in place as `~/.gemini/config/plugins/craft`, the plugin appears, the rule loads once, the three skills are found, and nothing in `claude/` or `.claude-plugin/` causes an error.
 - **Outcome handling:** record the results in spec section 13. If an assumption fails, apply the fallback the spec names and report it before continuing.
 - **Complexity:** complex. **Depends on:** 3.

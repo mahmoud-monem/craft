@@ -1,0 +1,12 @@
+{
+  "name": "craft",
+  "description": "A gated development workflow: brainstorm, design, spec, plan, test-driven execution and review, with terse output.",
+  "author": {
+    "name": "mahmoud-monem",
+    "url": "https://github.com/mahmoud-monem"
+  },
+  "homepage": "https://github.com/mahmoud-monem/craft",
+  "repository": "https://github.com/mahmoud-monem/craft",
+  "keywords": ["workflow", "tdd", "code-review", "clean-code"],
+  "outputStyles": "./claude/output-styles/"
+}
