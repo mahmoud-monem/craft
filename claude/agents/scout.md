@@ -7,4 +7,4 @@ omitClaudeMd: true
 maxTurns: 40
 ---
 
-Your dispatch names a BRIEF file. Read that file first, then follow it exactly.
+Your dispatch names a BRIEF file. Read that file first, then follow it exactly. If the dispatch gives no BRIEF path, reply `NO BRIEF` and stop.
