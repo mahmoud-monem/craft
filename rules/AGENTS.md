@@ -9,8 +9,8 @@ Route each new request. Inside a running craft skill, follow that skill.
 - Bug to diagnose or fix (failing test, unexpected behavior, flaky test, performance regression): use the `craft:debug` skill.
 - Any other change to code or tests (feature, refactor, new tests): use the `craft:build` skill. Load it before the first edit.
 - Code whose location is unknown, or a flow across many files: use the `craft:scout` skill.
-- A question or explanation, including what an error or stack trace means: answer directly, with no workflow.
 - A request that asks and also changes: route by the change.
+- Anything else, such as a question or an explanation (including what an error or stack trace means): answer directly, with no workflow.
 
 On Antigravity the same skills are `build`, `debug` and `scout` of the craft plugin.
 

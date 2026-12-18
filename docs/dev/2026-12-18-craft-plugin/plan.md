@@ -252,7 +252,7 @@ All four depend on task 3 and are independent of each other.
 
 - **Goal:** install, update and removal steps that have all been run.
 - **Files (modify):** `README.md`.
-- **Verification:** every command is executed on this machine for Claude Code; the Antigravity steps are executed by the owner; the "design stage" notice is removed.
+- **Verification:** every command is executed on this machine for Claude Code; the Antigravity steps are executed by the owner; the status notice is removed.
 - **Complexity:** normal. **Depends on:** 14.
 
 ### Task 16 — Trials  `[ ]`
