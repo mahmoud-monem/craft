@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -6,15 +5,7 @@ import pytest
 from checker.model import Violation
 from checker.repo import Repo
 from checker.runner import Runner
-
-
-@dataclass
-class StubCheck:
-    name: str
-    violations: list[Violation]
-
-    def run(self, repo: Repo) -> list[Violation]:
-        return self.violations
+from tests.checker.stubs import StubCheck
 
 
 class ExplodingCheck:
@@ -34,7 +25,7 @@ def test_no_checks_give_no_violations(tmp_path):
 
 def test_violations_keep_check_order(tmp_path):
     first, second, third = violation("one"), violation("two"), violation("three")
-    runner = Runner([StubCheck("a", [first, second]), StubCheck("b", [third])])
+    runner = Runner([StubCheck([first, second]), StubCheck([third])])
 
     assert runner.run(Repo(tmp_path)) == [first, second, third]
 

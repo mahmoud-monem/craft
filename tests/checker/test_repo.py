@@ -41,3 +41,9 @@ def test_exists_is_true_for_present_and_false_for_missing_file(tmp_path):
 
     assert repo.exists(Path("a.md"))
     assert not repo.exists(Path("b.md"))
+
+
+def test_read_decodes_utf8_regardless_of_locale(tmp_path):
+    (tmp_path / "a.md").write_bytes("caf\u00e9 \u2192\n".encode("utf-8"))
+
+    assert Repo(tmp_path).read(Path("a.md")) == "caf\u00e9 \u2192\n"

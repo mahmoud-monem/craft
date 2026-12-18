@@ -16,7 +16,7 @@ class Repo:
         )
 
     def read(self, path: Path) -> str:
-        return (self.root / path).read_text()
+        return (self.root / path).read_text(encoding="utf-8")
 
     def exists(self, path: Path) -> bool:
         return (self.root / path).exists()

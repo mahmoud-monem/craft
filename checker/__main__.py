@@ -19,7 +19,11 @@ def main(
     if len(argv) != 1:
         print("usage: python -m checker <path>", file=sys.stderr)
         return EXIT_USAGE
-    violations = Runner(build_checks()).run(Repo(Path(argv[0])))
+    root = Path(argv[0])
+    if not root.is_dir():
+        print(f"error: not a directory: {root}", file=sys.stderr)
+        return EXIT_USAGE
+    violations = Runner(build_checks()).run(Repo(root))
     for violation in violations:
         print(format_violation(violation))
     return EXIT_VIOLATIONS if violations else EXIT_CLEAN

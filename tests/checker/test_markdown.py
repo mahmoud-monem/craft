@@ -50,13 +50,75 @@ def test_external_mailto_and_anchor_only_links_are_ignored(target):
     assert doc.links == ()
 
 
-def test_headings_and_links_inside_fenced_code_are_ignored():
-    text = "```\n# not a heading\n[x](a.md)\n```\n~~~\n# also not\n~~~\n# Real\n"
+FENCED_BLOCKS = [
+    pytest.param("```\nCONTENT\n```\n", id="backtick"),
+    pytest.param("~~~\nCONTENT\n~~~\n", id="tilde"),
+    pytest.param("````\n```\nCONTENT\n```\n````\n", id="longer-fence-containing-shorter"),
+    pytest.param("~~~\n```\nCONTENT\n```\n~~~\n", id="backtick-fence-inside-tilde"),
+    pytest.param("   ```\nCONTENT\n   ```\n", id="indented-three-spaces"),
+]
 
-    doc = MarkdownDoc.parse(text)
 
-    assert doc.headings == (Heading(1, "Real", 8),)
+@pytest.mark.parametrize("block", FENCED_BLOCKS)
+def test_headings_inside_fenced_code_are_ignored(block):
+    doc = MarkdownDoc.parse(block.replace("CONTENT", "# not a heading") + "# Real\n")
+
+    assert [heading.text for heading in doc.headings] == ["Real"]
+
+
+@pytest.mark.parametrize("block", FENCED_BLOCKS)
+def test_links_inside_fenced_code_are_ignored(block):
+    doc = MarkdownDoc.parse(block.replace("CONTENT", "[x](a.md)"))
+
     assert doc.links == ()
+
+
+def test_fence_with_info_string_does_not_close_a_block():
+    doc = MarkdownDoc.parse("```\n```python\n# inside\n```\n# Outside\n")
+
+    assert [heading.text for heading in doc.headings] == ["Outside"]
+
+
+def test_shorter_fence_does_not_close_a_longer_block():
+    doc = MarkdownDoc.parse("````\n```\n# inside\n````\n# Outside\n")
+
+    assert [heading.text for heading in doc.headings] == ["Outside"]
+
+
+@pytest.mark.parametrize(
+    ("markdown", "target"),
+    [
+        ('[a](a.md "title")', "a.md"),
+        ("[a](a.md 'title')", "a.md"),
+        ("[c](<a b.md>)", "a b.md"),
+        ("[b](a(1).md)", "a(1).md"),
+        ("![alt](img/x.png)", "img/x.png"),
+    ],
+)
+def test_link_syntax_variants_yield_their_target(markdown, target):
+    assert MarkdownDoc.parse(markdown + "\n").links == (Link(target, 1),)
+
+
+def test_crlf_line_endings_do_not_change_line_numbers():
+    doc = MarkdownDoc.parse("---\r\nname: x\r\n---\r\n# One\r\n[a](a.md)\r\n")
+
+    assert doc.headings == (Heading(1, "One", 4),)
+    assert doc.links == (Link("a.md", 5),)
+    assert doc.frontmatter == {"name": "x"}
+
+
+@pytest.mark.parametrize("separator", ["\x0c", "\x0b", "\x85", "\u2028"])
+def test_unicode_line_separators_do_not_shift_line_numbers(separator):
+    doc = MarkdownDoc.parse(f"a{separator}b\n# Title\n")
+
+    assert doc.headings == (Heading(1, "Title", 2),)
+    assert doc.line_count == 2
+
+
+def test_frontmatter_ignores_list_items_and_indented_continuations():
+    text = "---\nname: x\ntags:\n  - a: b\n- c: d\n  more: e\n---\n"
+
+    assert MarkdownDoc.parse(text).frontmatter == {"name": "x", "tags": ""}
 
 
 def test_line_count_counts_every_line_of_the_text():

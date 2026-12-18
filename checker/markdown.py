@@ -1,12 +1,20 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
+from itertools import chain
 
 FRONTMATTER_FENCE = "---"
-CODE_FENCES = ("```", "~~~")
+FENCE_PATTERN = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+FRONTMATTER_KEY_PATTERN = re.compile(r"^([A-Za-z_][\w-]*):(.*)$")
 HEADING_PATTERN = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
-LINK_PATTERN = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+LINK_PATTERN = re.compile(
+    r"\[[^\]]*\]\("
+    r"(?:<(?P<angled>[^>]*)>|(?P<plain>(?:[^()\s]|\([^()\s]*\))+))"
+    r"(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)"
+)
+LINE_PATTERN = re.compile(r"[^\n]*\n|[^\n]+")
 EXTERNAL_TARGET_PATTERN = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*:|#)")
 
 
@@ -37,11 +45,13 @@ class MarkdownDoc:
 
     @classmethod
     def parse(cls, text: str) -> MarkdownDoc:
-        lines = text.splitlines()
+        raw_lines = LINE_PATTERN.findall(text.replace("\r\n", "\n"))
+        lines = [line.rstrip("\n") for line in raw_lines]
         frontmatter, body_start = _split_frontmatter(lines)
-        headings, links = _scan_outside_code(lines, body_start)
-        body = "".join(text.splitlines(keepends=True)[body_start:])
-        return cls(frontmatter, body, headings, links, len(lines))
+        outside_code = list(_lines_outside_code(lines, body_start))
+        headings = tuple(chain.from_iterable(_headings_in(line, n) for n, line in outside_code))
+        links = tuple(chain.from_iterable(_links_in(line, n) for n, line in outside_code))
+        return cls(frontmatter, "".join(raw_lines[body_start:]), headings, links, len(lines))
 
 
 def _split_frontmatter(lines: list[str]) -> tuple[dict[str, str], int]:
@@ -54,8 +64,8 @@ def _split_frontmatter(lines: list[str]) -> tuple[dict[str, str], int]:
 
 
 def _parse_key_values(lines: list[str]) -> dict[str, str]:
-    pairs = (line.partition(":") for line in lines if ":" in line)
-    return {key.strip(): _unquote(value.strip()) for key, _, value in pairs}
+    matches = (FRONTMATTER_KEY_PATTERN.match(line) for line in lines)
+    return {m[1]: _unquote(m[2].strip()) for m in matches if m}
 
 
 def _unquote(value: str) -> str:
@@ -64,20 +74,26 @@ def _unquote(value: str) -> str:
     return value
 
 
-def _scan_outside_code(
-    lines: list[str], start: int
-) -> tuple[tuple[Heading, ...], tuple[Link, ...]]:
-    headings: list[Heading] = []
-    links: list[Link] = []
-    inside_code = False
+def _lines_outside_code(lines: list[str], start: int) -> Iterator[tuple[int, str]]:
+    open_fence: str | None = None
     for index in range(start, len(lines)):
-        line, number = lines[index], index + 1
-        if line.lstrip().startswith(CODE_FENCES):
-            inside_code = not inside_code
-        elif not inside_code:
-            headings.extend(_headings_in(line, number))
-            links.extend(_links_in(line, number))
-    return tuple(headings), tuple(links)
+        line = lines[index]
+        if open_fence is not None:
+            open_fence = None if _closes(line, open_fence) else open_fence
+        elif (match := FENCE_PATTERN.match(line)) is not None:
+            open_fence = match[1]
+        else:
+            yield index + 1, line
+
+
+def _closes(line: str, open_fence: str) -> bool:
+    match = FENCE_PATTERN.match(line)
+    return (
+        match is not None
+        and match[1][0] == open_fence[0]
+        and len(match[1]) >= len(open_fence)
+        and not match[2].strip()
+    )
 
 
 def _headings_in(line: str, number: int) -> list[Heading]:
@@ -86,5 +102,11 @@ def _headings_in(line: str, number: int) -> list[Heading]:
 
 
 def _links_in(line: str, number: int) -> list[Link]:
-    targets = LINK_PATTERN.findall(line)
-    return [Link(t, number) for t in targets if not EXTERNAL_TARGET_PATTERN.match(t)]
+    targets = (_target_of(match) for match in LINK_PATTERN.finditer(line))
+    relative = (target for target in targets if not EXTERNAL_TARGET_PATTERN.match(target))
+    return [Link(target, number) for target in relative]
+
+
+def _target_of(match: re.Match[str]) -> str:
+    angled = match["angled"]
+    return angled if angled is not None else match["plain"]
