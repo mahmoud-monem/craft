@@ -1,0 +1,48 @@
+from pathlib import Path
+
+import pytest
+
+from checker.checks.per_file import inspect_each
+from checker.markdown import MarkdownParseError
+from checker.model import Violation
+
+
+def found_in(path: Path) -> list[Violation]:
+    return [Violation(path, 1, "rule-x", "found")]
+
+
+def raising(error: Exception):
+    def inspect(path: Path) -> list[Violation]:
+        raise error
+
+    return inspect
+
+
+def test_violations_of_every_file_are_collected_in_order():
+    paths = [Path("a.md"), Path("b.md")]
+
+    assert inspect_each(paths, "rule-x", found_in) == [*found_in(paths[0]), *found_in(paths[1])]
+
+
+@pytest.mark.parametrize(
+    ("error", "expected_message"),
+    [
+        (MarkdownParseError("frontmatter block is not terminated"), "frontmatter block is not terminated"),
+        (UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte"), "file is not valid UTF-8"),
+    ],
+)
+def test_unreadable_content_becomes_a_violation_and_other_files_still_run(error, expected_message):
+    broken, fine = Path("broken.md"), Path("fine.md")
+
+    def inspect(path: Path) -> list[Violation]:
+        return found_in(path) if path == fine else raising(error)(path)
+
+    assert inspect_each([broken, fine], "rule-x", inspect) == [
+        Violation(broken, None, "rule-x", expected_message),
+        *found_in(fine),
+    ]
+
+
+def test_programming_error_propagates():
+    with pytest.raises(RuntimeError):
+        inspect_each([Path("a.md")], "rule-x", raising(RuntimeError("bug")))

@@ -3,12 +3,11 @@ from pathlib import Path
 import pytest
 
 from checker.repo import Repo
+from tests.checker.tree import write_tree
 
 
 def write(root: Path, relative: str, content: str = "") -> None:
-    path = root / relative
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content)
+    write_tree(root, {relative: content})
 
 
 def test_files_returns_sorted_matches_relative_to_root(tmp_path):
