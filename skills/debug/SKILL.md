@@ -16,9 +16,9 @@ Find the root cause, prove it, and only then fix it.
 
 ## Process
 
-Work through every step in order. Start each step with its number and name. When a step needs no work (the case is already minimal, for example), say so and why in one line, then move on.
+Work through every step in order. Before each step, write a line `Step N — <name>`. When a step needs no work (the case is already minimal, for example), say why on that line and move on.
 
-1. **Reproduce.** Make it fail on demand with one command. Record the command and the exact output. For an intermittent failure, record the command and its failure rate over N runs instead. When it cannot be reproduced, collect more data (logs, inputs, environment) or ask the user; do not guess. If it still cannot be reproduced, propose logging at the suspected boundaries so the next occurrence leaves evidence, tell the user the bug stays open, and stop.
+1. **Reproduce.** Make it fail on demand with one command. Record the command and the exact output. For an intermittent failure, record the command and its failure rate over N runs instead, with N large enough to show at least five failures. When it cannot be reproduced, collect more data (logs, inputs, environment) or ask the user; do not guess. If it still cannot be reproduced, propose logging at the suspected boundaries so the next occurrence leaves evidence, tell the user the bug stays open, and stop.
 2. **Minimize.** Cut the input, the steps and the code path down to the smallest case that still fails the same way.
 3. **Gather evidence.** Read the whole error and stack trace. Check what changed last. Compare with a case that works.
 4. **Rank hypotheses.** List the candidate causes with the evidence for and against each. Rank them by evidence, not by how easy the fix would be.
@@ -26,7 +26,7 @@ Work through every step in order. Start each step with its number and name. When
 6. **Confirm the root cause.** Trace the wrong value or state back to where it is created. The cause explains every symptom, and turning it on and off turns the failure on and off. When unsure that the cause is deep enough, use Root cause depth.
 7. **Write a failing regression test.** It targets the root cause at the lowest level that shows it. Run it and see it fail with the error the root cause predicts.
 8. **Fix at the root.** Fix where the wrong value or state is created, not where it surfaces.
-9. **Verify.** The regression test passes, the original reproduction passes, and the full test suite passes. For an intermittent failure, repeat the same N runs; none may fail. Remove temporary instrumentation. If any check fails, the fix failed: see the rules.
+9. **Verify.** The regression test passes, the original reproduction passes, and no test that passed before the fix now fails. For an intermittent failure, repeat the same N runs; none may fail. Remove temporary instrumentation. If any check fails, the fix failed: see the rules.
 10. **Look for sibling bugs.** Search for the same mistake elsewhere. Report what you find; fix it only when the user agrees.
 
 Keep the log in chat as you go, one line per hypothesis:
@@ -56,7 +56,7 @@ The techniques are in [references/techniques.md](references/techniques.md). Use 
 
 ## Special cases
 
-- **Running system.** Mitigation (rollback, feature flag, failover) may come before the root cause, and it is not the fix. Propose it to the user and act only after they confirm. Save logs and dumps before any restart, then continue at step 1.
+- **Running system.** Mitigation (rollback, feature flag, failover) may come before the root cause, and it is not the fix. Propose it to the user and act only after they confirm. Save logs and dumps before any restart, then continue at step 1. A code stopgap is not mitigation and still follows the no-symptom-patch rule.
 - **No automated test can show it** (configuration, environment, infrastructure). Say why, and ask the user before taking this path. Record the exact manual reproduction and its result before and after the fix.
 - **Performance.** The regression test is a measurement: the same benchmark or profile before and after, against a stated threshold.
 - **Code to locate across many files.** Use the scout skill.

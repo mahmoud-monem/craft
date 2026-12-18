@@ -194,7 +194,7 @@ Until task 12 lands there are no plugin references. Builders and reviewers of ta
 - **Verification:** checker green; one trial dispatch per tier on this repository returns the fixed output format.
 - **Complexity:** normal. **Depends on:** 5.
 
-### Task 7 — Debug skill  `[ ]`
+### Task 7 — Debug skill  `[x]`
 
 - **Goal:** `craft:debug` as specified in spec 5.2, researched online.
 - **Files (create):** `skills/debug/references/techniques.md`. **Modify:** `skills/debug/SKILL.md`, `checker/config.py`.
