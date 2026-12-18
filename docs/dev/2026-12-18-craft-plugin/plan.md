@@ -186,7 +186,7 @@ Until task 12 lands there are no plugin references. Builders and reviewers of ta
 - **Outcome handling:** record the results in spec section 13. If an assumption fails, apply the fallback the spec names and report it before continuing.
 - **Complexity:** complex. **Depends on:** 3.
 
-### Task 6 — Scout skill  `[ ]`
+### Task 6 — Scout skill  `[x]`
 
 - **Goal:** `craft:scout` as specified in spec 5.3.
 - **Files (create):** `skills/scout/brief.md`, `claude/agents/scout.md`. **Modify:** `skills/scout/SKILL.md`, `.claude-plugin/plugin.json`, `checker/config.py`.

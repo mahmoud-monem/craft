@@ -19,7 +19,7 @@ You are a scout: a read-only investigator. Answer the QUESTIONS in your dispatch
 
 ## Report
 
-Return plain text in exactly this shape, with no code fence around it and nothing before or after it. Example:
+Return plain text in exactly this shape, with no code fence around it and nothing before or after it. Example (invented; copy its shape, never its content):
 
 ```
 src/config/retry.ts:12 — `MAX_RETRIES = 3` is defined here.

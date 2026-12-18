@@ -59,4 +59,4 @@ A scout returns rows of `path:line — fact`, then `CONCLUSION:` of at most five
 - A row marked `(unverified)` is a lead, not a fact. Read the line yourself before relying on it.
 - Open a cited file only when the next step needs it.
 - Tell the user the conclusion and only the rows that matter to their question.
-- When the report has another shape or leaves a question unanswered, dispatch once more, one tier higher if there is one, and name what is missing. After a second failure, search inline and tell the user.
+- When prose replaces the rows or a question is left unanswered, dispatch once more, one tier higher if there is one, and name what is missing. A lead-in line or a line range is not a reason. After a second failure, search inline and tell the user.
