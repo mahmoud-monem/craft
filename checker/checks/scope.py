@@ -2,6 +2,7 @@ from pathlib import Path
 
 from checker.repo import Repo
 
+SKILLS_FOLDER = "skills"
 EXCLUDED_TOP_FOLDERS = frozenset({"docs", "tests"})
 
 

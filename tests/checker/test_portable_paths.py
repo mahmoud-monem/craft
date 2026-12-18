@@ -16,10 +16,16 @@ def run_check(root: Path, files: dict[str, str]) -> list[Violation]:
 @pytest.mark.parametrize(
     ("text", "flagged"),
     [
-        ("/Users/mo/work", "/Users/mo"),
-        ("/home/mo/work", "/home/mo"),
-        ("C:\\Users\\mo\\work", "C:\\Users\\mo"),
-        ("c:\\Users\\mo", "c:\\Users\\mo"),
+        (r"/Users/mo/work", "/Users/mo"),
+        (r"/home/mo/work", "/home/mo"),
+        (r"C:\Users\mo\work", r"C:\Users\mo"),
+        (r"c:\users\mo", r"c:\users\mo"),
+        (r'"C:\\Users\\mo"', r"C:\\Users\\mo"),
+        (r"file:///home/mo/x", "/home/mo"),
+        (r"-/home/mo", "/home/mo"),
+        (r'"/Users/mo"', "/Users/mo"),
+        (r"(/Users/mo)", "/Users/mo"),
+        (r"`/home/mo`", "/home/mo"),
     ],
 )
 def test_machine_specific_path_is_reported_with_its_line_number(tmp_path, text, flagged):
@@ -48,7 +54,20 @@ def test_two_paths_on_one_line_are_both_reported(tmp_path):
     assert len(violations) == 2
 
 
-@pytest.mark.parametrize("text", ["~/work/x", "%USERPROFILE%\\x", "src/home/x", "/Users/", "/etc/x"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "~/work/x",
+        "%USERPROFILE%\\x",
+        "src/home/x",
+        "../home/mo",
+        "~/home/mo",
+        "/Users/",
+        "/etc/x",
+        "/home/<user>",
+        r"C:\Users\<user>",
+    ],
+)
 def test_portable_or_unrelated_text_passes(tmp_path, text):
     assert run_check(tmp_path, {"a.md": f"{text}\n"}) == []
 

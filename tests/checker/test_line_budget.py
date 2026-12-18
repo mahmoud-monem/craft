@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from checker import config
 from checker.checks.line_budget import Budget, LineBudgetCheck
 from checker.model import Violation
 from checker.repo import Repo
@@ -58,9 +59,25 @@ def test_first_matching_budget_wins(tmp_path):
     ]
 
 
-def test_unparseable_file_is_a_violation(tmp_path):
-    write_tree(tmp_path, {"a.md": "---\nname: x\n"})
+def test_file_with_unterminated_frontmatter_is_still_counted(tmp_path):
+    write_tree(tmp_path, {"a.md": "---\nname: x\n" + lines(10)})
+
+    assert run_check(tmp_path, Budget("a.md", 10)) == [
+        Violation(Path("a.md"), None, "line-budget", "12 lines, budget is 10")
+    ]
+
+
+def test_file_that_is_not_utf8_is_a_violation(tmp_path):
+    (tmp_path / "a.md").write_bytes(b"\xff\xfe\n")
 
     violations = run_check(tmp_path, Budget("a.md", 10))
 
-    assert [violation.path for violation in violations] == [Path("a.md")]
+    assert [violation.message for violation in violations] == ["file is not valid UTF-8"]
+
+
+def test_configured_budgets_apply_the_core_limit_before_the_general_reference_limit(tmp_path):
+    write_tree(tmp_path, {"skills/build/references/core.md": lines(81)})
+
+    violations = LineBudgetCheck(config.BUDGETS).run(Repo(tmp_path))
+
+    assert [violation.message for violation in violations] == ["81 lines, budget is 80"]

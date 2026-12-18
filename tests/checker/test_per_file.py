@@ -33,9 +33,10 @@ def test_violations_of_every_file_are_collected_in_order():
 )
 def test_unreadable_content_becomes_a_violation_and_other_files_still_run(error, expected_message):
     broken, fine = Path("broken.md"), Path("fine.md")
+    fail = raising(error)
 
     def inspect(path: Path) -> list[Violation]:
-        return found_in(path) if path == fine else raising(error)(path)
+        return found_in(path) if path == fine else fail(path)
 
     assert inspect_each([broken, fine], "rule-x", inspect) == [
         Violation(broken, None, "rule-x", expected_message),

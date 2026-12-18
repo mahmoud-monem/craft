@@ -45,13 +45,21 @@ class MarkdownDoc:
 
     @classmethod
     def parse(cls, text: str) -> MarkdownDoc:
-        raw_lines = LINE_PATTERN.findall(text.replace("\r\n", "\n"))
+        raw_lines = _split_lines(text)
         lines = [line.rstrip("\n") for line in raw_lines]
         frontmatter, body_start = _split_frontmatter(lines)
         outside_code = list(_lines_outside_code(lines, body_start))
         headings = tuple(chain.from_iterable(_headings_in(line, n) for n, line in outside_code))
         links = tuple(chain.from_iterable(_links_in(line, n) for n, line in outside_code))
-        return cls(frontmatter, "".join(raw_lines[body_start:]), headings, links, len(lines))
+        return cls(frontmatter, "".join(raw_lines[body_start:]), headings, links, count_lines(text))
+
+
+def count_lines(text: str) -> int:
+    return len(_split_lines(text))
+
+
+def _split_lines(text: str) -> list[str]:
+    return LINE_PATTERN.findall(text.replace("\r\n", "\n"))
 
 
 def _split_frontmatter(lines: list[str]) -> tuple[dict[str, str], int]:
@@ -64,8 +72,20 @@ def _split_frontmatter(lines: list[str]) -> tuple[dict[str, str], int]:
 
 
 def _parse_key_values(lines: list[str]) -> dict[str, str]:
-    matches = (FRONTMATTER_KEY_PATTERN.match(line) for line in lines)
-    return {m[1]: _unquote(m[2].strip()) for m in matches if m}
+    values: dict[str, str] = {}
+    current_key: str | None = None
+    for line in lines:
+        match = FRONTMATTER_KEY_PATTERN.match(line)
+        if match:
+            current_key = match[1]
+            values[current_key] = _unquote(match[2].strip())
+        elif current_key is not None and _continues_value(line):
+            values[current_key] += "\n" + line.strip()
+    return values
+
+
+def _continues_value(line: str) -> bool:
+    return bool(line.strip()) and (line[0].isspace() or line.startswith("- "))
 
 
 def _unquote(value: str) -> str:

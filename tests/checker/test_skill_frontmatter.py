@@ -18,9 +18,7 @@ def skill_text(name: str | None = "build", description: str | None = "Builds thi
 
 def messages_for(root: Path, text: str, max_words: int = 50) -> list[str]:
     write_tree(root, {str(SKILL): text})
-    violations = SkillFrontmatterCheck(max_words).run(Repo(root))
-    assert all(v.path == SKILL and v.rule == "skill-frontmatter" for v in violations)
-    return [violation.message for violation in violations]
+    return [violation.message for violation in SkillFrontmatterCheck(max_words).run(Repo(root))]
 
 
 def test_valid_skill_passes(tmp_path):
@@ -62,6 +60,20 @@ def test_multi_line_or_empty_description_is_reported(tmp_path, value):
     assert messages_for(tmp_path, skill_text(description=value)) == [
         "description must be a single line"
     ]
+
+
+def test_plain_multi_line_description_is_reported(tmp_path):
+    text = "---\nname: build\ndescription: one two\n  three four five\n---\n"
+
+    assert messages_for(tmp_path, text) == ["description must be a single line"]
+
+
+def test_violation_carries_the_skill_path_and_rule_name(tmp_path):
+    write_tree(tmp_path, {str(SKILL): skill_text(name="other")})
+
+    violations = SkillFrontmatterCheck(50).run(Repo(tmp_path))
+
+    assert [(v.path, v.rule) for v in violations] == [(SKILL, "skill-frontmatter")]
 
 
 def test_every_skill_folder_is_checked(tmp_path):

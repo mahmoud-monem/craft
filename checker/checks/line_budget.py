@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from checker.checks.per_file import inspect_each
-from checker.markdown import MarkdownDoc
+from checker.markdown import count_lines
 from checker.model import Violation
 from checker.repo import Repo
 
@@ -35,7 +35,7 @@ class LineBudgetCheck:
         return max_lines_by_path
 
     def _violations_in(self, repo: Repo, path: Path, max_lines: int) -> list[Violation]:
-        line_count = MarkdownDoc.parse(repo.read(path)).line_count
+        line_count = count_lines(repo.read(path))
         if line_count <= max_lines:
             return []
         return [Violation(path, None, self.name, f"{line_count} lines, budget is {max_lines}")]

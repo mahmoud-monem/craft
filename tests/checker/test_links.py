@@ -88,3 +88,21 @@ def test_unterminated_frontmatter_is_a_violation(tmp_path):
     assert messages(run_check(tmp_path, {"a.md": "---\nname: x\n"})) == [
         "frontmatter block is not terminated"
     ]
+
+
+@pytest.mark.parametrize("target", ["./", ".", "sub/.."])
+def test_link_to_repository_root_passes_for_a_file_outside_skills(tmp_path, target):
+    assert run_check(tmp_path, {"README.md": f"[r]({target})\n"}) == []
+
+
+@pytest.mark.parametrize("target", ["../../", "../..", "../../sub/.."])
+def test_link_to_repository_root_leaves_the_skill_folder(tmp_path, target):
+    files = {"skills/build/SKILL.md": f"[r]({target})\n"}
+
+    assert messages(run_check(tmp_path, files)) == [f"link leaves skills/build: {target}"]
+
+
+def test_percent_encoded_target_finds_the_decoded_file(tmp_path):
+    files = {"README.md": "[x](a%20b.md)\n", "a b.md": ""}
+
+    assert run_check(tmp_path, files) == []

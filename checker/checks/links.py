@@ -1,13 +1,12 @@
 import posixpath
 from pathlib import Path
+from urllib.parse import unquote
 
 from checker.checks.per_file import inspect_each
-from checker.checks.scope import plugin_files
+from checker.checks.scope import SKILLS_FOLDER, plugin_files
 from checker.markdown import MarkdownDoc
 from checker.model import Violation
 from checker.repo import Repo
-
-SKILLS_FOLDER = "skills"
 
 
 class LinkCheck:
@@ -25,7 +24,7 @@ class LinkCheck:
         if target.startswith("/"):
             return f"absolute link: {target}"
         resolved = _resolve(source, target)
-        if resolved.parts[0] == "..":
+        if resolved.parts[:1] == ("..",):
             return f"link leaves the repository: {target}"
         container = _skill_folder_of(source)
         if container is not None and not resolved.is_relative_to(container):
@@ -36,7 +35,7 @@ class LinkCheck:
 
 
 def _resolve(source: Path, target: str) -> Path:
-    without_anchor = target.split("#", 1)[0]
+    without_anchor = unquote(target.split("#", 1)[0])
     return Path(posixpath.normpath(posixpath.join(source.parent.as_posix(), without_anchor)))
 
 

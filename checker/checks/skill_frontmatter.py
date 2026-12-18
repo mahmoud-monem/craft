@@ -2,6 +2,7 @@ import re
 from pathlib import Path
 
 from checker.checks.per_file import inspect_each
+from checker.checks.scope import SKILLS_FOLDER
 from checker.markdown import MarkdownDoc
 from checker.model import Violation
 from checker.repo import Repo
@@ -20,7 +21,7 @@ class SkillFrontmatterCheck:
             frontmatter = MarkdownDoc.parse(repo.read(path)).frontmatter
             return [Violation(path, None, self.name, m) for m in self._problems(path, frontmatter)]
 
-        return inspect_each(repo.files("skills/*/SKILL.md"), self.name, inspect)
+        return inspect_each(repo.files(f"{SKILLS_FOLDER}/*/SKILL.md"), self.name, inspect)
 
     def _problems(self, path: Path, frontmatter: dict[str, str]) -> list[str]:
         if not frontmatter:
@@ -40,7 +41,7 @@ class SkillFrontmatterCheck:
     def _description_problems(self, description: str | None) -> list[str]:
         if description is None:
             return ["frontmatter has no description"]
-        if not description or BLOCK_SCALAR_INDICATOR.match(description):
+        if not description or "\n" in description or BLOCK_SCALAR_INDICATOR.match(description):
             return ["description must be a single line"]
         word_count = len(description.split())
         if word_count > self._max_description_words:

@@ -121,10 +121,20 @@ def test_unicode_line_separators_do_not_shift_line_numbers(separator):
     assert doc.line_count == 2
 
 
-def test_frontmatter_ignores_list_items_and_indented_continuations():
-    text = "---\nname: x\ntags:\n  - a: b\n- c: d\n  more: e\n---\n"
+def test_indented_continuation_line_joins_the_preceding_value_with_a_newline():
+    doc = MarkdownDoc.parse("---\ndescription: one two\n  three four\nname: x\n---\n")
 
-    assert MarkdownDoc.parse(text).frontmatter == {"name": "x", "tags": ""}
+    assert doc.frontmatter == {"description": "one two\nthree four", "name": "x"}
+
+
+def test_list_items_join_the_preceding_key_and_do_not_become_keys():
+    doc = MarkdownDoc.parse("---\nname: x\ntags:\n  - a: b\n- c: d\n---\n")
+
+    assert doc.frontmatter == {"name": "x", "tags": "\n- a: b\n- c: d"}
+
+
+def test_list_item_before_any_key_is_ignored():
+    assert MarkdownDoc.parse("---\n- c: d\nname: x\n---\n").frontmatter == {"name": "x"}
 
 
 def test_line_count_counts_every_line_of_the_text():
