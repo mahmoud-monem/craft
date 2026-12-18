@@ -162,7 +162,7 @@ Until task 12 lands there are no plugin references. Builders and reviewers of ta
 - **Integration test:** the fixture plugin extended with one violation of each kind reports all three.
 - **Complexity:** normal. **Depends on:** 2.
 
-### Task 4 — CI  `[ ]`
+### Task 4 — CI  `[x]`
 
 - **Goal:** tests and checker run on every push and pull request.
 - **Files (create):** `.github/workflows/check.yml`.
