@@ -22,6 +22,7 @@ REQUIRED_FILES = [
     OUTPUT_STYLE_PATH,
     Path("skills/build/SKILL.md"),
     Path("skills/debug/SKILL.md"),
+    Path("skills/debug/references/techniques.md"),
     Path("skills/scout/SKILL.md"),
     Path("skills/scout/brief.md"),
     Path("claude/agents/scout.md"),
