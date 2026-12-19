@@ -46,48 +46,6 @@ ID_PREFIXES = {
     }.items()
 }
 
-REQUIRED_FILES = [
-    Path("README.md"),
-    CLAUDE_MANIFEST_PATH,
-    Path(".claude-plugin/marketplace.json"),
-    Path(".antigravity-plugin/plugin.json"),
-    RULES_PATH,
-    OUTPUT_STYLE_PATH,
-    Path("skills/build/SKILL.md"),
-    Path("skills/build/phases/1-discovery.md"),
-    Path("skills/build/phases/2-design.md"),
-    Path("skills/build/phases/3-spec.md"),
-    Path("skills/build/phases/4-plan.md"),
-    Path("skills/build/phases/5-execute.md"),
-    Path("skills/build/phases/6-finish.md"),
-    Path("skills/build/phases/small.md"),
-    Path("skills/build/briefs/builder.md"),
-    Path("skills/build/briefs/reviewer.md"),
-    Path("skills/debug/SKILL.md"),
-    Path("skills/debug/references/techniques.md"),
-    *ID_PREFIXES,
-    Path("skills/scout/SKILL.md"),
-    Path("skills/scout/brief.md"),
-    Path("claude/agents/scout.md"),
-    Path("claude/agents/builder.md"),
-    Path("claude/agents/reviewer.md"),
-]
-
-BUDGETS = [
-    Budget("rules/AGENTS.md", 40),
-    Budget("skills/build/SKILL.md", 120),
-    Budget("skills/build/phases/*.md", 120),
-    Budget("skills/build/briefs/*.md", 60),
-    Budget("skills/build/references/core.md", 80),
-    Budget("skills/build/references/**/*.md", 300),
-    Budget("skills/debug/SKILL.md", 120),
-    Budget("skills/debug/references/**/*.md", 300),
-    Budget("skills/scout/SKILL.md", 80),
-    Budget("skills/scout/brief.md", 60),
-]
-
-MAX_DESCRIPTION_WORDS = 50
-
 ANY_VALUE = None
 AGENT_FRONTMATTER: dict[str, str | None] = {
     "name": ANY_VALUE,
@@ -110,6 +68,45 @@ REQUIRED_FRONTMATTER: dict[Path, dict[str, str | None]] = {
     Path("claude/agents/builder.md"): AGENT_FRONTMATTER,
     Path("claude/agents/reviewer.md"): AGENT_FRONTMATTER,
 }
+
+REQUIRED_FILES = [
+    Path("README.md"),
+    CLAUDE_MANIFEST_PATH,
+    Path(".claude-plugin/marketplace.json"),
+    Path(".antigravity-plugin/plugin.json"),
+    RULES_PATH,
+    Path("skills/build/SKILL.md"),
+    Path("skills/build/phases/1-discovery.md"),
+    Path("skills/build/phases/2-design.md"),
+    Path("skills/build/phases/3-spec.md"),
+    Path("skills/build/phases/4-plan.md"),
+    Path("skills/build/phases/5-execute.md"),
+    Path("skills/build/phases/6-finish.md"),
+    Path("skills/build/phases/small.md"),
+    Path("skills/build/briefs/builder.md"),
+    Path("skills/build/briefs/reviewer.md"),
+    Path("skills/debug/SKILL.md"),
+    Path("skills/debug/references/techniques.md"),
+    *ID_PREFIXES,
+    Path("skills/scout/SKILL.md"),
+    Path("skills/scout/brief.md"),
+    *REQUIRED_FRONTMATTER,
+]
+
+BUDGETS = [
+    Budget("rules/AGENTS.md", 40),
+    Budget("skills/build/SKILL.md", 120),
+    Budget("skills/build/phases/*.md", 120),
+    Budget("skills/build/briefs/*.md", 60),
+    Budget("skills/build/references/core.md", 80),
+    Budget("skills/build/references/**/*.md", 300),
+    Budget("skills/debug/SKILL.md", 120),
+    Budget("skills/debug/references/**/*.md", 300),
+    Budget("skills/scout/SKILL.md", 80),
+    Budget("skills/scout/brief.md", 60),
+]
+
+MAX_DESCRIPTION_WORDS = 50
 
 REFERENCES_GLOB = f"{REFERENCES_FOLDER}/**/*.md"
 REFERENCE_SECTIONS = ("Rules", "Examples", "When not to apply", "Sources")
