@@ -129,6 +129,21 @@ def test_unreadable_file_becomes_a_violation(tmp_path):
     ]
 
 
+def test_citations_of_an_unreadable_reference_are_not_reported_as_undefined(tmp_path):
+    write_tree(
+        tmp_path,
+        {TESTING: "- **TEST-1** One.\n", "skills/build/SKILL.md": "See CC-1 and TEST-9.\n"},
+    )
+    (tmp_path / CLEAN_CODE).write_bytes(b"\xff\xfe")
+
+    violations = RuleIdCheck(PREFIXES).run(Repo(tmp_path))
+
+    assert violations == [
+        Violation(Path(CLEAN_CODE), None, "rule-ids", "file is not valid UTF-8"),
+        Violation(Path("skills/build/SKILL.md"), 1, "rule-ids", "TEST-9 is not defined anywhere"),
+    ]
+
+
 @pytest.mark.parametrize("citation", ["CC-7", "_CC-7_", "*CC-7*", "(CC-7)", "`CC-7`"])
 def test_undefined_id_is_reported_however_the_citation_is_wrapped(tmp_path, citation):
     files = {CLEAN_CODE: "- **CC-1** One.\n", "skills/build/SKILL.md": f"See {citation}.\n"}
