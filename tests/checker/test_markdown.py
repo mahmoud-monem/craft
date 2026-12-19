@@ -132,6 +132,24 @@ def test_link_syntax_variants_yield_their_target(markdown, target):
     assert MarkdownDoc.parse(markdown + "\n").links == (Link(target, 1),)
 
 
+@pytest.mark.parametrize(
+    "line",
+    ["text `[a](b.md)` here", "``[a](b.md) ` x``", "`one` `[a](b.md)`"],
+    ids=["single-backticks", "double-backticks-around-a-single-one", "second-span"],
+)
+def test_links_inside_an_inline_code_span_are_ignored(line):
+    assert MarkdownDoc.parse(line + "\n").links == ()
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["`code` [a](b.md)", "[`name`](b.md)", "a ` b [a](b.md)", "``[a](b.md)`"],
+    ids=["after-a-span", "span-as-link-text", "lone-backtick", "unmatched-run-lengths"],
+)
+def test_links_outside_an_inline_code_span_are_kept(line):
+    assert MarkdownDoc.parse(line + "\n").links == (Link("b.md", 1),)
+
+
 def test_crlf_line_endings_do_not_change_line_numbers():
     doc = MarkdownDoc.parse("---\r\nname: x\r\n---\r\n# One\r\n[a](a.md)\r\n")
 

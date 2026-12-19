@@ -14,6 +14,7 @@ LINK_PATTERN = re.compile(
     r"(?:<(?P<angled>[^>]*)>|(?P<plain>(?:[^()\s]|\([^()\s]*\))+))"
     r"(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)"
 )
+CODE_SPAN_PATTERN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
 LINE_PATTERN = re.compile(r"[^\n]*\n|[^\n]+")
 EXTERNAL_TARGET_PATTERN = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*:|#)")
 
@@ -124,7 +125,8 @@ def _headings_in(line: str, number: int) -> list[Heading]:
 
 
 def _links_in(line: str, number: int) -> list[Link]:
-    targets = (_target_of(match) for match in LINK_PATTERN.finditer(line))
+    prose = CODE_SPAN_PATTERN.sub("", line)
+    targets = (_target_of(match) for match in LINK_PATTERN.finditer(prose))
     relative = (target for target in targets if not EXTERNAL_TARGET_PATTERN.match(target))
     return [Link(target, number) for target in relative]
 
