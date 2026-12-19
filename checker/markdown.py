@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from itertools import chain
 
 FRONTMATTER_FENCE = "---"
-FENCE_PATTERN = re.compile(r"^ {0,3}(`{3,}(?!.*`)|~{3,})(.*)$")
+FENCE_PATTERN = re.compile(r"^[ \t]*(?:>[ \t]*)*(`{3,}(?!.*`)|~{3,})(.*)$")
 FRONTMATTER_KEY_PATTERN = re.compile(r"^([A-Za-z_][\w-]*):(.*)$")
 HEADING_PATTERN = re.compile(r"^(#{1,6})\s+(.*?)(?:\s+#+)?\s*$")
 LINK_PATTERN = re.compile(

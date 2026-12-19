@@ -73,6 +73,33 @@ def test_links_inside_fenced_code_are_ignored(block):
     assert doc.links == ()
 
 
+LIST_ITEM_FENCE = "- item\n\n    ```\n    [x](a.md)\n    ```\nafter\n"
+BLOCKQUOTE_FENCE = "> ```\n> [x](a.md)\n> ```\nafter\n"
+NESTED_BLOCKQUOTE_FENCE = ">> ```md\n> > [x](a.md)\n>>```\nafter\n"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [LIST_ITEM_FENCE, BLOCKQUOTE_FENCE, NESTED_BLOCKQUOTE_FENCE],
+    ids=["list-item", "blockquote", "nested-blockquote"],
+)
+def test_links_inside_fenced_code_of_a_list_item_or_blockquote_are_ignored(text):
+    assert MarkdownDoc.parse(text).links == ()
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (LIST_ITEM_FENCE, ((1, "- item"), (2, ""), (6, "after"))),
+        (BLOCKQUOTE_FENCE, ((4, "after"),)),
+        (NESTED_BLOCKQUOTE_FENCE, ((4, "after"),)),
+    ],
+    ids=["list-item", "blockquote", "nested-blockquote"],
+)
+def test_prose_after_a_nested_closing_fence_is_outside_code_again(text, expected):
+    assert MarkdownDoc.parse(text).lines_outside_code == expected
+
+
 def test_fence_with_info_string_does_not_close_a_block():
     doc = MarkdownDoc.parse("```\n```python\n# inside\n```\n# Outside\n")
 
