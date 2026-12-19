@@ -163,6 +163,8 @@ A gate passes only on the user's explicit approval. A change request loops back 
 
 State lives in files. When `plan.md` exists with unticked tasks, `craft:build` resumes at the first unticked task. A phase name passed as an argument enters the flow at that phase.
 
+Only a spec or plan that the current branch adds to the default branch is resumed, so a finished feature's files on the default branch never capture a new task. A spec, a plan or a combined file carries `Status: draft` until its gate passes, and a draft resumes at its gate. A request that is not about the unfinished work makes the agent ask whether to resume or to start the new request.
+
 ### 4.5 Git rules
 
 - One branch per spec, created in phase 3. The name follows the repository's convention, otherwise `<type>/<slug>`.

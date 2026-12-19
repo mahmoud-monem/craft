@@ -244,7 +244,7 @@ All four depend on task 3 and are independent of each other.
 - **Verification:** checker green; one builder dispatch and one reviewer dispatch on a scratch task return valid report blocks.
 - **Complexity:** complex. **Depends on:** 12.
 
-### Task 14 — Orchestrator  `[ ]`
+### Task 14 — Orchestrator  `[x]`
 
 - **Goal:** `craft:build` as specified in spec 4.2 to 4.6.
 - **Files (create):** `skills/build/phases/1-discovery.md`, `2-design.md`, `3-spec.md`, `4-plan.md`, `5-execute.md`, `6-finish.md`, `small.md`. **Modify:** `skills/build/SKILL.md`, `checker/config.py`.

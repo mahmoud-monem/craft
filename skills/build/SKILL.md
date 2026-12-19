@@ -5,4 +5,72 @@ description: Runs a coding task through the craft workflow. Use for a feature, c
 
 # build
 
-The craft workflow for coding tasks. Task 14 of the implementation plan writes the body of this skill.
+Run a coding task at the weight it deserves: trivial, small or full.
+
+## 1. Resume or start
+
+State lives in files. Check in this order:
+
+1. The request names a phase (`discovery`, `design`, `spec`, `plan`, `execute`, `finish`): enter at that phase and read its file.
+2. The current branch adds a spec, a plan or a combined file that the default branch does not have (`git diff --name-only <default branch>...HEAD`). The files are `spec.md`, `plan.md` or `spec-plan.md`, under `docs/dev/` or the repository's own spec folder; a `spec-plan.md` is both the spec and the plan. When the request is not about that work, ask whether to resume it or to start the new request. Otherwise resume at the first line that fits:
+   - a file with `Status: draft`: the gate of that file, in the phase that wrote it;
+   - a spec without a plan: phase 4;
+   - a plan with unticked tasks: phase 5. Tell the user which task is next;
+   - every task ticked and no pull request for the branch: phase 6.
+3. Otherwise, and always on the default branch: pick a tier.
+
+## 2. Pick the tier
+
+Before any edit, propose one tier with a one-line reason. Wait for the user to confirm it or name another. The proposal is the whole reply: ask no other question and show no design until the tier is confirmed.
+
+| Tier | When | Flow |
+|---|---|---|
+| trivial | At most 2 files and no design decision | Section 4 |
+| small | One component, at most 3 tasks | [phases/small.md](phases/small.md) |
+| full | Anything larger, or anything ambiguous | Section 5 |
+
+- You may read code to size the task. Edit nothing before the tier is confirmed.
+- Between two tiers, propose the higher one and say what would make the lower one enough.
+- When the work proves larger than its tier, stop and propose the higher tier. Do not finish it in the lower one.
+- A fix handed over by the debug skill is trivial or small, and its first test is the regression test that skill names.
+
+Write the proposal like this: "Tier: small. One component (the invoice exporter), two tasks. Confirm, or name another tier."
+
+## 3. Rules in every tier
+
+- **Project conventions win.** Where a project rule file or an established convention differs from a plugin reference, follow the project. Read the file you edit and one neighbor before you write.
+- **Gates.** A gate passes only on the user's explicit approval. A question, a comment or silence is not approval. A change request loops back inside the same phase. No phase of the chosen tier is skipped.
+- **Gates on a file.** A spec, a plan or a combined file is committed with `Status: draft` before its gate. On approval, set `Status: approved` and commit that.
+- **Questions.** Ask in batches of at most four. Each question has options, with the recommended one first and its reason.
+- **Tests.** Never skip, disable or weaken a test to get green. Never report a result without running the command in the same step and reading its output.
+- **Unexpected failure.** For a test that fails for a reason you did not expect, use the debug skill.
+- **Git.** No push, force-push or merge without the user's explicit confirmation of that action. Never merge.
+- **Scope.** Build what was agreed. Report a problem found outside the task; fix it only when the user agrees.
+- **Dispatch.** A subagent that replies `NO BRIEF` could not read the plugin's files. Stop, and tell the user that the permission settings block reads of the plugin folder (the README gives the rule that allows them). Dispatch again when reads are allowed.
+
+## 4. Trivial tier
+
+1. Read the file to change and one neighbor.
+2. When behavior changes: write the failing test, watch it fail, then write the minimum code that passes. When no behavior changes (a rename, a comment, a configuration value), add no test.
+3. Run the affected tests, and the project's lint and type check.
+4. Check the diff against [references/core.md](references/core.md).
+5. Report what changed, with the command you ran and its result.
+
+The trivial tier creates no branch, no spec and no plan. Commit only when the user asks.
+
+## 5. Full tier
+
+Six phases, in order. Read a phase's file when you enter the phase, not earlier. The first line of your first reply in each phase is `Phase N — <name>`.
+
+| Phase | File | Ends with |
+|---|---|---|
+| 1 Discovery | [phases/1-discovery.md](phases/1-discovery.md) | No open business question |
+| 2 Design | [phases/2-design.md](phases/2-design.md) | Design report. **Gate.** |
+| 3 Spec | [phases/3-spec.md](phases/3-spec.md) | Committed spec. **Gate.** |
+| 4 Plan | [phases/4-plan.md](phases/4-plan.md) | Committed plan. **Gate.** |
+| 5 Execute | [phases/5-execute.md](phases/5-execute.md) | Every task ticked |
+| 6 Finish | [phases/6-finish.md](phases/6-finish.md) | Pull request, after confirmation |
+
+## 6. References
+
+The principle, stack and SDK files are under `references/`. `core.md` is read by every builder and reviewer in every tier. Read any other file only when a phase file or a plan task names it. Stack and SDK files apply only when the project's dependency manifest lists that stack.
