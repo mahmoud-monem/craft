@@ -79,8 +79,8 @@ def _split_lines(text: str) -> list[str]:
 def _split_frontmatter(lines: list[str]) -> tuple[dict[str, str], int]:
     if not lines or lines[0].strip() != FRONTMATTER_FENCE:
         return {}, 0
-    for index in range(1, len(lines)):
-        if lines[index].strip() == FRONTMATTER_FENCE:
+    for index, line in enumerate(lines[1:], start=1):
+        if line.strip() == FRONTMATTER_FENCE:
             return _parse_key_values(lines[1:index]), index + 1
     raise MarkdownParseError("frontmatter block is not terminated")
 
@@ -110,14 +110,13 @@ def _unquote(value: str) -> str:
 
 def _lines_outside_code(lines: list[str], start: int) -> Iterator[tuple[int, str]]:
     open_fence: str | None = None
-    for index in range(start, len(lines)):
-        line = lines[index]
+    for number, line in enumerate(lines[start:], start=start + 1):
         if open_fence is not None:
             open_fence = None if _closes(line, open_fence) else open_fence
         elif (match := FENCE_PATTERN.match(line)) is not None:
             open_fence = match[1]
         else:
-            yield index + 1, line
+            yield number, line
 
 
 def _closes(line: str, open_fence: str) -> bool:

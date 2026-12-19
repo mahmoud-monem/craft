@@ -23,8 +23,10 @@ class PortablePathCheck:
         return inspect_each(plugin_files(repo, "**/*.md", "**/*.json"), self.name, inspect)
 
     def _violations_in(self, path: Path, text: str) -> list[Violation]:
-        return [
-            Violation(path, number, self.name, f"machine-specific path: {match[0]}")
-            for number, line in enumerate(text.split("\n"), start=1)
-            for match in HOME_PATH_PATTERN.finditer(line)
-        ]
+        violations: list[Violation] = []
+        for number, line in enumerate(text.split("\n"), start=1):
+            violations.extend(
+                Violation(path, number, self.name, f"machine-specific path: {match[0]}")
+                for match in HOME_PATH_PATTERN.finditer(line)
+            )
+        return violations

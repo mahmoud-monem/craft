@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
+from itertools import chain
 from pathlib import Path
 
 from checker.checks.per_file import collect_each
@@ -43,17 +45,27 @@ class ScannedFile:
             if (match := DEFINITION_PATTERN.match(text))
         )
         mentions = tuple(
-            Occurrence(match[1], path, number)
-            for number, text in lines
-            for match in MENTION_PATTERN.finditer(text)
+            chain.from_iterable(_mentions_on_line(path, number, text) for number, text in lines)
         )
         return cls(definitions, mentions)
+
+
+def _mentions_on_line(path: Path, number: int, text: str) -> list[Occurrence]:
+    return [Occurrence(match[1], path, number) for match in MENTION_PATTERN.finditer(text)]
+
+
+def _definitions_of(files: Mapping[Path, ScannedFile]) -> list[Occurrence]:
+    return list(chain.from_iterable(files[path].definitions for path in sorted(files)))
+
+
+def _mentions_of(files: Mapping[Path, ScannedFile]) -> list[Occurrence]:
+    return list(chain.from_iterable(files[path].mentions for path in sorted(files)))
 
 
 class RuleIdCheck:
     name = "rule-ids"
 
-    def __init__(self, prefixes: dict[Path, str], references_glob: str) -> None:
+    def __init__(self, prefixes: Mapping[Path, str], references_glob: str) -> None:
         self._prefixes = prefixes
         self._references_glob = references_glob
 
@@ -90,23 +102,21 @@ class RuleIdCheck:
     def _wrong_prefixes(self, defining: dict[Path, ScannedFile]) -> list[Violation]:
         return [
             Violation(
-                path, definition.line, self.name,
-                f"{definition.rule_id} does not start with {self._prefixes[path]}-",
+                definition.path, definition.line, self.name,
+                f"{definition.rule_id} does not start with {self._prefixes[definition.path]}-",
             )
-            for path in sorted(defining)
-            for definition in defining[path].definitions
-            if definition.prefix != self._prefixes[path]
+            for definition in _definitions_of(defining)
+            if definition.prefix != self._prefixes[definition.path]
         ]
 
     def _duplicates(self, defining: dict[Path, ScannedFile]) -> list[Violation]:
         first_seen: dict[str, Occurrence] = {}
         violations = []
-        for path in sorted(defining):
-            for definition in defining[path].definitions:
-                first = first_seen.setdefault(definition.rule_id, definition)
-                if first is not definition:
-                    message = f"{definition.rule_id} is already defined at {first.location}"
-                    violations.append(Violation(path, definition.line, self.name, message))
+        for definition in _definitions_of(defining):
+            first = first_seen.setdefault(definition.rule_id, definition)
+            if first is not definition:
+                message = f"{definition.rule_id} is already defined at {first.location}"
+                violations.append(Violation(definition.path, definition.line, self.name, message))
         return violations
 
     def _unreadable_prefixes(self, unreadable: list[Violation]) -> set[str]:
@@ -122,13 +132,12 @@ class RuleIdCheck:
         defining: dict[Path, ScannedFile],
         unreadable_prefixes: set[str],
     ) -> list[Violation]:
-        defined = {
-            definition.rule_id for scan in defining.values() for definition in scan.definitions
-        }
+        defined = {definition.rule_id for definition in _definitions_of(defining)}
         known_prefixes = set(self._prefixes.values()) - unreadable_prefixes
         return [
-            Violation(path, mention.line, self.name, f"{mention.rule_id} is not defined anywhere")
-            for path in sorted(scans)
-            for mention in scans[path].mentions
+            Violation(
+                mention.path, mention.line, self.name, f"{mention.rule_id} is not defined anywhere"
+            )
+            for mention in _mentions_of(scans)
             if mention.prefix in known_prefixes and mention.rule_id not in defined
         ]

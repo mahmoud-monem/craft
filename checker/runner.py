@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+from itertools import chain
 from typing import Protocol
 
 from checker.model import Violation
@@ -11,8 +13,8 @@ class Check(Protocol):
 
 
 class Runner:
-    def __init__(self, checks: list[Check]) -> None:
+    def __init__(self, checks: Sequence[Check]) -> None:
         self._checks = checks
 
     def run(self, repo: Repo) -> list[Violation]:
-        return [violation for check in self._checks for violation in check.run(repo)]
+        return list(chain.from_iterable(check.run(repo) for check in self._checks))

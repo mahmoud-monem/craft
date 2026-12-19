@@ -1,4 +1,5 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from itertools import chain
 from pathlib import Path
 from typing import TypeVar
 
@@ -11,25 +12,22 @@ Value = TypeVar("Value")
 
 
 def inspect_each(
-    paths: list[Path], rule: str, inspect: Callable[[Path], list[Violation]]
+    paths: Sequence[Path], rule: str, inspect: Callable[[Path], list[Violation]]
 ) -> list[Violation]:
     inspected, unreadable = _attempt_each(paths, rule, inspect)
-    return [
-        violation
-        for path in paths
-        for violation in (inspected[path] if path in inspected else unreadable[path])
-    ]
+    violations_by_path = inspected | unreadable
+    return list(chain.from_iterable(violations_by_path[path] for path in paths))
 
 
 def collect_each(
-    paths: list[Path], rule: str, collect: Callable[[Path], Value]
+    paths: Sequence[Path], rule: str, collect: Callable[[Path], Value]
 ) -> tuple[dict[Path, Value], list[Violation]]:
     collected, unreadable = _attempt_each(paths, rule, collect)
-    return collected, [violation for violations in unreadable.values() for violation in violations]
+    return collected, list(chain.from_iterable(unreadable.values()))
 
 
 def _attempt_each(
-    paths: list[Path], rule: str, attempt: Callable[[Path], Value]
+    paths: Sequence[Path], rule: str, attempt: Callable[[Path], Value]
 ) -> tuple[dict[Path, Value], dict[Path, list[Violation]]]:
     succeeded: dict[Path, Value] = {}
     failed: dict[Path, list[Violation]] = {}

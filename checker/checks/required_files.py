@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from pathlib import Path
 
 from checker.model import Violation
@@ -7,7 +8,7 @@ from checker.repo import Repo
 class RequiredFilesCheck:
     name = "required-files"
 
-    def __init__(self, paths: list[Path]) -> None:
+    def __init__(self, paths: Sequence[Path]) -> None:
         self._paths = paths
 
     def run(self, repo: Repo) -> list[Violation]:

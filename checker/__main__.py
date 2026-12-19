@@ -1,5 +1,5 @@
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from checker import config
@@ -13,7 +13,7 @@ EXIT_USAGE = 2
 
 
 def main(
-    argv: list[str],
+    argv: Sequence[str],
     build_checks: Callable[[], list[Check]] = config.build_checks,
 ) -> int:
     if len(argv) != 1:

@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,7 +17,7 @@ class Budget:
 class LineBudgetCheck:
     name = "line-budget"
 
-    def __init__(self, budgets: list[Budget]) -> None:
+    def __init__(self, budgets: Sequence[Budget]) -> None:
         self._budgets = budgets
 
     def run(self, repo: Repo) -> list[Violation]:
