@@ -1,5 +1,13 @@
-from checker.model import Check, Violation
+from typing import Protocol
+
+from checker.model import Violation
 from checker.repo import Repo
+
+
+class Check(Protocol):
+    name: str
+
+    def run(self, repo: Repo) -> list[Violation]: ...
 
 
 class Runner:

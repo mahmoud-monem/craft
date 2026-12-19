@@ -8,7 +8,7 @@ from checker.checks.reference_shape import ReferenceShapeCheck
 from checker.checks.required_files import RequiredFilesCheck
 from checker.checks.rule_ids import RuleIdCheck
 from checker.checks.skill_frontmatter import SkillFrontmatterCheck
-from checker.model import Check
+from checker.runner import Check
 
 RULES_PATH = Path("rules/AGENTS.md")
 OUTPUT_STYLE_PATH = Path("claude/output-styles/craft.md")

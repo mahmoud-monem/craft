@@ -3,9 +3,9 @@ from collections.abc import Callable
 from pathlib import Path
 
 from checker import config
-from checker.model import Check, Violation
+from checker.model import Violation
 from checker.repo import Repo
-from checker.runner import Runner
+from checker.runner import Check, Runner
 
 EXIT_CLEAN = 0
 EXIT_VIOLATIONS = 1
