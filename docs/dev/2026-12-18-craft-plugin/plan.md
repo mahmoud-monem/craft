@@ -66,17 +66,16 @@ checker/
      ├─ AlwaysOnParityCheck
      ├─ ManifestPathsCheck(manifest, keys)
      └─ RequiredFrontmatterCheck(requirements)
-  Runner                                  checks
-                                          run(repo) -> list[Violation]
+  run_checks(checks, repo) -> list[Violation]            (function)
   config                                  BUDGETS, REQUIRED_FILES, ID_PREFIXES
                                           build_checks() -> list[Check]
   __main__                                main(argv) -> int
 
-Runner ──uses──> Check ──uses──> Repo, MarkdownDoc
+run_checks ──uses──> Check ──uses──> Repo, MarkdownDoc
 every Check returns Violation
 ```
 
-After the whole-branch review: `Check` is declared next to its consumer, `Runner`, so `Violation` depends on nothing; two checks were added, for the paths the Claude Code manifest names and for the frontmatter keys of the output style and the agent files.
+After the whole-branch review: `Check` is declared next to its consumer, `run_checks`, so `Violation` depends on nothing; the `Runner` class, which held one loop, became that function; two checks were added, for the paths the Claude Code manifest names and for the frontmatter keys of the output style and the agent files.
 
 - **Pattern: Strategy.** One `Check` per rule. The present problem: independent rules (eight at first, ten now) that must be added, tested and reported the same way. No registry and no dynamic loading; `config.build_checks()` lists them explicitly.
 - **Error handling.** A problem in the content, including a file that cannot be parsed, becomes a `Violation`. A programming error propagates with its traceback. Exit codes: 0 clean, 1 violations, 2 usage error.
@@ -148,7 +147,7 @@ Until task 12 lands there are no plugin references. Builders and reviewers of ta
 - **Unit tests:**
   - `MarkdownDoc.parse`: no frontmatter; frontmatter with `name` and `description`; quoted values; unterminated frontmatter raises a parse error; headings with level and line number; relative links with line number; external, `mailto` and anchor-only links ignored; headings and links inside fenced code ignored; `line_count`.
   - `Repo`: `files` returns sorted matches and skips `.git`, `.venv`, `node_modules`; `read`; `exists`.
-  - `Runner`: no checks gives no violations; violations keep check order; an exception inside a check propagates.
+  - `run_checks`: no checks gives no violations; violations keep check order; an exception inside a check propagates.
 - **Integration tests:** the command line on a clean fixture tree exits 0; on a tree with a violation exits 1 and prints `path:line: rule: message`; with no path argument exits 2.
 - **Complexity:** normal. **Depends on:** none.
 

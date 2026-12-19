@@ -2,7 +2,7 @@ from pathlib import Path
 
 from checker import config
 from checker.repo import Repo
-from checker.runner import Runner
+from checker.runner import run_checks
 from tests.checker.tree import write_tree
 
 PLUGIN_WITHOUT_README_AND_WITH_ONE_PROBLEM_OF_EACH_KIND = {
@@ -19,7 +19,7 @@ PLUGIN_WITHOUT_README_AND_WITH_ONE_PROBLEM_OF_EACH_KIND = {
 def test_each_rule_reports_on_the_file_that_breaks_it(tmp_path):
     write_tree(tmp_path, PLUGIN_WITHOUT_README_AND_WITH_ONE_PROBLEM_OF_EACH_KIND)
 
-    violations = Runner(config.build_checks()).run(Repo(tmp_path))
+    violations = run_checks(config.build_checks(), Repo(tmp_path))
 
     assert {(violation.path, violation.rule) for violation in violations} >= {
         (Path("README.md"), "required-files"),

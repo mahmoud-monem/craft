@@ -4,7 +4,7 @@ import pytest
 
 from checker.model import Violation
 from checker.repo import Repo
-from checker.runner import Runner
+from checker.runner import run_checks
 from tests.checker.stubs import StubCheck
 
 
@@ -20,16 +20,16 @@ def violation(rule: str) -> Violation:
 
 
 def test_no_checks_give_no_violations(tmp_path):
-    assert Runner([]).run(Repo(tmp_path)) == []
+    assert run_checks([], Repo(tmp_path)) == []
 
 
 def test_violations_keep_check_order(tmp_path):
     first, second, third = violation("one"), violation("two"), violation("three")
-    runner = Runner([StubCheck([first, second]), StubCheck([third])])
+    checks = [StubCheck([first, second]), StubCheck([third])]
 
-    assert runner.run(Repo(tmp_path)) == [first, second, third]
+    assert run_checks(checks, Repo(tmp_path)) == [first, second, third]
 
 
 def test_exception_inside_a_check_propagates(tmp_path):
     with pytest.raises(RuntimeError, match="programming error"):
-        Runner([ExplodingCheck()]).run(Repo(tmp_path))
+        run_checks([ExplodingCheck()], Repo(tmp_path))

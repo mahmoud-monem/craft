@@ -12,9 +12,5 @@ class Check(Protocol):
     def run(self, repo: Repo) -> list[Violation]: ...
 
 
-class Runner:
-    def __init__(self, checks: Sequence[Check]) -> None:
-        self._checks = checks
-
-    def run(self, repo: Repo) -> list[Violation]:
-        return list(chain.from_iterable(check.run(repo) for check in self._checks))
+def run_checks(checks: Sequence[Check], repo: Repo) -> list[Violation]:
+    return list(chain.from_iterable(check.run(repo) for check in checks))

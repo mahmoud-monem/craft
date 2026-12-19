@@ -5,7 +5,7 @@ from pathlib import Path
 from checker import config
 from checker.model import Violation
 from checker.repo import Repo
-from checker.runner import Check, Runner
+from checker.runner import Check, run_checks
 
 EXIT_CLEAN = 0
 EXIT_VIOLATIONS = 1
@@ -23,7 +23,7 @@ def main(
     if not root.is_dir():
         print(f"error: not a directory: {root}", file=sys.stderr)
         return EXIT_USAGE
-    violations = Runner(build_checks()).run(Repo(root))
+    violations = run_checks(build_checks(), Repo(root))
     for violation in violations:
         print(format_violation(violation))
     return EXIT_VIOLATIONS if violations else EXIT_CLEAN
