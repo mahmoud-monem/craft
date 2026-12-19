@@ -182,7 +182,7 @@ Until task 12 lands there are no plugin references. Builders and reviewers of ta
 - **Verification:** the workflow run for the pushed commit is green.
 - **Complexity:** normal. **Depends on:** 3.
 
-### Task 5 — Plugin skeleton and harness verification  `[ ]`
+### Task 5 — Plugin skeleton and harness verification  `[x]`
 
 - **Goal:** prove both harnesses load the plugin as the spec assumes, before any content is written. Resolves assumptions A2, A5 and A6.
 - **Files (create):** `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.antigravity-plugin/plugin.json`, `rules/AGENTS.md`, `claude/output-styles/craft.md`, `skills/build/SKILL.md`, `skills/debug/SKILL.md`, `skills/scout/SKILL.md`. **Modify:** `checker/config.py` (required files), `README.md`, `spec.md` section 13.
@@ -191,7 +191,7 @@ Until task 12 lands there are no plugin references. Builders and reviewers of ta
   - The Claude manifest points `outputStyles` at `claude/output-styles/`. Tasks 6 and 13 add each agent file to `agents` when they create it. The output style sets `force-for-plugin: true` and keeps Claude Code's coding instructions.
   - Each skill file has final frontmatter and a one-paragraph body; tasks 6, 7 and 14 write the bodies.
 - **Verification on Claude Code:** checker green; `claude plugin validate .` reports no error; with the plugin loaded through `--plugin-dir`, a new session lists `craft:build`, `craft:debug`, `craft:scout`, applies the output style, and holds the always-on text once. A real install waits for task 15, because an enabled plugin changes every session at once.
-- **Verification on Antigravity (owner):** with the folder in place as `~/.gemini/config/plugins/craft`, the plugin appears, the rule loads once, the three skills are found, and nothing in `claude/` or `.claude-plugin/` causes an error.
+- **Verification on Antigravity (owner's machine):** with the folder in place as `~/.gemini/config/plugins/craft`, the plugin appears, the rule loads once, the three skills are found, and nothing in `claude/` or `.claude-plugin/` causes an error.
 - **Outcome handling:** record the results in spec section 13. If an assumption fails, apply the fallback the spec names and report it before continuing.
 - **Complexity:** complex. **Depends on:** 3.
 
@@ -257,11 +257,11 @@ All four depend on task 3 and are independent of each other.
 - **Verification:** checker green; a dry run of each tier on a scratch project stops at every gate.
 - **Complexity:** complex. **Depends on:** 6, 7, 13.
 
-### Task 15 — README  `[ ]`
+### Task 15 — README  `[x]`
 
 - **Goal:** install, update and removal steps that have all been run, and the permission rule that allows reads of the plugin folder (spec A7).
 - **Files (modify):** `README.md`.
-- **Verification:** every command is executed on this machine for Claude Code; the Antigravity steps are executed by the owner; the status notice is removed.
+- **Verification:** every command is executed on this machine for Claude Code; the Antigravity steps are executed on the owner's machine; the status notice is removed.
 - **Complexity:** normal. **Depends on:** 14.
 
 ### Task 16 — Trials  `[ ]`
