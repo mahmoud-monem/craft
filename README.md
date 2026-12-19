@@ -149,8 +149,13 @@ checker/, tests/        structural check of the plugin, and its tests
 pyproject.toml, uv.lock Python project of the checker
 .github/workflows/      CI: runs the tests and the checker
 docs/dev/               specs and plans for this repository
+LICENSE                 MIT license
 ```
 
 ## Design documents
 
 The spec and the plan of this plugin are in `docs/dev/2026-12-18-craft-plugin/`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
