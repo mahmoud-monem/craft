@@ -36,6 +36,14 @@ def test_missing_key_is_reported_on_the_file(tmp_path):
     ]
 
 
+def test_key_with_an_empty_value_is_reported(tmp_path):
+    files = {AGENT: "---\nname: scout\nmodel:\nomitClaudeMd: true\n---\n"}
+
+    assert run_check(tmp_path, files) == [
+        Violation(Path(AGENT), None, "required-frontmatter", "frontmatter model is empty")
+    ]
+
+
 def test_value_other_than_the_expected_one_is_reported_with_both_values(tmp_path):
     files = {AGENT: "---\nname: scout\nmodel: haiku\nomitClaudeMd: false\n---\n"}
 

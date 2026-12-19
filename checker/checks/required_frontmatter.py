@@ -32,6 +32,8 @@ class RequiredFrontmatterCheck:
 def _key_problem(frontmatter: Mapping[str, str], key: str, expected: str | None) -> str | None:
     if key not in frontmatter:
         return f"frontmatter lacks {key}"
+    if not frontmatter[key]:
+        return f"frontmatter {key} is empty"
     if expected is not None and frontmatter[key] != expected:
         return f"frontmatter {key} must be {expected}, got {frontmatter[key]}"
     return None
