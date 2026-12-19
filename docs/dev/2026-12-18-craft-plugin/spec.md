@@ -17,7 +17,7 @@ The owner works today with the superpowers plugin (workflow), the caveman plugin
 
 ### Goals
 
-- **G1 Gated flow.** Business brainstorm, design brainstorm, design report, spec, plan, execution, whole-branch review, pull request, with an explicit approval gate after the design report, the spec and the plan, and a choice of execution mode that the agent waits for before the first task.
+- **G1 Gated flow.** Business brainstorm, design brainstorm, design report, spec, plan, execution, whole-branch review, pull request, with an explicit gate after the design report, the spec and the plan, and a fourth gate before the first task: the choice of execution mode.
 - **G2 Principles.** Clean code, clean architecture, OOP and SOLID, justified design patterns, language and framework practice, REST practice for APIs, backend practice, agent practice when building agents, pragmatic engineering without over-engineering. Applied when code is written and checked when it is reviewed.
 - **G3 Tests.** TDD during execution. Unit and integration tests that cover every case the task introduces, following the test framework's practice.
 - **G4 Debugging.** A systematic-debugging skill.
@@ -85,7 +85,7 @@ One text, loaded at the start of every session, carries two things.
 | Tier | When | Flow |
 |---|---|---|
 | trivial | At most 2 files and no design decision | TDD when behavior changes, then a self-check against `core.md` |
-| small | One component, at most 3 tasks | One brainstorm round → design report (gate) → branch and one combined spec-and-plan file (gate) → execute → branch review → pull request |
+| small | One component, at most 3 tasks | One brainstorm round → design report (gate) → branch and one combined spec-and-plan file (gate) → choice of execution mode (gate) → execute → branch review → pull request |
 | full | Anything larger or ambiguous | The six phases in 4.3 |
 
 The trivial tier creates no branch, spec or plan, and commits only when the user asks.
@@ -308,7 +308,7 @@ Exact file placement and file formats are code-level decisions for the plan.
 
 ## 10. Validation
 
-- **Structural check** (`uv run python -m checker .`): every budget in section 8, required frontmatter, every path a file references exists, every reference file has the four required parts, the output style body equals `rules/AGENTS.md`, and no file contains a machine-specific absolute path.
+- **Structural check** (`uv run python -m checker .`): every budget in section 8; the required frontmatter of the skills, the output style and the agent files; every target of a Markdown link and every path the Claude Code manifest names exists; every reference file has the four required parts and a rule-ID prefix; the output style body equals `rules/AGENTS.md`; and no file contains a machine-specific absolute path. Limits of the Markdown reading: a code fence counts only at top level (indented at most three spaces, not inside a blockquote), so example code inside a list item or a quote is read as prose; a link inside an inline code span is ignored; a path written in backticks is not checked.
 - **Fresh-machine install:** on a machine that never had the plugin, install it on each harness from a git clone by following `README.md` only.
 - **Trial on Claude Code:** one real task per tier.
 - **Trial on Antigravity:** one small-tier task, run by the owner, because the Antigravity CLI is not available to the build session.
@@ -318,7 +318,7 @@ Exact file placement and file formats are code-level decisions for the plan.
 1. The plugin installs on Claude Code from the local marketplace and lists `craft:build`, `craft:debug` and `craft:scout`.
 2. The plugin installs on Antigravity as a native plugin; its skills are found and its rule loads.
 3. In a new session, a coding request makes the agent propose a tier before it edits any code.
-4. A full-tier run stops at each of the three gates, asks the worktree question, creates the branch, writes the spec and plan at the agreed path, and asks code-level decisions before it writes the plan.
+4. A full-tier run stops at each gate (design report, spec, plan, choice of execution mode), asks the worktree question, creates the branch, writes the spec and plan at the agreed path, and asks code-level decisions before it writes the plan.
 5. Execution asks for the mode with a recommendation. For every task a failing test precedes the implementation, a fresh reviewer runs, and the task is ticked in `plan.md`.
 6. Finish produces one merged findings list and neither pushes nor opens a pull request without confirmation.
 7. A bug report routes to `craft:debug`; no fix is proposed before root-cause evidence, and the regression test comes first.

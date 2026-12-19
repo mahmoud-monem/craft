@@ -50,7 +50,9 @@ checker/
                                           files(pattern) -> list[Path]
                                           read(path) -> str
                                           exists(path) -> bool
-  MarkdownDoc        «value object»       frontmatter, body, headings, links, line_count
+                                          is_file(path) -> bool
+  MarkdownDoc        «value object»       frontmatter, body, body_start_line, headings,
+                                          relative_links, line_count, lines_outside_code
                                           parse(text) -> MarkdownDoc        (classmethod)
   Check              «interface»          name
                                           run(repo) -> list[Violation]
@@ -60,8 +62,10 @@ checker/
      ├─ LinkCheck
      ├─ PortablePathCheck
      ├─ ReferenceShapeCheck
-     ├─ RuleIdCheck(prefixes)
-     └─ AlwaysOnParityCheck
+     ├─ RuleIdCheck(prefixes, references_glob)
+     ├─ AlwaysOnParityCheck
+     ├─ ManifestPathsCheck(manifest, keys)
+     └─ RequiredFrontmatterCheck(requirements)
   Runner                                  checks
                                           run(repo) -> list[Violation]
   config                                  BUDGETS, REQUIRED_FILES, ID_PREFIXES
@@ -72,7 +76,9 @@ Runner ──uses──> Check ──uses──> Repo, MarkdownDoc
 every Check returns Violation
 ```
 
-- **Pattern: Strategy.** One `Check` per rule. The present problem: eight independent rules that must be added, tested and reported the same way. No registry and no dynamic loading; `config.build_checks()` lists them explicitly.
+After the whole-branch review: `Check` is declared next to its consumer, `Runner`, so `Violation` depends on nothing; two checks were added, for the paths the Claude Code manifest names and for the frontmatter keys of the output style and the agent files.
+
+- **Pattern: Strategy.** One `Check` per rule. The present problem: independent rules (eight at first, ten now) that must be added, tested and reported the same way. No registry and no dynamic loading; `config.build_checks()` lists them explicitly.
 - **Error handling.** A problem in the content, including a file that cannot be parsed, becomes a `Violation`. A programming error propagates with its traceback. Exit codes: 0 clean, 1 violations, 2 usage error.
 - **Output.** One line per violation: `path:line: rule: message`.
 
