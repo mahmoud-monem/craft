@@ -282,7 +282,7 @@ craft (this repository)
     build/                SKILL.md, phases/, briefs/, references/ (section 7)
     debug/                SKILL.md, references/ (technique catalog)
     scout/                SKILL.md, brief.md
-  scripts/check.sh        structural check, section 10
+  checker/, tests/        structural check (a Python package) and its tests, section 10
   docs/dev/               specs and plans for this repository itself
 ```
 
@@ -308,7 +308,7 @@ Exact file placement and file formats are code-level decisions for the plan.
 
 ## 10. Validation
 
-- **Structural check** (`scripts/check.sh`): every budget in section 8, required frontmatter, every path a file references exists, every reference file has the four required parts, the output style body equals `rules/AGENTS.md`, and no file contains a machine-specific absolute path.
+- **Structural check** (`uv run python -m checker .`): every budget in section 8, required frontmatter, every path a file references exists, every reference file has the four required parts, the output style body equals `rules/AGENTS.md`, and no file contains a machine-specific absolute path.
 - **Fresh-machine install:** on a machine that never had the plugin, install it on each harness from a git clone by following `README.md` only.
 - **Trial on Claude Code:** one real task per tier.
 - **Trial on Antigravity:** one small-tier task, run by the owner, because the Antigravity CLI is not available to the build session.
@@ -325,7 +325,7 @@ Exact file placement and file formats are code-level decisions for the plan.
 8. A scout dispatch uses the tier the rubric prescribes and returns the fixed output format.
 9. Chat replies follow the concise rules; questions, specs and plans use full sentences.
 10. With superpowers, caveman and the guard skills disabled, a full-tier run still completes.
-11. `scripts/check.sh` passes.
+11. The structural check (`uv run python -m checker .`) passes.
 12. `README.md` gives install, update and removal steps for Claude Code and for Antigravity, starting from a git clone on a machine that never had the plugin. Every command in it has been run successfully.
 13. No file in the plugin contains a machine-specific absolute path.
 
@@ -345,7 +345,7 @@ After the trials pass, and each step only after the owner confirms it:
 - **A4** Whether Antigravity lets a dispatch choose the subagent's model. Its documentation tells migrations to drop the `model` field, so the working assumption is no.
 - **A5** Neither harness loads the other's files, and neither loads the always-on text twice. Antigravity does load a root `agents/` folder in its own format, which is why Claude Code's agent wrappers and output style live under `claude/` and its manifest points at them. To verify: Claude Code ignores `rules/` and `.antigravity-plugin/` (its docs are silent; `claude plugin validate` is the check), and the custom `agents` and `outputStyles` paths in its manifest work. If either harness still trips, the fallback is a small script that stages a per-harness copy. Verified on Claude Code 2.1.352 on 2026-12-18: `claude plugin validate .` raises nothing about `rules/`, `claude/` or `.antigravity-plugin/`; the custom `outputStyles` path is picked up as `craft:craft`; a headless session reported its heading once and quoted the text. The `agents` key accepts individual `.md` files only, not a folder, and a custom value replaces the default folder; that path was verified for the scout agent file in task 6, where `./claude/agents/scout.md` loads as `craft:scout` and a dispatch overrides its default model per tier (`haiku`, `sonnet` and `opus` observed); task 13 repeats the check for the builder and reviewer files.
 - **A6** The forced output style behaves as documented: `force-for-plugin: true` applies it on install, and Claude Code's default coding instructions stay in force alongside it. If either fails, the fallback is a `SessionStart` hook that prints `rules/AGENTS.md`. Verified on Claude Code 2.1.352 on 2026-12-18 with the plugin loaded through `--plugin-dir`: a headless session quoted the always-on text and listed the three skills, with no output style selected by hand. A second session reported `craft:craft` as its output style and did not hold the text of the owner's own selected style. Behavior after a real install is checked in task 15. That the coding instructions stay in force rests on the documented `keep-coding-instructions: true`; it was not tested separately.
-- **A7** A session can read the plugin's own files (phase files, briefs, references) from a project outside the plugin folder. Checked in task 13 on Claude Code 2.1.352 on 2026-12-19 with headless sessions: in the `auto` permission mode the read is allowed; in the `default` and `acceptEdits` modes it needs a grant, also for a file of an installed plugin under `~/.claude/plugins/cache/` and also after its skill was loaded, so a headless or background run is denied and an interactive run prompts. The README (task 15) therefore gives the permission rule that allows reads of the plugin folder, and a subagent that cannot read its brief replies `NO BRIEF` with the reason, which the dispatching skill reports to the user.
+- **A7** A session can read the plugin's own files (phase files, briefs, references) from a project outside the plugin folder. Checked in task 13 on Claude Code 2.1.352 on 2026-12-19 with headless sessions: in the `auto` permission mode the read is allowed; in the `default` and `acceptEdits` modes it needs a grant, also for a file of an installed plugin under `~/.claude/plugins/cache/` and also after its skill was loaded, so a headless or background run is denied and an interactive run prompts. The README (task 15) therefore gives the permission rule that allows reads of the plugin folder, and a subagent that cannot read its brief replies `NO BRIEF` with the reason, which the dispatching skill reports to the user. Checked in task 15 on the same version: a `Read(~/<plugin folder>/**)` rule under `permissions.allow` lets the main session and a dispatched subagent read the files in the `default` and `acceptEdits` modes. An install from GitHub is loaded from `<config folder>/plugins/cache/craft/craft/<commit>`, and an install from a local clone is loaded from the clone itself; both were observed with a separate config folder (`CLAUDE_CONFIG_DIR`), where the install, update, disable, enable, uninstall and marketplace-removal commands of the README were run. Not checked: the rule against an installed copy in a logged-in session, which the trials of task 16 cover.
 - **A8** Whether Antigravity's read-only `research` subagent can run `git diff` and `git log`, which the reviewer needs to see a diff. Open: the owner's Antigravity check answers it. If it cannot, the reviewer maps to the `self` type in `rules/AGENTS.md` and in the table of section 9.
 
 ## 14. Open questions
