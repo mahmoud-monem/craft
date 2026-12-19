@@ -61,11 +61,23 @@ def test_missing_manifest_is_skipped(tmp_path):
     assert ManifestPathsCheck(Path(MANIFEST), KEYS).run(Repo(tmp_path)) == []
 
 
-def test_manifest_that_is_not_valid_json_gives_one_violation(tmp_path):
-    write_tree(tmp_path, {MANIFEST: '{"agents": ['})
+def test_manifest_that_is_not_valid_json_gives_one_violation_at_the_decoder_position(tmp_path):
+    write_tree(tmp_path, {MANIFEST: '{\n  "agents": ["./a.md",]\n}\n'})
 
     assert ManifestPathsCheck(Path(MANIFEST), KEYS).run(Repo(tmp_path)) == [
-        Violation(Path(MANIFEST), None, "manifest-paths", "manifest is not valid JSON")
+        Violation(
+            Path(MANIFEST),
+            2,
+            "manifest-paths",
+            "manifest is not valid JSON: Illegal trailing comma before end of array",
+        )
+    ]
+
+
+@pytest.mark.parametrize("written", ["", ".", "./"], ids=["empty", "dot", "dot-slash"])
+def test_path_naming_the_repository_root_is_reported(tmp_path, written):
+    assert messages(run_check(tmp_path, {"outputStyles": written})) == [
+        f"outputStyles path names the repository root: {written}"
     ]
 
 
