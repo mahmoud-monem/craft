@@ -19,7 +19,7 @@
 
 `--strict` is not used: it turns warnings into errors, and the deliberately absent `version` (C8) is a warning.
 
-Python 3.11 or later, standard library only at runtime. `pytest` is the single development dependency, declared in `pyproject.toml`.
+Python 3.11 or later, standard library only at runtime. `pytest` is the single development dependency, declared in `pyproject.toml`. The owner decided on 2026-12-20 that this repository declares no linter and no type checker, although the Python reference asks projects to (PY-29); `uvx ruff check checker tests` and `uvx mypy --strict checker` pass when run by hand.
 
 ## Code-level decisions
 
