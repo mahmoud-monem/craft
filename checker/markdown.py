@@ -14,7 +14,7 @@ LINK_PATTERN = re.compile(
     r"(?:<(?P<angled>[^>]*)>|(?P<plain>(?:[^()\s]|\([^()\s]*\))+))"
     r"(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)"
 )
-CODE_SPAN_PATTERN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
+CODE_SPAN_PATTERN = re.compile(r"(?<![`\\])(`+)(?!`).*?(?<!`)\1(?!`)")
 LINE_PATTERN = re.compile(r"[^\n]*\n|[^\n]+")
 EXTERNAL_TARGET_PATTERN = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*:|#)")
 
@@ -135,7 +135,7 @@ def _headings_in(line: str, number: int) -> list[Heading]:
 
 
 def _relative_links_in(line: str, number: int) -> list[Link]:
-    prose = CODE_SPAN_PATTERN.sub("", line)
+    prose = CODE_SPAN_PATTERN.sub(_blank, line)
     targets = (_target_of(match) for match in LINK_PATTERN.finditer(prose))
     relative = (target for target in targets if not EXTERNAL_TARGET_PATTERN.match(target))
     return [Link(target, number) for target in relative]
@@ -144,3 +144,7 @@ def _relative_links_in(line: str, number: int) -> list[Link]:
 def _target_of(match: re.Match[str]) -> str:
     angled = match["angled"]
     return angled if angled is not None else match["plain"]
+
+
+def _blank(match: re.Match[str]) -> str:
+    return " " * len(match[0])

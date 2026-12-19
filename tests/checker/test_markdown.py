@@ -148,6 +148,14 @@ def test_links_outside_an_inline_code_span_are_kept(line):
     assert MarkdownDoc.parse(line + "\n").relative_links == (Link("b.md", 1),)
 
 
+def test_removed_code_span_does_not_join_its_neighbours_into_a_link():
+    assert MarkdownDoc.parse("[a]`x`(b.md)\n").relative_links == ()
+
+
+def test_backslash_escaped_backticks_do_not_hide_a_link():
+    assert MarkdownDoc.parse("\\`[a](b.md)\\`\n").relative_links == (Link("b.md", 1),)
+
+
 def test_crlf_line_endings_do_not_change_line_numbers():
     doc = MarkdownDoc.parse("---\r\nname: x\r\n---\r\n# One\r\n[a](a.md)\r\n")
 
