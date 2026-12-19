@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from itertools import chain
 from pathlib import Path
@@ -38,7 +39,7 @@ class ScannedFile:
     mentions: tuple[Occurrence, ...]
 
     @classmethod
-    def of(cls, path: Path, lines: tuple[tuple[int, str], ...]) -> ScannedFile:
+    def of(cls, path: Path, lines: Sequence[tuple[int, str]]) -> ScannedFile:
         definitions = tuple(
             Occurrence(match[1], path, number)
             for number, text in lines
@@ -92,14 +93,14 @@ class RuleIdCheck:
             if path not in self._prefixes
         ]
 
-    def _without_rules(self, defining: dict[Path, ScannedFile]) -> list[Violation]:
+    def _without_rules(self, defining: Mapping[Path, ScannedFile]) -> list[Violation]:
         return [
             Violation(path, None, self.name, "reference defines no rule")
             for path in sorted(defining)
             if not defining[path].definitions
         ]
 
-    def _wrong_prefixes(self, defining: dict[Path, ScannedFile]) -> list[Violation]:
+    def _wrong_prefixes(self, defining: Mapping[Path, ScannedFile]) -> list[Violation]:
         return [
             Violation(
                 definition.path, definition.line, self.name,
@@ -109,7 +110,7 @@ class RuleIdCheck:
             if definition.prefix != self._prefixes[definition.path]
         ]
 
-    def _duplicates(self, defining: dict[Path, ScannedFile]) -> list[Violation]:
+    def _duplicates(self, defining: Mapping[Path, ScannedFile]) -> list[Violation]:
         first_seen: dict[str, Occurrence] = {}
         violations = []
         for definition in _definitions_of(defining):
@@ -119,7 +120,7 @@ class RuleIdCheck:
                 violations.append(Violation(definition.path, definition.line, self.name, message))
         return violations
 
-    def _unreadable_prefixes(self, unreadable: list[Violation]) -> set[str]:
+    def _unreadable_prefixes(self, unreadable: Sequence[Violation]) -> set[str]:
         return {
             self._prefixes[violation.path]
             for violation in unreadable
@@ -128,9 +129,9 @@ class RuleIdCheck:
 
     def _undefined_citations(
         self,
-        scans: dict[Path, ScannedFile],
-        defining: dict[Path, ScannedFile],
-        unreadable_prefixes: set[str],
+        scans: Mapping[Path, ScannedFile],
+        defining: Mapping[Path, ScannedFile],
+        unreadable_prefixes: AbstractSet[str],
     ) -> list[Violation]:
         defined = {definition.rule_id for definition in _definitions_of(defining)}
         known_prefixes = set(self._prefixes.values()) - unreadable_prefixes

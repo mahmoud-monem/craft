@@ -1,3 +1,4 @@
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from checker.checks.per_file import inspect_each
@@ -14,7 +15,7 @@ Problem = tuple[int | None, str]
 class ReferenceShapeCheck:
     name = "reference-shape"
 
-    def __init__(self, pattern: str, sections: tuple[str, ...], exempt: Path) -> None:
+    def __init__(self, pattern: str, sections: Sequence[str], exempt: Path) -> None:
         self._pattern = pattern
         self._sections = sections
         self._exempt = exempt
@@ -31,7 +32,7 @@ class ReferenceShapeCheck:
         references = [path for path in plugin_files(repo, self._pattern) if path != self._exempt]
         return inspect_each(references, self.name, inspect)
 
-    def _problems_with(self, sections: list[Heading]) -> list[Problem]:
+    def _problems_with(self, sections: Sequence[Heading]) -> list[Problem]:
         first_by_title = _first_by_title(sections)
         return [
             *self._missing(first_by_title),
@@ -40,7 +41,7 @@ class ReferenceShapeCheck:
             *self._unexpected(sections),
         ]
 
-    def _missing(self, first_by_title: dict[str, Heading]) -> list[Problem]:
+    def _missing(self, first_by_title: Mapping[str, Heading]) -> list[Problem]:
         return [
             (None, f"missing section: {title}")
             for title in self._sections
@@ -48,7 +49,7 @@ class ReferenceShapeCheck:
         ]
 
     def _duplicated(
-        self, sections: list[Heading], first_by_title: dict[str, Heading]
+        self, sections: Sequence[Heading], first_by_title: Mapping[str, Heading]
     ) -> list[Problem]:
         return [
             (section.line, f"duplicate section: {section.text}")
@@ -56,7 +57,7 @@ class ReferenceShapeCheck:
             if first_by_title[section.text] is not section
         ]
 
-    def _out_of_order(self, first_by_title: dict[str, Heading]) -> list[Problem]:
+    def _out_of_order(self, first_by_title: Mapping[str, Heading]) -> list[Problem]:
         expected = [
             section for section in first_by_title.values() if section.text in self._sections
         ]
@@ -69,7 +70,7 @@ class ReferenceShapeCheck:
             furthest = max(furthest, position)
         return problems
 
-    def _unexpected(self, sections: list[Heading]) -> list[Problem]:
+    def _unexpected(self, sections: Sequence[Heading]) -> list[Problem]:
         return [
             (section.line, f"unexpected section: {section.text}")
             for section in sections
@@ -77,7 +78,7 @@ class ReferenceShapeCheck:
         ]
 
 
-def _first_by_title(sections: list[Heading]) -> dict[str, Heading]:
+def _first_by_title(sections: Sequence[Heading]) -> dict[str, Heading]:
     first_by_title: dict[str, Heading] = {}
     for section in sections:
         first_by_title.setdefault(section.text, section)
