@@ -17,6 +17,35 @@ OUTPUT_STYLE_PATH = Path("claude/output-styles/craft.md")
 CLAUDE_MANIFEST_PATH = Path(".claude-plugin/plugin.json")
 CLAUDE_MANIFEST_PATH_KEYS = ("agents", "outputStyles")
 
+REFERENCES_FOLDER = Path("skills/build/references")
+
+ID_PREFIXES = {
+    REFERENCES_FOLDER / relative: prefix
+    for relative, prefix in {
+        "core.md": "LLM",
+        "clean-code.md": "CC",
+        "solid-oop.md": "OOP",
+        "clean-architecture.md": "ARCH",
+        "design-patterns.md": "PAT",
+        "pragmatic-engineering.md": "PRAG",
+        "testing.md": "TEST",
+        "rest-api.md": "REST",
+        "backend.md": "BE",
+        "git-github.md": "GIT",
+        "stacks/typescript.md": "TS",
+        "stacks/nestjs.md": "NEST",
+        "stacks/react.md": "REACT",
+        "stacks/nextjs.md": "NEXT",
+        "stacks/angular.md": "NG",
+        "stacks/js-testing.md": "JST",
+        "stacks/python.md": "PY",
+        "stacks/fastapi.md": "FAPI",
+        "agents/agent-principles.md": "AGENT",
+        "agents/google-adk.md": "ADK",
+        "agents/vercel-ai-sdk.md": "AISDK",
+    }.items()
+}
+
 REQUIRED_FILES = [
     Path("README.md"),
     CLAUDE_MANIFEST_PATH,
@@ -36,27 +65,7 @@ REQUIRED_FILES = [
     Path("skills/build/briefs/reviewer.md"),
     Path("skills/debug/SKILL.md"),
     Path("skills/debug/references/techniques.md"),
-    Path("skills/build/references/core.md"),
-    Path("skills/build/references/clean-code.md"),
-    Path("skills/build/references/solid-oop.md"),
-    Path("skills/build/references/clean-architecture.md"),
-    Path("skills/build/references/design-patterns.md"),
-    Path("skills/build/references/pragmatic-engineering.md"),
-    Path("skills/build/references/testing.md"),
-    Path("skills/build/references/rest-api.md"),
-    Path("skills/build/references/backend.md"),
-    Path("skills/build/references/git-github.md"),
-    Path("skills/build/references/stacks/typescript.md"),
-    Path("skills/build/references/stacks/nestjs.md"),
-    Path("skills/build/references/stacks/react.md"),
-    Path("skills/build/references/stacks/nextjs.md"),
-    Path("skills/build/references/stacks/angular.md"),
-    Path("skills/build/references/stacks/js-testing.md"),
-    Path("skills/build/references/stacks/python.md"),
-    Path("skills/build/references/stacks/fastapi.md"),
-    Path("skills/build/references/agents/agent-principles.md"),
-    Path("skills/build/references/agents/google-adk.md"),
-    Path("skills/build/references/agents/vercel-ai-sdk.md"),
+    *ID_PREFIXES,
     Path("skills/scout/SKILL.md"),
     Path("skills/scout/brief.md"),
     Path("claude/agents/scout.md"),
@@ -100,35 +109,6 @@ REQUIRED_FRONTMATTER: dict[Path, dict[str, str | None]] = {
     },
     Path("claude/agents/builder.md"): AGENT_FRONTMATTER,
     Path("claude/agents/reviewer.md"): AGENT_FRONTMATTER,
-}
-
-REFERENCES_FOLDER = Path("skills/build/references")
-
-ID_PREFIXES = {
-    REFERENCES_FOLDER / relative: prefix
-    for relative, prefix in {
-        "core.md": "LLM",
-        "clean-code.md": "CC",
-        "solid-oop.md": "OOP",
-        "clean-architecture.md": "ARCH",
-        "design-patterns.md": "PAT",
-        "pragmatic-engineering.md": "PRAG",
-        "testing.md": "TEST",
-        "rest-api.md": "REST",
-        "backend.md": "BE",
-        "git-github.md": "GIT",
-        "stacks/typescript.md": "TS",
-        "stacks/nestjs.md": "NEST",
-        "stacks/react.md": "REACT",
-        "stacks/nextjs.md": "NEXT",
-        "stacks/angular.md": "NG",
-        "stacks/js-testing.md": "JST",
-        "stacks/python.md": "PY",
-        "stacks/fastapi.md": "FAPI",
-        "agents/agent-principles.md": "AGENT",
-        "agents/google-adk.md": "ADK",
-        "agents/vercel-ai-sdk.md": "AISDK",
-    }.items()
 }
 
 REFERENCES_GLOB = f"{REFERENCES_FOLDER}/**/*.md"
