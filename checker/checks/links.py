@@ -14,7 +14,7 @@ class LinkCheck:
 
     def run(self, repo: Repo) -> list[Violation]:
         def inspect(path: Path) -> list[Violation]:
-            links = MarkdownDoc.parse(repo.read(path)).links
+            links = MarkdownDoc.parse(repo.read(path)).relative_links
             found = [(link.line, self._problem_with(repo, path, link.target)) for link in links]
             return [Violation(path, line, self.name, problem) for line, problem in found if problem]
 

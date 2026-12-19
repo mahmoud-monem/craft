@@ -5,7 +5,7 @@ from itertools import zip_longest
 from pathlib import Path
 
 from checker.checks.per_file import collect_each
-from checker.markdown import MarkdownDoc, count_lines
+from checker.markdown import MarkdownDoc
 from checker.model import Violation
 from checker.repo import Repo
 
@@ -18,13 +18,12 @@ class NormalizedBody:
     @classmethod
     def of(cls, text: str) -> NormalizedBody:
         doc = MarkdownDoc.parse(text)
-        body_start = doc.line_count - count_lines(doc.body) + 1
         stripped = [line.rstrip() for line in doc.body.split("\n")]
         leading = next((index for index, line in enumerate(stripped) if line), len(stripped))
         trimmed = stripped[leading:]
         while trimmed and not trimmed[-1]:
             trimmed.pop()
-        return cls(tuple(trimmed), body_start + leading)
+        return cls(tuple(trimmed), doc.body_start_line + leading)
 
     def first_difference_with(self, other: NormalizedBody) -> int | None:
         pairs = zip_longest(self.lines, other.lines)
@@ -42,17 +41,18 @@ class AlwaysOnParityCheck:
         self._output_style_path = output_style_path
 
     def run(self, repo: Repo) -> list[Violation]:
-        counterpart = {
-            self._rules_path: self._output_style_path,
-            self._output_style_path: self._rules_path,
-        }
-        absent = [path for path in counterpart if not repo.exists(path)]
-        if len(absent) == len(counterpart):
+        rules_exists = repo.exists(self._rules_path)
+        style_exists = repo.exists(self._output_style_path)
+        if not rules_exists and not style_exists:
             return []
-        if absent:
-            message = f"missing; must match {counterpart[absent[0]].as_posix()}"
-            return [Violation(absent[0], None, self.name, message)]
+        if not rules_exists:
+            return [self._missing(self._rules_path, self._output_style_path)]
+        if not style_exists:
+            return [self._missing(self._output_style_path, self._rules_path)]
         return self._compare(repo)
+
+    def _missing(self, absent: Path, present: Path) -> Violation:
+        return Violation(absent, None, self.name, f"missing; must match {present.as_posix()}")
 
     def _compare(self, repo: Repo) -> list[Violation]:
         def read_body(path: Path) -> NormalizedBody:

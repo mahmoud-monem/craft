@@ -40,8 +40,9 @@ class Link:
 class MarkdownDoc:
     frontmatter: dict[str, str]
     body: str
+    body_start_line: int
     headings: tuple[Heading, ...]
-    links: tuple[Link, ...]
+    relative_links: tuple[Link, ...]
     line_count: int
     lines_outside_code: tuple[tuple[int, str], ...]
 
@@ -52,9 +53,19 @@ class MarkdownDoc:
         frontmatter, body_start = _split_frontmatter(lines)
         outside_code = tuple(_lines_outside_code(lines, body_start))
         headings = tuple(chain.from_iterable(_headings_in(line, n) for n, line in outside_code))
-        links = tuple(chain.from_iterable(_links_in(line, n) for n, line in outside_code))
+        relative_links = tuple(
+            chain.from_iterable(_relative_links_in(line, n) for n, line in outside_code)
+        )
         body = "".join(raw_lines[body_start:])
-        return cls(frontmatter, body, headings, links, count_lines(text), outside_code)
+        return cls(
+            frontmatter,
+            body,
+            body_start + 1,
+            headings,
+            relative_links,
+            count_lines(text),
+            outside_code,
+        )
 
 
 def count_lines(text: str) -> int:
@@ -124,7 +135,7 @@ def _headings_in(line: str, number: int) -> list[Heading]:
     return [Heading(len(match[1]), match[2], number)] if match else []
 
 
-def _links_in(line: str, number: int) -> list[Link]:
+def _relative_links_in(line: str, number: int) -> list[Link]:
     prose = CODE_SPAN_PATTERN.sub("", line)
     targets = (_target_of(match) for match in LINK_PATTERN.finditer(prose))
     relative = (target for target in targets if not EXTERNAL_TARGET_PATTERN.match(target))

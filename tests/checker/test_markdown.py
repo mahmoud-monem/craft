@@ -38,7 +38,7 @@ def test_headings_carry_level_and_line_number_in_the_whole_text():
 def test_relative_links_carry_line_number():
     doc = MarkdownDoc.parse("intro\nsee [a](a.md) and [b](sub/b.md#top)\n")
 
-    assert doc.links == (Link("a.md", 2), Link("sub/b.md#top", 2))
+    assert doc.relative_links == (Link("a.md", 2), Link("sub/b.md#top", 2))
 
 
 @pytest.mark.parametrize(
@@ -47,7 +47,7 @@ def test_relative_links_carry_line_number():
 def test_external_mailto_and_anchor_only_links_are_ignored(target):
     doc = MarkdownDoc.parse(f"[x]({target})\n")
 
-    assert doc.links == ()
+    assert doc.relative_links == ()
 
 
 FENCED_BLOCKS = [
@@ -70,7 +70,7 @@ def test_headings_inside_fenced_code_are_ignored(block):
 def test_links_inside_fenced_code_are_ignored(block):
     doc = MarkdownDoc.parse(block.replace("CONTENT", "[x](a.md)"))
 
-    assert doc.links == ()
+    assert doc.relative_links == ()
 
 
 LIST_ITEM_FENCE = "- item\n\n    ```\n    [x](a.md)\n    ```\nafter\n"
@@ -84,7 +84,7 @@ NESTED_BLOCKQUOTE_FENCE = ">> ```md\n> > [x](a.md)\n>>```\nafter\n"
     ids=["list-item", "blockquote", "nested-blockquote"],
 )
 def test_links_inside_fenced_code_of_a_list_item_or_blockquote_are_ignored(text):
-    assert MarkdownDoc.parse(text).links == ()
+    assert MarkdownDoc.parse(text).relative_links == ()
 
 
 @pytest.mark.parametrize(
@@ -129,7 +129,7 @@ def test_inline_triple_backtick_span_does_not_open_a_block():
     ],
 )
 def test_link_syntax_variants_yield_their_target(markdown, target):
-    assert MarkdownDoc.parse(markdown + "\n").links == (Link(target, 1),)
+    assert MarkdownDoc.parse(markdown + "\n").relative_links == (Link(target, 1),)
 
 
 @pytest.mark.parametrize(
@@ -138,7 +138,7 @@ def test_link_syntax_variants_yield_their_target(markdown, target):
     ids=["single-backticks", "double-backticks-around-a-single-one", "second-span"],
 )
 def test_links_inside_an_inline_code_span_are_ignored(line):
-    assert MarkdownDoc.parse(line + "\n").links == ()
+    assert MarkdownDoc.parse(line + "\n").relative_links == ()
 
 
 @pytest.mark.parametrize(
@@ -147,14 +147,14 @@ def test_links_inside_an_inline_code_span_are_ignored(line):
     ids=["after-a-span", "span-as-link-text", "lone-backtick", "unmatched-run-lengths"],
 )
 def test_links_outside_an_inline_code_span_are_kept(line):
-    assert MarkdownDoc.parse(line + "\n").links == (Link("b.md", 1),)
+    assert MarkdownDoc.parse(line + "\n").relative_links == (Link("b.md", 1),)
 
 
 def test_crlf_line_endings_do_not_change_line_numbers():
     doc = MarkdownDoc.parse("---\r\nname: x\r\n---\r\n# One\r\n[a](a.md)\r\n")
 
     assert doc.headings == (Heading(1, "One", 4),)
-    assert doc.links == (Link("a.md", 5),)
+    assert doc.relative_links == (Link("a.md", 5),)
     assert doc.frontmatter == {"name": "x"}
 
 
@@ -184,6 +184,19 @@ def test_list_item_before_any_key_is_ignored():
 
 def test_line_count_counts_every_line_of_the_text():
     assert MarkdownDoc.parse("a\nb\nc\n").line_count == 3
+
+
+@pytest.mark.parametrize(
+    ("text", "body_start_line"),
+    [
+        ("# Title\nbody\n", 1),
+        ("---\nname: x\ndescription: y\n---\n# Title\n", 5),
+        ("---\nname: x\n---\n", 4),
+    ],
+    ids=["no-frontmatter", "after-frontmatter", "empty-body"],
+)
+def test_body_start_line_is_the_file_line_after_the_frontmatter(text, body_start_line):
+    assert MarkdownDoc.parse(text).body_start_line == body_start_line
 
 
 def test_lines_outside_code_skip_frontmatter_and_fenced_code_and_keep_file_line_numbers():
