@@ -41,4 +41,6 @@ One line per finding, most severe first, then the verdict. Nothing else, and not
 VERDICT: approve | changes-required
 ```
 
+Write each path relative to the repository root.
+
 The verdict is `changes-required` when any blocker or major finding exists. A dispatch with FINDINGS is a re-review: start with one line per earlier finding, `<path>:<line> — closed|open`, then report new findings on the changed lines only.

@@ -30,6 +30,7 @@ Before any edit, propose one tier with a one-line reason. Wait for the user to c
 | full | Anything larger, or anything ambiguous | Section 5 |
 
 - You may read code to size the task. Edit nothing before the tier is confirmed.
+- A design decision is any choice the request leaves open about structure, data shape, validation or errors. A task with one is not trivial.
 - Between two tiers, propose the higher one and say what would make the lower one enough.
 - When the work proves larger than its tier, stop and propose the higher tier. Do not finish it in the lower one.
 - A fix handed over by the debug skill is trivial or small, and its first test is the regression test that skill names.

@@ -4,7 +4,7 @@ Write down what was agreed, on its own branch, so the plan and the review have o
 
 ## Steps
 
-1. Ask the user: a new worktree, or the current checkout? Recommend a worktree when the current checkout has uncommitted work.
+1. Ask the user: a new worktree, or the current checkout? Recommend a worktree when the current checkout has uncommitted work. Put a new worktree where the repository keeps its worktrees, otherwise in a folder inside the repository that git ignores; add that folder to `.git/info/exclude` when nothing ignores it yet.
 2. Create the branch from the default branch, updated from the remote first, unless the user names another base. Use the repository's naming convention (CONTRIBUTING, recent branch names). Without one, use `<type>/<slug>` with a type such as `feat`, `fix`, `refactor`, `chore` or `docs`. One branch per spec. Do all later work in that checkout.
 3. Write `docs/dev/<YYYY-MM-DD>-<slug>/spec.md` with today's date, `Status: draft` and the template below. When the repository keeps its specs elsewhere, use that place.
 4. Self-check the spec:

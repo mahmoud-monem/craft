@@ -10,7 +10,7 @@ Prove the whole branch is right, then hand it to the user as a pull request.
    - When the harness has a built-in code review, run it on the branch at the same time, for correctness bugs, and set `BUG_HUNT: no`. Without one, set `BUG_HUNT: yes`.
 3. Merge the results into one list without duplicates, most severe first.
 4. Fix the findings in severity order, one commit per fix or per group of related fixes. Where behavior changes, work test first as in phase 5: run the failing test and read its output before you write the fix. When you disagree with a finding, give the user the finding and your reasoning; never drop it silently.
-5. Run step 1 again after the fixes.
+5. Run step 1 again after the fixes. When a fix closed a blocker or a major finding, dispatch the reviewer once more, in branch scope, with `FINDINGS` and a `DIFF` of the fix commits only.
 6. Report to the user: what was built, the tasks, the review result, every finding left open with its reason, and the minor findings recorded in the tick commits.
 7. Ask before pushing, and ask before opening the pull request. One question may cover both. Never merge: the user merges.
 8. Open the pull request by the repository's own rules first: the pull-request template, CONTRIBUTING, the commit lint, the branch naming, and the project's rule files. Where they are silent, follow [git-github.md](../references/git-github.md).
@@ -29,6 +29,7 @@ SCOPE: branch
 DIFF: <merge base with the default branch>..HEAD
 BUG_HUNT: yes | no
 REFS: <core.md first, then every reference the plan names>
+FINDINGS: <only in a re-review: the earlier finding lines, verbatim>
 ```
 
 Every path is absolute.

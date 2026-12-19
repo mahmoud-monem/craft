@@ -40,5 +40,7 @@ FILES: <paths created or changed, relative to the repository root>
 TESTS: <n> added, <passed>/<total> pass
 COMMIT: <hash>, or "none"
 DEVIATIONS: <each difference from the plan and why, or "none">
-REASON: <only for blocked or needs-decision: what stops you, the exact output, and the options you see>
+REASON: <what stops you, the exact output, and the options you see>
 ```
+
+Leave out the `REASON` line when the status is `done`.
