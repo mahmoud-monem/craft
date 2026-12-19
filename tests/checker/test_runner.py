@@ -31,5 +31,5 @@ def test_violations_keep_check_order(tmp_path):
 
 
 def test_exception_inside_a_check_propagates(tmp_path):
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="programming error"):
         Runner([ExplodingCheck()]).run(Repo(tmp_path))

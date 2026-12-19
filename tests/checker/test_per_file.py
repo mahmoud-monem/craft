@@ -47,7 +47,7 @@ def test_unreadable_content_becomes_a_violation_and_other_files_still_run(error,
 
 
 def test_programming_error_propagates():
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="^bug$"):
         inspect_each([Path("a.md")], "rule-x", raising(RuntimeError("bug")))
 
 
@@ -66,5 +66,5 @@ def test_collect_each_returns_values_by_path_and_violations_for_unreadable_files
 
 
 def test_collect_each_lets_programming_errors_propagate():
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="^bug$"):
         collect_each([Path("a.md")], "rule-x", raising(RuntimeError("bug")))

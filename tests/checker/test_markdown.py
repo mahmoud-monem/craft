@@ -25,7 +25,7 @@ def test_quoted_frontmatter_values_lose_their_quotes(quote):
 
 
 def test_unterminated_frontmatter_raises_parse_error():
-    with pytest.raises(MarkdownParseError):
+    with pytest.raises(MarkdownParseError, match="frontmatter block is not terminated"):
         MarkdownDoc.parse("---\nname: build\nbody\n")
 
 
