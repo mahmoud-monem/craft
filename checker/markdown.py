@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from itertools import chain
 
@@ -76,7 +76,7 @@ def _split_lines(text: str) -> list[str]:
     return LINE_PATTERN.findall(text.replace("\r\n", "\n"))
 
 
-def _split_frontmatter(lines: list[str]) -> tuple[dict[str, str], int]:
+def _split_frontmatter(lines: Sequence[str]) -> tuple[dict[str, str], int]:
     if not lines or lines[0].strip() != FRONTMATTER_FENCE:
         return {}, 0
     for index, line in enumerate(lines[1:], start=1):
@@ -85,7 +85,7 @@ def _split_frontmatter(lines: list[str]) -> tuple[dict[str, str], int]:
     raise MarkdownParseError("frontmatter block is not terminated")
 
 
-def _parse_key_values(lines: list[str]) -> dict[str, str]:
+def _parse_key_values(lines: Sequence[str]) -> dict[str, str]:
     values: dict[str, str] = {}
     current_key: str | None = None
     for line in lines:
@@ -108,7 +108,7 @@ def _unquote(value: str) -> str:
     return value
 
 
-def _lines_outside_code(lines: list[str], start: int) -> Iterator[tuple[int, str]]:
+def _lines_outside_code(lines: Sequence[str], start: int) -> Iterator[tuple[int, str]]:
     open_fence: str | None = None
     for number, line in enumerate(lines[start:], start=start + 1):
         if open_fence is not None:

@@ -62,14 +62,14 @@ def test_missing_manifest_is_skipped(tmp_path):
 
 
 def test_manifest_that_is_not_valid_json_gives_one_violation_at_the_decoder_position(tmp_path):
-    write_tree(tmp_path, {MANIFEST: '{\n  "agents": ["./a.md",]\n}\n'})
+    write_tree(tmp_path, {MANIFEST: '{\n  "agents" ["./a.md"]\n}\n'})
 
     assert ManifestPathsCheck(Path(MANIFEST), KEYS).run(Repo(tmp_path)) == [
         Violation(
             Path(MANIFEST),
             2,
             "manifest-paths",
-            "manifest is not valid JSON: Illegal trailing comma before end of array",
+            "manifest is not valid JSON: Expecting ':' delimiter",
         )
     ]
 

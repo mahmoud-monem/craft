@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from itertools import zip_longest
 from pathlib import Path
@@ -62,7 +63,7 @@ class AlwaysOnParityCheck:
         bodies, unreadable = collect_each(paths, self.name, read_body)
         return unreadable or self._differences(bodies)
 
-    def _differences(self, bodies: dict[Path, NormalizedBody]) -> list[Violation]:
+    def _differences(self, bodies: Mapping[Path, NormalizedBody]) -> list[Violation]:
         rules, style = bodies[self._rules_path], bodies[self._output_style_path]
         index = style.first_difference_with(rules)
         if index is None:

@@ -1,4 +1,5 @@
 import re
+from collections.abc import Mapping
 from pathlib import Path
 
 from checker.checks.per_file import inspect_each
@@ -23,7 +24,7 @@ class SkillFrontmatterCheck:
 
         return inspect_each(repo.files(f"{SKILLS_FOLDER}/*/SKILL.md"), self.name, inspect)
 
-    def _problems(self, path: Path, frontmatter: dict[str, str]) -> list[str]:
+    def _problems(self, path: Path, frontmatter: Mapping[str, str]) -> list[str]:
         if not frontmatter:
             return ["frontmatter is missing"]
         return [
