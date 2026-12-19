@@ -32,44 +32,42 @@ class ReferenceShapeCheck:
         return inspect_each(references, self.name, inspect)
 
     def _problems_with(self, sections: list[Heading]) -> list[Problem]:
+        first_by_title = _first_by_title(sections)
         return [
-            *self._missing(sections),
-            *self._duplicated(sections),
-            *self._out_of_order(sections),
+            *self._missing(first_by_title),
+            *self._duplicated(sections, first_by_title),
+            *self._out_of_order(first_by_title),
             *self._unexpected(sections),
         ]
 
-    def _missing(self, sections: list[Heading]) -> list[Problem]:
-        titles = {section.text for section in sections}
+    def _missing(self, first_by_title: dict[str, Heading]) -> list[Problem]:
         return [
-            (None, f"missing section: {title}") for title in self._sections if title not in titles
+            (None, f"missing section: {title}")
+            for title in self._sections
+            if title not in first_by_title
         ]
 
-    def _duplicated(self, sections: list[Heading]) -> list[Problem]:
-        seen: set[str] = set()
-        problems: list[Problem] = []
-        for section in sections:
-            if section.text in seen:
-                problems.append((section.line, f"duplicate section: {section.text}"))
-            seen.add(section.text)
-        return problems
+    def _duplicated(
+        self, sections: list[Heading], first_by_title: dict[str, Heading]
+    ) -> list[Problem]:
+        return [
+            (section.line, f"duplicate section: {section.text}")
+            for section in sections
+            if first_by_title[section.text] is not section
+        ]
 
-    def _out_of_order(self, sections: list[Heading]) -> list[Problem]:
+    def _out_of_order(self, first_by_title: dict[str, Heading]) -> list[Problem]:
+        expected = [
+            section for section in first_by_title.values() if section.text in self._sections
+        ]
         problems: list[Problem] = []
         furthest = -1
-        for section in self._first_occurrences(sections):
+        for section in expected:
             position = self._sections.index(section.text)
             if position < furthest:
                 problems.append((section.line, f"section out of order: {section.text}"))
             furthest = max(furthest, position)
         return problems
-
-    def _first_occurrences(self, sections: list[Heading]) -> list[Heading]:
-        first_by_title = {}
-        for section in sections:
-            if section.text in self._sections:
-                first_by_title.setdefault(section.text, section)
-        return list(first_by_title.values())
 
     def _unexpected(self, sections: list[Heading]) -> list[Problem]:
         return [
@@ -77,3 +75,10 @@ class ReferenceShapeCheck:
             for section in sections
             if section.text not in self._sections
         ]
+
+
+def _first_by_title(sections: list[Heading]) -> dict[str, Heading]:
+    first_by_title: dict[str, Heading] = {}
+    for section in sections:
+        first_by_title.setdefault(section.text, section)
+    return first_by_title
