@@ -98,6 +98,12 @@ Clone the repository into Antigravity's plugin folder. Antigravity discovers it 
 git clone https://github.com/mahmoud-monem/craft.git ~/.gemini/config/plugins/craft
 ```
 
+To check, list the plugins with Antigravity's command line. The list shows `craft (enabled)` with 3 skills and 1 rule.
+
+```bash
+~/.gemini/bin/agy plugin list
+```
+
 Update:
 
 ```bash
