@@ -7,6 +7,7 @@ from checker.checks.manifest_paths import ManifestPathsCheck
 from checker.checks.portable_paths import PortablePathCheck
 from checker.checks.reference_shape import ReferenceShapeCheck
 from checker.checks.required_files import RequiredFilesCheck
+from checker.checks.required_frontmatter import RequiredFrontmatterCheck
 from checker.checks.rule_ids import RuleIdCheck
 from checker.checks.skill_frontmatter import SkillFrontmatterCheck
 from checker.runner import Check
@@ -78,6 +79,29 @@ BUDGETS = [
 
 MAX_DESCRIPTION_WORDS = 50
 
+ANY_VALUE = None
+AGENT_FRONTMATTER = {
+    "name": ANY_VALUE,
+    "description": ANY_VALUE,
+    "model": ANY_VALUE,
+    "tools": ANY_VALUE,
+}
+REQUIRED_FRONTMATTER: dict[Path, dict[str, str | None]] = {
+    OUTPUT_STYLE_PATH: {
+        "name": ANY_VALUE,
+        "description": ANY_VALUE,
+        "keep-coding-instructions": "true",
+        "force-for-plugin": "true",
+    },
+    Path("claude/agents/scout.md"): {
+        **AGENT_FRONTMATTER,
+        "omitClaudeMd": "true",
+        "maxTurns": ANY_VALUE,
+    },
+    Path("claude/agents/builder.md"): AGENT_FRONTMATTER,
+    Path("claude/agents/reviewer.md"): AGENT_FRONTMATTER,
+}
+
 REFERENCES_FOLDER = Path("skills/build/references")
 
 ID_PREFIXES = {
@@ -122,4 +146,5 @@ def build_checks() -> list[Check]:
         RuleIdCheck(ID_PREFIXES),
         AlwaysOnParityCheck(RULES_PATH, OUTPUT_STYLE_PATH),
         ManifestPathsCheck(CLAUDE_MANIFEST_PATH, CLAUDE_MANIFEST_PATH_KEYS),
+        RequiredFrontmatterCheck(REQUIRED_FRONTMATTER),
     ]
