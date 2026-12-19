@@ -14,5 +14,5 @@ class RequiredFilesCheck:
         return [
             Violation(path, None, self.name, "required file is missing")
             for path in self._paths
-            if not repo.exists(path)
+            if not repo.is_file(path)
         ]

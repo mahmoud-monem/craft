@@ -20,3 +20,6 @@ class Repo:
 
     def exists(self, path: Path) -> bool:
         return (self.root / path).exists()
+
+    def is_file(self, path: Path) -> bool:
+        return (self.root / path).is_file()
