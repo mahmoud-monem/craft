@@ -3,6 +3,7 @@ from pathlib import Path
 from checker.checks.always_on_parity import AlwaysOnParityCheck
 from checker.checks.line_budget import Budget, LineBudgetCheck
 from checker.checks.links import LinkCheck
+from checker.checks.manifest_paths import ManifestPathsCheck
 from checker.checks.portable_paths import PortablePathCheck
 from checker.checks.reference_shape import ReferenceShapeCheck
 from checker.checks.required_files import RequiredFilesCheck
@@ -12,10 +13,12 @@ from checker.runner import Check
 
 RULES_PATH = Path("rules/AGENTS.md")
 OUTPUT_STYLE_PATH = Path("claude/output-styles/craft.md")
+CLAUDE_MANIFEST_PATH = Path(".claude-plugin/plugin.json")
+CLAUDE_MANIFEST_PATH_KEYS = ("agents", "outputStyles")
 
 REQUIRED_FILES = [
     Path("README.md"),
-    Path(".claude-plugin/plugin.json"),
+    CLAUDE_MANIFEST_PATH,
     Path(".claude-plugin/marketplace.json"),
     Path(".antigravity-plugin/plugin.json"),
     RULES_PATH,
@@ -118,4 +121,5 @@ def build_checks() -> list[Check]:
         ReferenceShapeCheck(f"{REFERENCES_FOLDER}/**/*.md", REFERENCE_SECTIONS, CORE_REFERENCE),
         RuleIdCheck(ID_PREFIXES),
         AlwaysOnParityCheck(RULES_PATH, OUTPUT_STYLE_PATH),
+        ManifestPathsCheck(CLAUDE_MANIFEST_PATH, CLAUDE_MANIFEST_PATH_KEYS),
     ]
