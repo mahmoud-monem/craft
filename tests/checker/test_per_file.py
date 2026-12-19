@@ -29,7 +29,9 @@ def test_violations_of_every_file_are_collected_in_order():
     [
         (MarkdownParseError("frontmatter block is not terminated"), "frontmatter block is not terminated"),
         (UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte"), "file is not valid UTF-8"),
+        (PermissionError(13, "Permission denied"), "file cannot be read: Permission denied"),
     ],
+    ids=["markdown-parse-error", "not-utf8", "os-error"],
 )
 def test_unreadable_content_becomes_a_violation_and_other_files_still_run(error, expected_message):
     broken, fine = Path("broken.md"), Path("fine.md")

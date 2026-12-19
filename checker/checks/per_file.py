@@ -40,4 +40,6 @@ def _attempt_each(
             failed[path] = [Violation(path, None, rule, str(error))]
         except UnicodeDecodeError:
             failed[path] = [Violation(path, None, rule, NOT_UTF8_MESSAGE)]
+        except OSError as error:
+            failed[path] = [Violation(path, None, rule, f"file cannot be read: {error.strerror}")]
     return succeeded, failed
