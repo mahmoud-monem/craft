@@ -221,7 +221,7 @@ Common to all four tasks:
 
 All four depend on task 3 and are independent of each other.
 
-### Task 12 — `core.md`  `[ ]`
+### Task 12 — `core.md`  `[x]`
 
 - **Goal:** the one page every builder and reviewer reads.
 - **Files (create):** `skills/build/references/core.md`. **Modify:** `checker/config.py`.

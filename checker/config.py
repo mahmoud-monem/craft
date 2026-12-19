@@ -23,6 +23,7 @@ REQUIRED_FILES = [
     Path("skills/build/SKILL.md"),
     Path("skills/debug/SKILL.md"),
     Path("skills/debug/references/techniques.md"),
+    Path("skills/build/references/core.md"),
     Path("skills/build/references/clean-code.md"),
     Path("skills/build/references/solid-oop.md"),
     Path("skills/build/references/clean-architecture.md"),
