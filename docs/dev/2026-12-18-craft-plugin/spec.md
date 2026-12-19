@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft, awaiting approval |
+| Status | Approved |
 | Date | 2026-12-18 |
 | Tier | full |
 | Harnesses | Claude Code, Google Antigravity |
@@ -17,7 +17,7 @@ The owner works today with the superpowers plugin (workflow), the caveman plugin
 
 ### Goals
 
-- **G1 Gated flow.** Business brainstorm, design brainstorm, design report, spec, plan, execution, whole-branch review, pull request, with an explicit approval gate after the design report, the spec and the plan.
+- **G1 Gated flow.** Business brainstorm, design brainstorm, design report, spec, plan, execution, whole-branch review, pull request, with an explicit approval gate after the design report, the spec and the plan, and a choice of execution mode that the agent waits for before the first task.
 - **G2 Principles.** Clean code, clean architecture, OOP and SOLID, justified design patterns, language and framework practice, REST practice for APIs, backend practice, agent practice when building agents, pragmatic engineering without over-engineering. Applied when code is written and checked when it is reviewed.
 - **G3 Tests.** TDD during execution. Unit and integration tests that cover every case the task introduces, following the test framework's practice.
 - **G4 Debugging.** A systematic-debugging skill.

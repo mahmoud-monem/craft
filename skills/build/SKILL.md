@@ -45,7 +45,8 @@ Write the proposal like this: "Tier: small. One component (the invoice exporter)
 - **Questions.** Ask in batches of at most four. Each question has options, with the recommended one first and its reason.
 - **Tests.** Never skip, disable or weaken a test to get green. Never report a result without running the command in the same step and reading its output.
 - **Unexpected failure.** For a test that fails for a reason you did not expect, use the debug skill.
-- **Git.** No push, force-push or merge without the user's explicit confirmation of that action. Never merge.
+- **Git.** No push or force-push without the user's explicit confirmation of that action. Never merge.
+- **Branch.** A tier that writes a spec works on its own branch, one branch per spec. Ask first: a new worktree, or the current checkout? Recommend a worktree when the current checkout has uncommitted work. Put a new worktree where the repository keeps its worktrees, otherwise in a folder inside the repository that git ignores; add that folder to `.git/info/exclude` when nothing ignores it yet. Create the branch from the default branch, updated from the remote first, unless the user names another base. Name it by the repository's convention (CONTRIBUTING, recent branch names), otherwise `<type>/<slug>` with a type such as `feat`, `fix`, `refactor`, `chore` or `docs`. Do all later work in that checkout.
 - **Scope.** Build what was agreed. Report a problem found outside the task; fix it only when the user agrees.
 - **Dispatch.** A subagent that replies `NO BRIEF` could not read the plugin's files. Stop, and tell the user that the permission settings block reads of the plugin folder (the README gives the rule that allows them). Dispatch again when reads are allowed.
 
@@ -69,7 +70,7 @@ Six phases, in order. Read a phase's file when you enter the phase, not earlier.
 | 2 Design | [phases/2-design.md](phases/2-design.md) | Design report. **Gate.** |
 | 3 Spec | [phases/3-spec.md](phases/3-spec.md) | Committed spec. **Gate.** |
 | 4 Plan | [phases/4-plan.md](phases/4-plan.md) | Committed plan. **Gate.** |
-| 5 Execute | [phases/5-execute.md](phases/5-execute.md) | Every task ticked |
+| 5 Execute | [phases/5-execute.md](phases/5-execute.md) | Choice of mode (**gate**), then every task ticked |
 | 6 Finish | [phases/6-finish.md](phases/6-finish.md) | Pull request, after confirmation |
 
 ## 6. References

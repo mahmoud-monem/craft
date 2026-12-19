@@ -9,7 +9,7 @@ Turn the spec into ordered tasks, and settle the code-level design with the user
    - [design-patterns.md](../references/design-patterns.md), [solid-oop.md](../references/solid-oop.md) and [clean-architecture.md](../references/clean-architecture.md) for structure;
    - [clean-code.md](../references/clean-code.md) for naming, and [testing.md](../references/testing.md) for the test-case lists;
    - [rest-api.md](../references/rest-api.md) or [backend.md](../references/backend.md) when the change touches an API or a service;
-   - the files under `../references/stacks/` and `../references/agents/` that match the project's dependency manifest, and `../references/agents/agent-principles.md` when the change builds an LLM agent.
+   - the files under `../references/stacks/` and `../references/agents/` that match the project's dependency manifest, and [agent-principles.md](../references/agents/agent-principles.md) when the change builds an LLM agent.
    For a stack with no bundled file, look up its official documentation once and record the conventions in the plan header.
 3. Ask the code-level design decisions. Each batch comes with a plain-text class diagram that marks what is new and what changes:
    - class and module structure;

@@ -18,7 +18,7 @@ Take the first unticked task of the plan. Tasks run one at a time, in plan order
 1. **Build.** Subagent-driven: dispatch a builder with the block in section 3. Inline: read [builder.md](../briefs/builder.md) and the references the task names, then follow that brief's loop and rules yourself, without its report. Either way the result is one commit for the task.
 2. **Check.** Subagent-driven: run the task's test command yourself and read the output. If it fails, send the output to the builder as a fix round.
 3. **Review.** Dispatch a fresh reviewer on the task's commits.
-4. **Fix.** Findings go into a fix round: a builder dispatch that carries `FINDINGS`, or you in inline mode. The fix is a follow-up commit, reviewed again by a dispatch that carries `FINDINGS` and whose `DIFF` covers only the fix commits. After two fix rounds, stop and bring the open findings to the user.
+4. **Fix.** Findings go into a fix round: a builder dispatch that carries `FINDINGS`, or you in inline mode. The fix is a follow-up commit, reviewed again by a dispatch that carries `FINDINGS` and whose `DIFF` covers only the fix commits. A fix round that a failed check or the debug skill starts counts too. After two fix rounds, stop and bring the open findings to the user.
 5. **Tick.** Tick the task in the plan file and commit the tick. List each minor finding left unfixed in the body of that commit.
 
 A task passes when the reviewer reports no blocker and no major finding. Fix a minor finding when it is cheap.
@@ -38,7 +38,7 @@ SPEC: <the spec>
 PLAN: <the plan>
 TASK: <task id>
 REFS: <the references the task names, core.md first>
-FINDINGS: <only in a fix round: the open finding lines, verbatim>
+FINDINGS: <only in a fix round: the open finding lines, verbatim; or the failing output; or the root cause and regression test from the debug skill>
 ```
 
 ```

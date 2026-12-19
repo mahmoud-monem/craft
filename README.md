@@ -19,7 +19,7 @@ Every gate waits for an explicit approval. The workflow proposes a tier for each
 | Tier | When | Flow |
 |---|---|---|
 | trivial | At most 2 files, no design decision | Test first when behavior changes, then tests, lint, type check and a check of the diff against the core rules |
-| small | One component, at most 3 tasks | One brainstorm round, design report [gate], one combined spec-and-plan file [gate], execution, review, pull request |
+| small | One component, at most 3 tasks | One brainstorm round, design report [gate], one combined spec-and-plan file [gate], choice of execution mode [gate], execution, review, pull request |
 | full | Anything larger or ambiguous | Every phase above |
 
 State lives in files on the feature branch: the spec, the plan and its ticked tasks. A new session resumes from them.

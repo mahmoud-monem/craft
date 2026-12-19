@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft, awaiting approval |
+| Status | Approved |
 | Spec | [spec.md](spec.md) |
 | Branch | `feat/craft-v1` |
 | Commits | Conventional Commits, one per task, review fixes as follow-up commits |
@@ -108,7 +108,7 @@ GOAL / KNOWN / SCOPE / QUESTIONS    scout
 | Role | Report |
 |---|---|
 | builder | `STATUS: done \| blocked \| needs-decision`, `FILES:`, `TESTS: <n> added, <passed>/<total> pass`, `COMMIT:`, `DEVIATIONS:`, and `REASON:` when not done |
-| reviewer | One line per finding, `path:line — severity — ID: problem — fix`, then `VERDICT: approve \| changes-required`. A re-review starts with `path:line — closed \| open` for each earlier finding |
+| reviewer | One line per finding, `path:line — severity — ID: problem — fix`, then `VERDICT: approve \| changes-required`. A re-review starts with `path:line — severity — closed \| open` for each earlier finding, and an open blocker or major finding keeps the verdict at `changes-required` |
 | scout | Rows of `path:line — fact`, then `CONCLUSION:` of at most five lines |
 
 ### Rule-ID prefixes

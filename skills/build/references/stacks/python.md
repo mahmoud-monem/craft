@@ -23,8 +23,8 @@ Python idioms, typing, errors, `asyncio`, logging, project layout and pytest pra
 
 ### Errors
 
-- **PY-12** Catch the specific exception you can handle. Never write bare `except:`, and use `except Exception` only at a boundary that logs and keeps the process alive.
-- **PY-13** When you translate an error, raise the new one `from` the old: `raise OrderError("...") from exc`. To re-raise unchanged, use bare `raise`. The traceback then keeps the cause.
+- **PY-12** Catch the specific exception you can handle (CC-20). Never write bare `except:`, and use `except Exception` only at a boundary that logs and keeps the process alive.
+- **PY-13** When you translate an error, raise the new one `from` the old: `raise OrderError("...") from exc`. To re-raise unchanged, use bare `raise`. The traceback then keeps the cause (CC-23).
 - **PY-14** Give the application one base exception class whose name ends in `Error`, and derive specific errors from it. Callers can catch the family or one case.
 - **PY-15** Try the operation and catch the specific error (EAFP) instead of checking first. A check such as `if key in mapping` can fail between the check and the use. Keep the `try` body to the statement that raises.
 

@@ -26,7 +26,7 @@ Language rules shared by all TypeScript work, backend and frontend. Checked agai
 
 ### Errors
 
-- **TS-15** Throw only `Error` or a subclass, and pass the original error as `cause`: `new PaymentError("charge failed", { cause: error })`. `cause` needs `target` or `lib` ES2022 or later. A thrown string or object has no stack trace.
+- **TS-15** Throw only `Error` or a subclass, and pass the original error as `cause` (CC-23): `new PaymentError("charge failed", { cause: error })`. `cause` needs `target` or `lib` ES2022 or later. A thrown string or object has no stack trace.
 - **TS-16** Treat the `catch` variable as `unknown` (`useUnknownInCatchVariables` is part of `strict`). Narrow with `instanceof` before reading `.message`. Rethrow what you cannot handle.
 - **TS-17** Return a typed result for an expected failure (not found, validation failed, insufficient funds), as a discriminated union. Reserve `throw` for bugs and for failures the caller cannot act on.
 

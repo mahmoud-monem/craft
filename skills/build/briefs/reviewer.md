@@ -43,4 +43,6 @@ VERDICT: approve | changes-required
 
 Write each path relative to the repository root.
 
-The verdict is `changes-required` when any blocker or major finding exists. A dispatch with FINDINGS is a re-review: start with one line per earlier finding, `<path>:<line> — closed|open`, then report new findings on the changed lines only.
+The verdict is `changes-required` when any blocker or major finding exists, new or still open.
+
+A dispatch with FINDINGS is a re-review. Before the new findings, write one line per earlier finding, with its severity: `<path>:<line> — blocker|major|minor — closed|open`. Then report new findings on the changed lines only.

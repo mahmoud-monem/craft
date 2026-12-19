@@ -28,7 +28,7 @@ When every listed test case is covered:
 - Never report a result without running the command in this session and reading its output.
 - A test that passes as soon as it is written has not been seen failing. Name it in DEVIATIONS.
 - Leave no placeholder: no TODO, no stub, no fake success value, no swallowed error.
-- A dispatch with FINDINGS is a fix round. Fix each finding, test first where behavior changes, in one new commit. Do not amend an earlier commit. A finding you think is wrong goes into DEVIATIONS with your reason; do not ignore it silently. When the task has no commit yet, build the whole task, using the uncommitted work in WORKDIR, and apply FINDINGS.
+- A dispatch with FINDINGS is a fix round. FINDINGS holds review findings, a failing test output, or a root cause with its regression test. Fix each one, test first where behavior changes, in one new commit. Do not amend an earlier commit. A finding you think is wrong goes into DEVIATIONS with your reason; do not ignore it silently. When the task has no commit yet, build the whole task, using the uncommitted work in WORKDIR, and apply FINDINGS.
 
 ## Report
 
