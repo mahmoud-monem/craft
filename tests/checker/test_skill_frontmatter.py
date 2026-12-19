@@ -3,7 +3,6 @@ from pathlib import Path
 import pytest
 
 from checker.checks.skill_frontmatter import SkillFrontmatterCheck
-from checker.model import Violation
 from checker.repo import Repo
 from tests.checker.tree import write_tree
 

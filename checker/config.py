@@ -89,7 +89,7 @@ BUDGETS = [
 MAX_DESCRIPTION_WORDS = 50
 
 ANY_VALUE = None
-AGENT_FRONTMATTER = {
+AGENT_FRONTMATTER: dict[str, str | None] = {
     "name": ANY_VALUE,
     "description": ANY_VALUE,
     "model": ANY_VALUE,
