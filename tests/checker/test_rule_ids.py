@@ -8,6 +8,7 @@ from checker.repo import Repo
 from tests.checker.tree import write_tree
 
 REFERENCES = "skills/build/references"
+REFERENCES_GLOB = f"{REFERENCES}/**/*.md"
 CLEAN_CODE = f"{REFERENCES}/clean-code.md"
 TESTING = f"{REFERENCES}/testing.md"
 PREFIXES = {
@@ -19,7 +20,7 @@ PREFIXES = {
 
 def run_check(root: Path, files: dict[str, str]) -> list[Violation]:
     write_tree(root, files)
-    return RuleIdCheck(PREFIXES).run(Repo(root))
+    return RuleIdCheck(PREFIXES, REFERENCES_GLOB).run(Repo(root))
 
 
 def messages(violations: list[Violation]) -> list[str]:
@@ -62,6 +63,15 @@ def test_existing_reference_without_a_rule_is_reported(tmp_path):
 
     assert run_check(tmp_path, files) == [
         Violation(Path(CLEAN_CODE), None, "rule-ids", "reference defines no rule")
+    ]
+
+
+def test_reference_without_a_prefix_entry_is_reported(tmp_path):
+    go = f"{REFERENCES}/stacks/go.md"
+    files = {CLEAN_CODE: "- **CC-1** One.\n", go: "- **GO-1** One.\n- **GO-1** Again.\nSee GO-9.\n"}
+
+    assert run_check(tmp_path, files) == [
+        Violation(Path(go), None, "rule-ids", "reference has no rule-ID prefix")
     ]
 
 
@@ -122,7 +132,7 @@ def test_unreadable_file_becomes_a_violation(tmp_path):
     write_tree(tmp_path, {CLEAN_CODE: "- **CC-1** One.\n"})
     (tmp_path / "skills/build/SKILL.md").write_bytes(b"\xff\xfe")
 
-    violations = RuleIdCheck(PREFIXES).run(Repo(tmp_path))
+    violations = RuleIdCheck(PREFIXES, REFERENCES_GLOB).run(Repo(tmp_path))
 
     assert violations == [
         Violation(Path("skills/build/SKILL.md"), None, "rule-ids", "file is not valid UTF-8")
@@ -136,7 +146,7 @@ def test_citations_of_an_unreadable_reference_are_not_reported_as_undefined(tmp_
     )
     (tmp_path / CLEAN_CODE).write_bytes(b"\xff\xfe")
 
-    violations = RuleIdCheck(PREFIXES).run(Repo(tmp_path))
+    violations = RuleIdCheck(PREFIXES, REFERENCES_GLOB).run(Repo(tmp_path))
 
     assert violations == [
         Violation(Path(CLEAN_CODE), None, "rule-ids", "file is not valid UTF-8"),

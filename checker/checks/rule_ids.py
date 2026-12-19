@@ -53,8 +53,9 @@ class ScannedFile:
 class RuleIdCheck:
     name = "rule-ids"
 
-    def __init__(self, prefixes: dict[Path, str]) -> None:
+    def __init__(self, prefixes: dict[Path, str], references_glob: str) -> None:
         self._prefixes = prefixes
+        self._references_glob = references_glob
 
     def run(self, repo: Repo) -> list[Violation]:
         def scan(path: Path) -> ScannedFile:
@@ -65,10 +66,18 @@ class RuleIdCheck:
         defining = {path: file for path, file in scans.items() if path in self._prefixes}
         return [
             *unreadable,
+            *self._without_prefixes(repo),
             *self._without_rules(defining),
             *self._wrong_prefixes(defining),
             *self._duplicates(defining),
-            *self._undefined_citations(scans, defining, self._prefixes_of(unreadable)),
+            *self._undefined_citations(scans, defining, self._unreadable_prefixes(unreadable)),
+        ]
+
+    def _without_prefixes(self, repo: Repo) -> list[Violation]:
+        return [
+            Violation(path, None, self.name, "reference has no rule-ID prefix")
+            for path in plugin_files(repo, self._references_glob)
+            if path not in self._prefixes
         ]
 
     def _without_rules(self, defining: dict[Path, ScannedFile]) -> list[Violation]:
@@ -100,7 +109,7 @@ class RuleIdCheck:
                     violations.append(Violation(path, definition.line, self.name, message))
         return violations
 
-    def _prefixes_of(self, unreadable: list[Violation]) -> set[str]:
+    def _unreadable_prefixes(self, unreadable: list[Violation]) -> set[str]:
         return {
             self._prefixes[violation.path]
             for violation in unreadable
@@ -113,7 +122,9 @@ class RuleIdCheck:
         defining: dict[Path, ScannedFile],
         unreadable_prefixes: set[str],
     ) -> list[Violation]:
-        defined = {d.rule_id for scan in defining.values() for d in scan.definitions}
+        defined = {
+            definition.rule_id for scan in defining.values() for definition in scan.definitions
+        }
         known_prefixes = set(self._prefixes.values()) - unreadable_prefixes
         return [
             Violation(path, mention.line, self.name, f"{mention.rule_id} is not defined anywhere")

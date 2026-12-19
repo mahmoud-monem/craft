@@ -131,6 +131,7 @@ ID_PREFIXES = {
     }.items()
 }
 
+REFERENCES_GLOB = f"{REFERENCES_FOLDER}/**/*.md"
 REFERENCE_SECTIONS = ("Rules", "Examples", "When not to apply", "Sources")
 CORE_REFERENCE = REFERENCES_FOLDER / "core.md"
 
@@ -142,8 +143,8 @@ def build_checks() -> list[Check]:
         SkillFrontmatterCheck(MAX_DESCRIPTION_WORDS),
         LinkCheck(),
         PortablePathCheck(),
-        ReferenceShapeCheck(f"{REFERENCES_FOLDER}/**/*.md", REFERENCE_SECTIONS, CORE_REFERENCE),
-        RuleIdCheck(ID_PREFIXES),
+        ReferenceShapeCheck(REFERENCES_GLOB, REFERENCE_SECTIONS, CORE_REFERENCE),
+        RuleIdCheck(ID_PREFIXES, REFERENCES_GLOB),
         AlwaysOnParityCheck(RULES_PATH, OUTPUT_STYLE_PATH),
         ManifestPathsCheck(CLAUDE_MANIFEST_PATH, CLAUDE_MANIFEST_PATH_KEYS),
         RequiredFrontmatterCheck(REQUIRED_FRONTMATTER),
