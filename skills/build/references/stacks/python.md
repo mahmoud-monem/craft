@@ -1,6 +1,6 @@
 # Python
 
-Python idioms, typing, errors, `asyncio`, logging, project layout and pytest practice. Checked against the Python documentation (docs.python.org, pages for 3.15; the rules below need Python 3.11 or later), pytest 9 stable documentation and mypy stable documentation, 2026-12-18; PY-11 and PY-29 against the Ruff, Pyright and packaging documentation, 2026-12-20. Language-independent clean-code and testing rules are in the principle files; FastAPI rules are in `fastapi.md`.
+Python idioms, typing, errors, `asyncio`, logging, project layout and pytest practice. Checked against the Python documentation (docs.python.org, pages for 3.15; the rules below need Python 3.11 or later) and pytest 9 stable documentation, 2026-12-18; PY-11 and PY-29 against the Ruff and packaging documentation, 2026-12-20. Language-independent clean-code and testing rules are in the principle files; FastAPI rules are in `fastapi.md`.
 
 ## Rules
 
@@ -19,7 +19,6 @@ Python idioms, typing, errors, `asyncio`, logging, project layout and pytest pra
 - **PY-8** Declare a parameter as the abstract type the function needs (`Sequence`, `Mapping`, `Iterable`) and return a concrete type. The caller is then free to pass any compatible collection.
 - **PY-9** Describe an interface the caller owns with `typing.Protocol`, so any class with the right methods fits without inheriting. Use it where you would otherwise import a concrete class just for its type.
 - **PY-10** Use `TypedDict` for a dict with fixed keys that stays a dict (parsed JSON). Use a dataclass for an object you build and pass around. A `TypedDict` is checked by the type checker only, not at runtime.
-- **PY-11** Run a type checker in strict mode in CI, for example `mypy --strict` or Pyright with `typeCheckingMode` set to `strict` (in `pyrightconfig.json` or under `[tool.pyright]`). In its default mode mypy does not check the body of a function without annotations, so errors in it go unseen.
 
 ### Errors
 
@@ -43,7 +42,8 @@ Python idioms, typing, errors, `asyncio`, logging, project layout and pytest pra
 ### Project layout
 
 - **PY-22** Keep metadata, dependencies and tool settings in `pyproject.toml`, with the package under `src/<name>/` and tests in a top-level `tests/` directory. The tests then run against the installed package, not the checkout.
-- **PY-29** Declare the linter, the formatter and the type checker as development dependencies in `pyproject.toml` (a `[dependency-groups]` table), and run them in CI on every push: for example `ruff check`, `ruff format --check` and the type checker of PY-11. Every developer and CI then run the same tools, and a finding fails the build instead of waiting for a reviewer.
+- **PY-11** Lint and check formatting with Ruff in CI on every push: `ruff check` and `ruff format --check`. A finding then fails the build instead of waiting for a reviewer.
+- **PY-29** Declare Ruff as a development dependency in `pyproject.toml` (a `[dependency-groups]` table). Every developer and CI then run the tool from the same declaration.
 
 ### pytest
 
@@ -181,7 +181,7 @@ def test_rejects_bad_quantity(quantity: int, message: str):
         OrderLine(sku="A-1", quantity=quantity)
 ```
 
-### PY-29 Tools declared with the project
+### PY-11 and PY-29 Ruff declared with the project and run in CI
 
 ```toml
 # Bad: each developer installs whatever linter version they have; CI runs only the tests
@@ -190,18 +190,13 @@ test = ["pytest"]
 
 # Good: one group holds the tools, and CI runs each of them
 [dependency-groups]
-dev = ["pytest", "ruff", "mypy"]
-
-[tool.mypy]
-strict = true
-files = ["src", "tests"]
+dev = ["pytest", "ruff"]
 ```
 
 ```text
 # CI steps, in this order: cheapest first
 ruff check
 ruff format --check
-mypy
 pytest
 ```
 
@@ -214,7 +209,7 @@ pytest
 - PY-17: for independent fire-and-forget work whose failure must not cancel its siblings, `gather(..., return_exceptions=True)` or tasks kept in a set is correct.
 - PY-21: a command-line tool's normal output for the user is `print`. Use logging for diagnostics.
 - PY-23: a session-scoped fixture is right for an expensive, read-only resource, such as a compiled schema. Do not give a scope above `function` to a fixture that tests mutate.
-- PY-29: a throwaway script or a notebook that belongs to no project with CI. Run the tools once by hand instead of declaring them.
+- PY-11, PY-29: a throwaway script or a notebook that belongs to no project with CI. Run Ruff once by hand instead of declaring it.
 
 ## Sources
 
@@ -230,9 +225,7 @@ pytest
 - [typing: TypedDict and Protocol](https://docs.python.org/3/library/typing.html), Python documentation. Supports PY-9, PY-10.
 - [PEP 544, Protocols: structural subtyping](https://peps.python.org/pep-0544/), Python Steering Council. Supports PY-9.
 - [Type hints best practices](https://typing.python.org/en/latest/reference/best_practices.html), typing.python.org. Supports PY-7, PY-8.
-- [mypy command line: `--strict`](https://mypy.readthedocs.io/en/stable/command_line.html), mypy project. Supports PY-11.
-- [Pyright configuration: `typeCheckingMode`](https://github.com/microsoft/pyright/blob/main/docs/configuration.md), Microsoft. Supports PY-11.
-- [The Ruff Linter](https://docs.astral.sh/ruff/linter/) and [The Ruff Formatter](https://docs.astral.sh/ruff/formatter/), Astral. Support PY-29.
+- [The Ruff Linter](https://docs.astral.sh/ruff/linter/) and [The Ruff Formatter](https://docs.astral.sh/ruff/formatter/), Astral. Support PY-11.
 - [Dependency Groups](https://packaging.python.org/en/latest/specifications/dependency-groups/), Python Packaging Authority. Supports PY-29.
 - [Writing your pyproject.toml](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/), Python Packaging Authority. Supports PY-22.
 - [Good Integration Practices](https://docs.pytest.org/en/stable/explanation/goodpractices.html), pytest. Supports PY-22, PY-27.
