@@ -21,6 +21,8 @@ REQUIRED_FILES = [
     RULES_PATH,
     OUTPUT_STYLE_PATH,
     Path("skills/build/SKILL.md"),
+    Path("skills/build/briefs/builder.md"),
+    Path("skills/build/briefs/reviewer.md"),
     Path("skills/debug/SKILL.md"),
     Path("skills/debug/references/techniques.md"),
     Path("skills/build/references/core.md"),
@@ -47,6 +49,8 @@ REQUIRED_FILES = [
     Path("skills/scout/SKILL.md"),
     Path("skills/scout/brief.md"),
     Path("claude/agents/scout.md"),
+    Path("claude/agents/builder.md"),
+    Path("claude/agents/reviewer.md"),
 ]
 
 BUDGETS = [

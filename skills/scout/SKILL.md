@@ -32,6 +32,7 @@ Pick the lowest tier that fits the question.
 Dispatch a subagent in the scout role, at the model tier picked in section 2, with exactly this block. Paste nothing from files into it.
 
 ```
+Read the BRIEF file first and follow it. If you cannot read it, reply `NO BRIEF: <reason>` and stop.
 ROLE: scout
 BRIEF: <absolute path of brief.md, the file next to this SKILL.md>
 GOAL: <one sentence: what the answer is needed for>
@@ -60,3 +61,4 @@ A scout returns rows of `path:line — fact`, then `CONCLUSION:` of at most five
 - Open a cited file only when the next step needs it.
 - Tell the user the conclusion and only the rows that matter to their question.
 - When prose replaces the rows or a question is left unanswered, dispatch once more, one tier higher if there is one, and name what is missing. A lead-in line or a line range is not a reason. After a second failure, search inline and tell the user.
+- A reply `NO BRIEF` means the scout could not read the plugin's files. Search inline, and tell the user that the permission settings block reads of the plugin folder (the README gives the rule that allows them).

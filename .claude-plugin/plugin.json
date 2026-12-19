@@ -15,6 +15,8 @@
   ],
   "outputStyles": "./claude/output-styles/",
   "agents": [
-    "./claude/agents/scout.md"
+    "./claude/agents/scout.md",
+    "./claude/agents/builder.md",
+    "./claude/agents/reviewer.md"
   ]
 }

@@ -90,21 +90,25 @@ claude/agents/{scout,builder,reviewer}.md  settings only
 ### Dispatch and report contract
 
 ```
+Read the BRIEF file first and follow it. If you cannot read it, reply `NO BRIEF: <reason>` and stop.
 ROLE: builder | reviewer | scout
 BRIEF: <absolute path of the brief>
-SPEC: <path>              builder, reviewer
-PLAN: <path>              builder, reviewer
+WORKDIR: <absolute path>  builder, reviewer: the checkout that holds the branch
+SPEC: <absolute path>     builder, reviewer
+PLAN: <absolute path>     builder, reviewer
 TASK: <id>                builder; reviewer in task scope
 SCOPE: task | branch      reviewer
 DIFF: <base>..<head>      reviewer
+BUG_HUNT: yes | no        reviewer in branch scope
 REFS: <absolute paths>    core.md first
+FINDINGS: <finding lines> builder in a fix round; reviewer in a re-review
 GOAL / KNOWN / SCOPE / QUESTIONS    scout
 ```
 
 | Role | Report |
 |---|---|
-| builder | `STATUS: done \| blocked \| needs-decision`, `FILES:`, `TESTS: <n> added, <passed>/<total> pass`, `COMMIT:`, `DEVIATIONS:` |
-| reviewer | One line per finding, `path:line — severity — ID: problem — fix`, then `VERDICT: approve \| changes-required` |
+| builder | `STATUS: done \| blocked \| needs-decision`, `FILES:`, `TESTS: <n> added, <passed>/<total> pass`, `COMMIT:`, `DEVIATIONS:`, and `REASON:` when not done |
+| reviewer | One line per finding, `path:line — severity — ID: problem — fix`, then `VERDICT: approve \| changes-required`. A re-review starts with `path:line — closed \| open` for each earlier finding |
 | scout | Rows of `path:line — fact`, then `CONCLUSION:` of at most five lines |
 
 ### Rule-ID prefixes
@@ -229,7 +233,7 @@ All four depend on task 3 and are independent of each other.
 - **Verification:** checker green, which includes every cited ID existing.
 - **Complexity:** complex. **Depends on:** 8, 9, 10, 11.
 
-### Task 13 — Briefs and Claude agent files  `[ ]`
+### Task 13 — Briefs and Claude agent files  `[x]`
 
 - **Goal:** the builder and reviewer roles of spec section 6.
 - **Files (create):** `skills/build/briefs/builder.md`, `skills/build/briefs/reviewer.md`, `claude/agents/builder.md`, `claude/agents/reviewer.md`. **Modify:** `.claude-plugin/plugin.json`, `checker/config.py`.
@@ -250,7 +254,7 @@ All four depend on task 3 and are independent of each other.
 
 ### Task 15 — README  `[ ]`
 
-- **Goal:** install, update and removal steps that have all been run.
+- **Goal:** install, update and removal steps that have all been run, and the permission rule that allows reads of the plugin folder (spec A7).
 - **Files (modify):** `README.md`.
 - **Verification:** every command is executed on this machine for Claude Code; the Antigravity steps are executed by the owner; the status notice is removed.
 - **Complexity:** normal. **Depends on:** 14.
