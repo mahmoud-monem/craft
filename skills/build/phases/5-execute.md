@@ -2,7 +2,7 @@
 
 Build the plan one task at a time, test first, with a fresh review of every task.
 
-## 1. Choose the mode
+## 1. Choose the mode and the models
 
 Before the first task, recommend one mode with a one-line reason and wait for the user's choice. **Gate.** Approval of the plan is not a choice of mode. Ask again when you resume this phase in a new session.
 
@@ -10,6 +10,17 @@ Before the first task, recommend one mode with a one-line reason and wait for th
 - **Inline**: up to three small, tightly coupled tasks. You are the builder.
 
 In both modes the reviewer is a fresh subagent.
+
+**Models, on Claude Code.** Before you ask, run `printenv | grep -E '^(ANTHROPIC_DEFAULT_[A-Z]+_MODEL|CLAUDE_CODE_SUBAGENT_MODEL(_FORCE)?)='`. It prints model names only. An alias with no variable points to its standard Claude model. An alias of your own model family runs on your model, whatever its variable says. Put the model proposal into the same question, and do not write the choice into the plan.
+
+- Builder: the alias whose model is the cheapest one of Sonnet class or stronger at agentic coding. Offer it with the subagent-driven option, also when you recommend inline.
+- Reviewer of a task marked `complex`: the alias of the strongest Claude model you can place, normally `opus`. Reviewer of the other tasks: the alias the builder rule picks, in both modes. Propose `fable` only when the user asks for it.
+- Show the model each proposed alias points to, with a one-line reason for each pick. The user may pick other aliases.
+- When an alias points to a name you cannot place, say so and ask what it is. Never guess its class.
+- When an alias points to a non-Claude model, say in the question that Claude Code supports only Claude models and that the gateway translates every tool call. Use such a model as builder only when the user picks it.
+- When `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is `1`, every subagent runs on `CLAUDE_CODE_SUBAGENT_MODEL`. Say so and propose no models.
+
+Antigravity offers no model choice: skip the models there.
 
 ## 2. The task loop
 
@@ -27,7 +38,7 @@ On resume, commits after the last commit that changed the plan file mean that th
 
 ## 3. Dispatch blocks
 
-Dispatch a subagent in the named role with exactly this block. Pass paths, never file content. Every path is absolute. Model tier: balanced, or strongest for a task marked `complex`.
+Dispatch a subagent in the named role with exactly this block. Pass paths, never file content. Every path is absolute. Model: the alias chosen at the gate. A build or a fix round uses the builder's alias. A review or a re-review uses the reviewer's alias for the task's complexity. When the gate proposed no models, pass none. Report a subagent's model only as the alias you dispatched: you cannot see which model ran.
 
 ```
 Read the BRIEF file first and follow it. If you cannot read it, reply `NO BRIEF: <reason>` and stop.
@@ -71,6 +82,8 @@ Reviewer report: one line per finding, then `VERDICT: approve` or `VERDICT: chan
 
 - Findings go into step 4 of the loop.
 - When you disagree with a finding, or the builder disputes one in `DEVIATIONS`, tell the user the finding and both reasons. Never drop a finding silently.
+
+A dispatch that fails because its model does not exist: tell the user and ask for another alias. When the gate proposed no models, ask for no alias: tell the user that `CLAUDE_CODE_SUBAGENT_MODEL` names that model. Do not retry on another model.
 
 ## 5. Stop conditions
 
