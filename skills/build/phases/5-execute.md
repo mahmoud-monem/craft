@@ -37,7 +37,7 @@ On resume, commits after the last commit that changed the plan file mean that th
 
 ## 3. Dispatch blocks
 
-Dispatch a subagent in the named role with exactly this block. Pass paths, never file content. Every path is absolute. Model: the alias chosen at the gate, the builder's for a build or a fix round, the reviewer's for a review or a re-review. Report a subagent's model only as the alias you dispatched: you cannot see which model ran.
+Dispatch a subagent in the named role with exactly this block. Pass paths, never file content. Every path is absolute. Model: the alias chosen at the gate, the builder's for a build or a fix round, the reviewer's for a review or a re-review; none when the gate proposed no models. Report a subagent's model only as the alias you dispatched: you cannot see which model ran.
 
 ```
 Read the BRIEF file first and follow it. If you cannot read it, reply `NO BRIEF: <reason>` and stop.
