@@ -20,14 +20,14 @@ Goal: in phase 5, craft reads which model each alias points to on the current ma
 ## Rules and acceptance criteria
 
 R1 At the start of phase 5 on Claude Code, read what each alias points to: `ANTHROPIC_DEFAULT_<ALIAS>_MODEL` when set, otherwise the alias's standard Claude model. An alias of the session's own model family runs on the session's model.
-R2 Propose one builder alias and one reviewer alias, each with a one-line reason. Default proposal: the builder runs on the cheapest model that is strong at agentic coding (Sonnet class); the reviewer runs on the alias of the strongest Claude model the session can place, normally `opus`, for a task marked `complex`, and on the builder's model otherwise (changed on 2026-12-21 after the branch review, with the owner's approval). `fable` only when the user picks it.
+R2 Propose one builder alias and one reviewer alias per task complexity, each with a one-line reason. Default proposal: the builder runs on the cheapest model that is strong at agentic coding (Sonnet class); the reviewer runs on the alias of the strongest Claude model the session can place, normally `opus`, for a task marked `complex`, and on the builder's model otherwise (changed on 2026-12-21 after the branch review, with the owner's approval). `fable` only when the user picks it.
 R3 The proposal is part of the mode-gate question: one gate, no extra round. The user may pick other aliases. In inline mode only the reviewer's model is proposed.
 R4 An alias that points to a name the orchestrator cannot place: say so and ask what it is. Never guess its class.
 R5 A non-Claude model runs as builder only when the user picks it, and the proposal warns that Claude Code supports only Claude models and that the gateway translates every tool call.
 R6 On resume, ask again. The plan does not store the choice.
 R7 Fix rounds use the builder's model; re-reviews use the reviewer's model.
 R8 A dispatch that fails because its model does not exist: report it and ask for another pick. No silent retry on another model.
-R9 When `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set, every subagent runs on `CLAUDE_CODE_SUBAGENT_MODEL`: say so and propose no models.
+R9 When `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is `1`, every subagent runs on `CLAUDE_CODE_SUBAGENT_MODEL`: say so and propose no models.
 R10 Antigravity offers no model choice: the step is skipped there. The phase 6 branch reviewer stays on the session's own model.
 R11 Report a subagent's model only as the alias dispatched. The session cannot see which model ran.
 
@@ -85,7 +85,7 @@ Rejected: plugin options in `/config` (their values are limited to the four alia
 Headless sessions on 2026-12-21, in a scratch repository paused at phase 5 with one normal and one complex task, with this branch's craft loaded and the main session on Sonnet unless noted:
 
 - Red, before Task 1, with `sonnet` remapped to Haiku (main session started with `--model sonnet`, so it ran on Haiku too): the mode gate asked only for the mode.
-- AC1, `sonnet` remapped to Haiku: the gate named the mapping and proposed aliases with reasons. The first wording proposed `sonnet` with a warning; after the builder rule said "Sonnet class or stronger", it proposed `opus`.
+- AC1, `sonnet` remapped to Haiku: the gate named the mapping and proposed aliases with reasons. The first wording proposed `sonnet` with a warning; after the builder rule said "Sonnet class or stronger", it proposed `opus`. Both runs predate R1's family rule: under the final text, `sonnet` runs on the session's Sonnet and is the builder pick.
 - AC2, first attempt, `sonnet` remapped to Haiku: a builder dispatched on `sonnet` ran on Sonnet, the session's own family, and the session claimed Haiku. This led to the plan change, R1's family rule and R11.
 - AC2, `opus` remapped to Haiku, builder picked on `opus`, reviewer on `sonnet`: the builder ran on Haiku, the reviewer on Sonnet, and the report named the aliases (`opus`, `sonnet`), not models.
 - AC3, no remap: the gate recommended inline and proposed reviewers `sonnet` for the normal task and `opus` for the complex one.

@@ -83,7 +83,7 @@ Reviewer report: one line per finding, then `VERDICT: approve` or `VERDICT: chan
 - Findings go into step 4 of the loop.
 - When you disagree with a finding, or the builder disputes one in `DEVIATIONS`, tell the user the finding and both reasons. Never drop a finding silently.
 
-A dispatch that fails because its model does not exist: tell the user and ask for another alias. When the gate proposed no models, tell the user that `CLAUDE_CODE_SUBAGENT_MODEL` names that model. Do not retry on another model.
+A dispatch that fails because its model does not exist: tell the user and ask for another alias. When the gate proposed no models, ask for no alias: tell the user that `CLAUDE_CODE_SUBAGENT_MODEL` names that model. Do not retry on another model.
 
 ## 5. Stop conditions
 
