@@ -55,7 +55,7 @@ Rejected: plugin options in `/config` (their values are limited to the four alia
 
 ## Tasks
 
-### Task 1 — Model choice in the phase 5 mode gate  `[ ]`
+### Task 1 — Model choice in the phase 5 mode gate  `[x]`
 - Goal: phase 5 reads the alias targets and proposes the builder's and the reviewer's model inside the mode gate.
 - Spec: R1–R11, AC1–AC3, AC5.
 - Files: modify `skills/build/phases/5-execute.md`, `rules/AGENTS.md`, `claude/output-styles/craft.md`.
