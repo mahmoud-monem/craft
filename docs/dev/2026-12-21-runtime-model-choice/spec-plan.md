@@ -79,3 +79,14 @@ Rejected: plugin options in `/config` (their values are limited to the four alia
   - integration: none; the variables' behavior was probed on 2026-12-21 and is listed under Context.
 - References: core.md.
 - Complexity: normal. Depends on: 1.
+
+## Trial results
+
+Headless sessions on 2026-12-21, in a scratch repository paused at phase 5 with one normal and one complex task, with this branch's craft loaded and the main session on Sonnet unless noted:
+
+- Red, before Task 1, with `sonnet` remapped to Haiku (main session started with `--model sonnet`, so it ran on Haiku too): the mode gate asked only for the mode.
+- AC1, `sonnet` remapped to Haiku: the gate named the mapping and proposed aliases with reasons. The first wording proposed `sonnet` with a warning; after the builder rule said "Sonnet class or stronger", it proposed `opus`.
+- AC2, first attempt, `sonnet` remapped to Haiku: a builder dispatched on `sonnet` ran on Sonnet, the session's own family, and the session claimed Haiku. This led to the plan change, R1's family rule and R11.
+- AC2, `opus` remapped to Haiku, builder picked on `opus`, reviewer on `sonnet`: the builder ran on Haiku, the reviewer on Sonnet, and the report named the aliases (`opus`, `sonnet`), not models.
+- AC3, no remap: the gate recommended inline and proposed reviewers `sonnet` for the normal task and `opus` for the complex one.
+- After the branch review's fixes, `opus` remapped to Haiku: the gate offered the builder alias `sonnet` with the subagent-driven option and proposed `sonnet` for the complex task's review, because `opus` pointed to a weaker model.
