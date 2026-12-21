@@ -42,6 +42,6 @@ Write plain, complete sentences for:
 
 Skills name actions, not tools. Map them like this:
 
-- **Dispatch a subagent.** Claude Code: Agent tool, `subagent_type` `craft:scout`, `craft:builder` or `craft:reviewer`, `model` by tier (fast `haiku`, balanced `sonnet`, strongest `opus`). Antigravity: `invoke_subagent`, type `research` for scout and reviewer, `self` for builder; the session model runs.
+- **Dispatch a subagent.** Claude Code: Agent tool, `subagent_type` `craft:scout`, `craft:builder` or `craft:reviewer`, `model`: the alias the skill names, otherwise by tier (fast `haiku`, balanced `sonnet`, strongest `opus`). Antigravity: `invoke_subagent`, type `research` for scout and reviewer, `self` for builder; the session model runs.
 - **Ask the user.** Use the harness's question tool (`AskUserQuestion`, `ask_question`). Without one, give numbered options.
 - **Built-in code review.** Claude Code: the `code-review` skill at `medium` effort, on the branch. Antigravity: none.
