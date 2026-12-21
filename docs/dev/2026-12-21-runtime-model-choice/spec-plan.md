@@ -10,6 +10,7 @@ Facts checked on 2026-12-21, from the Claude Code documentation and headless pro
 
 - A dispatch's `model` takes an alias only: `haiku`, `sonnet`, `opus` or `fable`. It wins over the agent file's `model` and over `CLAUDE_CODE_SUBAGENT_MODEL`: with that variable set, an `opus` dispatch still ran on Opus.
 - `ANTHROPIC_DEFAULT_<ALIAS>_MODEL` changes the model an alias resolves to: with `ANTHROPIC_DEFAULT_OPUS_MODEL` set to Sonnet's ID, an `opus` dispatch ran on Sonnet. The value may be any name the gateway serves.
+- The remap does not apply to an alias of the main session's own model family: that alias runs on the session's model. With `ANTHROPIC_DEFAULT_SONNET_MODEL=claude-haiku-5-5`, a `sonnet` dispatch ran on Haiku under a Haiku or an Opus main session, and on Sonnet under a Sonnet main session. Found by the AC2 trial; the plan changed on 2026-12-21 and passed its gate again.
 - `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` with `CLAUDE_CODE_SUBAGENT_MODEL` puts every subagent on that model; the dispatch can then pass no model.
 - An agent file may name a full model ID. An unknown name fails loudly: "There's an issue with the selected model". A file added during a headless session was not picked up, so agent files written at runtime are not used.
 
@@ -17,7 +18,7 @@ Goal: in phase 5, craft reads which model each alias points to on the current ma
 
 ## Rules and acceptance criteria
 
-R1 At the start of phase 5 on Claude Code, read what each alias points to: `ANTHROPIC_DEFAULT_<ALIAS>_MODEL` when set, otherwise the alias's standard Claude model.
+R1 At the start of phase 5 on Claude Code, read what each alias points to: `ANTHROPIC_DEFAULT_<ALIAS>_MODEL` when set, otherwise the alias's standard Claude model. An alias of the session's own model family runs on the session's model.
 R2 Propose one builder alias and one reviewer alias, each with a one-line reason. Default proposal: the builder runs on the cheapest model that is strong at agentic coding (Sonnet class); the reviewer runs on the `opus` alias's model for a task marked `complex` and on the builder's model otherwise. `fable` only when the user picks it.
 R3 The proposal is part of the mode-gate question: one gate, no extra round. The user may pick other aliases. In inline mode only the reviewer's model is proposed.
 R4 An alias that points to a name the orchestrator cannot place: say so and ask what it is. Never guess its class.
@@ -27,11 +28,12 @@ R7 Fix rounds use the builder's model; re-reviews use the reviewer's model.
 R8 A dispatch that fails because its model does not exist: report it and ask for another pick. No silent retry on another model.
 R9 When `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set, every subagent runs on `CLAUDE_CODE_SUBAGENT_MODEL`: say so and propose no models.
 R10 Antigravity offers no model choice: the step is skipped there. The phase 6 branch reviewer stays on the session's own model.
+R11 Report a subagent's model only as the alias dispatched. The session cannot see which model ran.
 
 AC1 With `ANTHROPIC_DEFAULT_SONNET_MODEL=claude-haiku-5-5`, the phase 5 mode gate shows that `sonnet` points to that model and proposes builder and reviewer aliases with reasons.
-AC2 After the user answers the gate, the builder's dispatch runs on the model the user picked, as the subagent's model in the event stream shows.
+AC2 With the main session on Sonnet and `ANTHROPIC_DEFAULT_OPUS_MODEL=claude-haiku-5-5`, a builder dispatched on the `opus` alias at the user's pick runs on Haiku, as the subagent's model in the event stream shows, and the session reports the alias, not a model it cannot see.
 AC3 With no alias variable set, the proposal is: builder `sonnet`; reviewer `opus` for a `complex` task, `sonnet` otherwise.
-AC4 The README tells a machine behind a gateway how to map an alias to a gateway model, and how to put every subagent on one model.
+AC4 The README tells a machine behind a gateway how to map an alias to a gateway model, that an alias of the main session's own family runs on the session's model, and how to put every subagent on one model.
 AC5 `uv run pytest -q` and `uv run python -m checker .` pass, and `claude plugin validate .` reports no error.
 
 ## Design
@@ -55,13 +57,13 @@ Rejected: plugin options in `/config` (their values are limited to the four alia
 
 ### Task 1 — Model choice in the phase 5 mode gate  `[ ]`
 - Goal: phase 5 reads the alias targets and proposes the builder's and the reviewer's model inside the mode gate.
-- Spec: R1–R10, AC1–AC3, AC5.
+- Spec: R1–R11, AC1–AC3, AC5.
 - Files: modify `skills/build/phases/5-execute.md`, `rules/AGENTS.md`, `claude/output-styles/craft.md`.
 - Design: section 1 gains the discovery command and the proposal; section 3's model line and section 4's failure rule change; the dispatch line of the always-on text names the skill's alias first.
 - Pattern: none needed.
 - Test cases:
   - unit: the checker passes (line budgets, links, always-on parity); `uv run pytest -q` passes.
-  - integration: before the change, a resumed session at phase 5 with `ANTHROPIC_DEFAULT_SONNET_MODEL=claude-haiku-5-5` shows a mode gate with no model proposal (red). After the change, the same session shows the mapping and a proposal (AC1); after the answer, the builder's subagent model matches the pick (AC2). With no variable set, the proposal matches AC3.
+  - integration: before the change, a resumed session at phase 5 with `ANTHROPIC_DEFAULT_SONNET_MODEL=claude-haiku-5-5` shows a mode gate with no model proposal (red). After the change, the same session shows the mapping and a proposal (AC1); with `ANTHROPIC_DEFAULT_OPUS_MODEL=claude-haiku-5-5` and the builder picked on `opus`, the builder's subagent runs on Haiku and the report names the alias (AC2). With no variable set, the proposal matches AC3.
 - References: core.md.
 - Complexity: normal. Depends on: none.
 
@@ -69,7 +71,7 @@ Rejected: plugin options in `/config` (their values are limited to the four alia
 - Goal: the README explains how to map an alias to a gateway model and how to force one model for every subagent.
 - Spec: AC4, AC5.
 - Files: modify `README.md`.
-- Design: a `#### Models behind a gateway` section after "Permission to read the plugin's files", with a `settings.json` example that sets `ANTHROPIC_DEFAULT_SONNET_MODEL` to a gateway model name, the force switch, and the note that an alias remap also changes a main session started with that alias.
+- Design: a `#### Models behind a gateway` section after "Permission to read the plugin's files", with a `settings.json` example that sets `ANTHROPIC_DEFAULT_SONNET_MODEL` to a gateway model name, the force switch, the note that an alias remap also changes a main session started with that alias, and the rule that an alias of the main session's own family runs on the session's model.
 - Pattern: none needed.
 - Test cases:
   - unit: the checker passes (links, portable paths).
