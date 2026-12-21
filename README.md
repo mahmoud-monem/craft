@@ -92,7 +92,7 @@ When a subagent replies `NO BRIEF`, this permission is missing.
 
 #### Models behind a gateway
 
-In phase 5, craft proposes a model for the builder and one for the reviewer, from what each model alias (`haiku`, `sonnet`, `opus`, `fable`) points to on your machine. In inline mode it proposes only the reviewer's. You confirm or change the pick together with the choice of mode. A subagent can only be sent to an alias, so a model behind a gateway such as LiteLLM is reachable only through an alias that points to it. Map the alias in `~/.claude/settings.json`:
+In phase 5, craft proposes a model for the builder and one for the reviewer, from what each model alias (`haiku`, `sonnet`, `opus`, `fable`) points to on your machine. In inline mode it proposes only the reviewer's. You confirm or change the pick together with the choice of mode. craft's dispatch can name only an alias, so a model behind a gateway such as LiteLLM is reachable only through an alias that points to it. Map the alias in `~/.claude/settings.json`:
 
 ```json
 {
@@ -105,9 +105,9 @@ In phase 5, craft proposes a model for the builder and one for the reviewer, fro
 The variables are `ANTHROPIC_DEFAULT_HAIKU_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_OPUS_MODEL` and `ANTHROPIC_DEFAULT_FABLE_MODEL`. Two limits apply:
 
 - A main session started with a mapped alias (`--model sonnet`) runs on the mapped model too. Start it with a full model ID, such as `claude-sonnet-5-5`, to keep it.
-- An alias of the main session's own model family runs on the session's model, whatever its variable says. Under a Sonnet session, map `haiku` or `opus`, not `sonnet`.
+- An alias of the main session's own model family runs on the session's model, whatever its variable says. Under a Sonnet session, map `haiku`, not `sonnet`. Leave `opus` to a strong model: craft reviews complex tasks on the strongest model it can place, usually `opus`.
 
-To put every subagent on one model, whatever craft proposes:
+To put every subagent on one model:
 
 ```json
 {
