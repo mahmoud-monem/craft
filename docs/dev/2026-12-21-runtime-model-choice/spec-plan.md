@@ -1,6 +1,6 @@
 # Runtime model choice for builder and reviewer
 
-Date: 2026-12-21. Branch: feat/runtime-model-choice. Status: draft.
+Date: 2026-12-21. Branch: feat/runtime-model-choice. Status: approved.
 
 ## Context and goal
 
