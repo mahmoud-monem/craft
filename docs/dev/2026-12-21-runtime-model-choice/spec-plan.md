@@ -68,7 +68,7 @@ Rejected: plugin options in `/config` (their values are limited to the four alia
 - References: core.md.
 - Complexity: normal. Depends on: none.
 
-### Task 2 — README section for machines behind a gateway  `[ ]`
+### Task 2 — README section for machines behind a gateway  `[x]`
 - Goal: the README explains how to map an alias to a gateway model and how to force one model for every subagent.
 - Spec: AC4, AC5.
 - Files: modify `README.md`.
