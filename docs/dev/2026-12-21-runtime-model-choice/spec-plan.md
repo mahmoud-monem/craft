@@ -10,6 +10,7 @@ Facts checked on 2026-12-21, from the Claude Code documentation and headless pro
 
 - A dispatch's `model` takes an alias only: `haiku`, `sonnet`, `opus` or `fable`. It wins over the agent file's `model` and over `CLAUDE_CODE_SUBAGENT_MODEL`: with that variable set, an `opus` dispatch still ran on Opus.
 - `ANTHROPIC_DEFAULT_<ALIAS>_MODEL` changes the model an alias resolves to: with `ANTHROPIC_DEFAULT_OPUS_MODEL` set to Sonnet's ID, an `opus` dispatch ran on Sonnet. The value may be any name the gateway serves.
+- The remap also moves a main session started with that alias: with `ANTHROPIC_DEFAULT_SONNET_MODEL=claude-haiku-5-5`, a session started with `--model sonnet` ran on Haiku, and one started with `--model claude-sonnet-5-5` ran on Sonnet.
 - The remap does not apply to an alias of the main session's own model family: that alias runs on the session's model. With `ANTHROPIC_DEFAULT_SONNET_MODEL=claude-haiku-5-5`, a `sonnet` dispatch ran on Haiku under a Haiku or an Opus main session, and on Sonnet under a Sonnet main session. Found by the AC2 trial; the plan changed on 2026-12-21 and passed its gate again.
 - `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` with `CLAUDE_CODE_SUBAGENT_MODEL` puts every subagent on that model; the dispatch can then pass no model.
 - An agent file may name a full model ID. An unknown name fails loudly: "There's an issue with the selected model". A file added during a headless session was not picked up, so agent files written at runtime are not used.

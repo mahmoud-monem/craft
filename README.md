@@ -92,7 +92,7 @@ When a subagent replies `NO BRIEF`, this permission is missing.
 
 #### Models behind a gateway
 
-In phase 5, craft proposes a model for the builder and one for the reviewer, from what each model alias (`haiku`, `sonnet`, `opus`, `fable`) points to on your machine. You confirm or change the pick together with the choice of mode. A subagent can only be sent to an alias, so a model behind a gateway such as LiteLLM is reachable only through an alias that points to it. Map the alias in `~/.claude/settings.json`:
+In phase 5, craft proposes a model for the builder and one for the reviewer, from what each model alias (`haiku`, `sonnet`, `opus`, `fable`) points to on your machine. In inline mode it proposes only the reviewer's. You confirm or change the pick together with the choice of mode. A subagent can only be sent to an alias, so a model behind a gateway such as LiteLLM is reachable only through an alias that points to it. Map the alias in `~/.claude/settings.json`:
 
 ```json
 {
