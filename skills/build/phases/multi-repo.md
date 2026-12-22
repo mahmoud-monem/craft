@@ -42,12 +42,7 @@ In merge order: a repository comes after the ones it depends on. Checkouts are r
 
 - `WORKDIR` and `DIFF` belong to the task's repository. `SPEC` and `PLAN` belong to the home. The task is committed in its own repository, and its tick in the home.
 - Before you look at a task or start it, check that its checkout exists and is on the branch of the work. Otherwise `git worktree list` in that repository shows where the branch is. When no checkout holds it, ask the user.
-- On resume, look for the task's commits, and for uncommitted changes, in the task's checkout. For a task of the home, the rule of phase 5 holds. For a task of another repository, a commit newer than the last change of the plan means that the task is built:
-
-```
-git -C "<task's checkout>" log --oneline --since="$(git -C "<home>" log -1 --format=%cI -- "<plan>")" "<base>..HEAD"
-```
-
+- On resume, look for the task's commits, and for uncommitted changes, in the task's checkout, by the rule of phase 5.
 - The command for a new session names every other checkout once, after the prompt:
 
 ```

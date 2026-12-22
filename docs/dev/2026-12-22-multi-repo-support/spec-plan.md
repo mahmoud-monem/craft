@@ -27,7 +27,7 @@ R2 Every repository of the work gets a branch with the same name, from its own u
 R3 Every other repository stores the absolute path of the home checkout in its git config, under `branch.<name>.craft-home`. A session that starts there continues from the home checkout. When the path no longer exists, the session asks the user.
 R4 The small tier may span several repositories when there are at most three tasks in total and no repository depends on an interface that another one changes in this work. When such a dependency appears later, the session stops and proposes the full tier.
 R5 A plan or a combined file for several repositories lists them in a `Repositories` table, in merge order, provider first, with the checkout relative to the home checkout, the base branch and the tasks. Every task names its repository. Commands and conventions are written per repository, from that repository's own rule files.
-R6 A task's `WORKDIR` and `DIFF` belong to its repository. `SPEC`, `PLAN` and the ticks belong to the home repository. On resume, a task counts as built when its repository has commits newer than the last commit that changed the plan.
+R6 A task's `WORKDIR` and `DIFF` belong to its repository. `SPEC`, `PLAN` and the ticks belong to the home repository. On resume, a task counts as built when a commit on the branch in its repository does what the task asks, commits of ticked tasks set aside. The same rule holds in one repository (changed on 2026-12-22 after the branch review, with the owner's approval: the first rule compared commit times, which a rebase and a change of the plan in the middle of a task both defeat).
 R7 Only the rule files of the task's own repository apply to its builder and its reviewer, also when the harness has loaded those of another repository.
 R8 In phase 6 every repository runs its own checks and gets its own branch reviewer. Its dispatch names the other checkouts in a `REPOS` line. The reviewer compares each contract that the diff provides or reads with the code on the other side, and does not report an item as missing when it belongs to a task of another repository. The recorded minor findings are fixed in one round per repository. The built-in code review runs once, over all branches.
 R9 There is one pull request per repository, opened in merge order after one confirmation that names them all. Each states the merge order and links the others.
@@ -50,7 +50,8 @@ No class or interface changes. The change is skill text and one data table of th
 ```
 skills/build/SKILL.md (changed: R1, R3, R4)
   └─ phases/multi-repo.md (NEW: R1 to R6, R8, R9)
-       ├─ wins over ─> phases/3-spec, 4-plan, 5-execute, 6-finish, small (unchanged)
+       ├─ wins over ─> phases/3-spec, 4-plan, 6-finish, small (unchanged)
+       │               phases/5-execute (changed: R6)
        └─ REPOS line ─> briefs/reviewer.md (changed: R7, R8)
                         briefs/builder.md  (changed: R7)
 checker/config.py (changed) ── requires ─> phases/multi-repo.md
@@ -61,7 +62,7 @@ README.md (changed)
 - **The contract is checked by the branch reviewers that run anyway.** Rejected: an extra contract reviewer, which costs one more dispatch at `xhigh` in every such run.
 - **The pointer is git config.** It is visible from every worktree of the repository and is removed with the branch (both checked on 2026-12-22 with git). Nothing is committed for it. It works only on the machine that created the branch.
 - **Checkouts are written relative to the home checkout**, so the committed plan holds no user name. Dispatches still carry absolute paths.
-- **Built tasks are found by commit time**, because commits of two repositories have no common history: `git -C <the task's checkout> log --oneline --since="$(git -C <home> log -1 --format=%cI -- <plan>)" <base>..HEAD`.
+- **Built tasks are found by content**: the message and the files of each commit against the goal and the files of the task. Rejected: commit times (see R6), and commit hashes in the tick commits, which a rebase changes.
 - **The new-session command puts the prompt before `--add-dir`**, because that option takes several values: `cd "<home>" && claude "/craft:build execute" --add-dir "<other checkout>"`.
 - **Errors.** A stale pointer or a missing checkout leads to a question, never to a guess.
 
@@ -139,3 +140,10 @@ Task 2, after the change:
 - With the client's checkout unreadable, the first text approved with a minor note. After the fix round, the review returned a blocker and `changes-required`.
 - AC8: phase 6 of the small-tier run, started in a new session. It fixed the recorded minor finding first, dispatched one branch reviewer per repository at the same time, each with a `REPOS` line, and ran the built-in code review once over both. It asked once before pushing both branches, and pushed nothing.
 - Not tried: opening linked pull requests (R9 and that part of AC8). The scratch remotes are not on GitHub, and the session said so in its question.
+
+After the branch review:
+
+- The first rule for built tasks failed in two ways that plain git reproduces: after a rebase of the client, the commit of a ticked task was listed as new, and after a decision was written into the plan, a built task was listed as nothing. The older rule of phase 5 failed the second way in one repository too.
+- With the new rule, a session named the unbuilt task as unbuilt after a rebase, and recognized the built task after a decision commit, over two repositories and in one.
+- With a built task in the client and the client's checkout on `main`, the first text found the task and said that it would switch the checkout. Now the session asks first.
+- A new request in the client, on a branch whose home is the API, was done in the client before and after the change of the wording. No red case.

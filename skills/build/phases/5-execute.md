@@ -42,7 +42,7 @@ Take the first unticked task of the plan. Tasks run one at a time, in plan order
 
 A task passes when the reviewer reports no blocker and no major finding. An approved task gets no fix round: its minor findings wait for phase 6, however cheap they are.
 
-On resume, commits after the last commit that changed the plan file mean that the task is already built: go on at step 2. For uncommitted changes that an interrupted task left behind, ask the user whether to keep them.
+On resume, first find out whether the task is already built. Read the commits of the branch with `git log --stat <merge base with the base branch>..HEAD`, set aside those of ticked tasks, and compare the rest with the goal and the files of the task. When one of them does the task, go on at step 2. For uncommitted changes that an interrupted task left behind, ask the user whether to keep them.
 
 ## 3. Dispatch blocks
 
