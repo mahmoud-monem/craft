@@ -67,6 +67,7 @@ REPOS: <name and absolute checkout path of every other repository of the plan>
 ```
 
 - Run the built-in code review once. Name every checkout and its range in that one call.
-- Ask once before you push, and name every branch and every pull request in the question.
+- A re-review goes to the repository that got the fix commits, with its `WORKDIR` and `DIFF`, also when the reviewer of another one reported the finding.
+- Ask once, for all pushes and all pull requests together. Name every branch and every pull request in the question.
 - Open one pull request per repository, in merge order. Each description states the merge order, and links the spec and the other pull requests. When the last one is open, add its link to the earlier ones.
 - On resume, the work is in phase 6 as long as a repository with commits has no pull request.
