@@ -1,6 +1,6 @@
 # Cheaper and stricter execution
 
-Date: 2026-12-22. Branch: feat/cheaper-execution. Status: draft.
+Date: 2026-12-22. Branch: feat/cheaper-execution. Status: approved.
 
 ## Context and goal
 
