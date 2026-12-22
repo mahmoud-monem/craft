@@ -1,0 +1,58 @@
+# Several repositories
+
+Rules for work that needs commits in more than one git repository. They add to the phase files, and win where they differ.
+
+## 1. Home
+
+- One repository is the home. It holds the spec, the plan and the ticks. The others hold only their own code.
+- The home is the repository where the session started. When the session started outside any repository, ask which one it is, and recommend the one that provides the contract.
+- The small tier allows one component per repository and three tasks in total. As soon as one repository depends on an interface that another one changes, stop and propose the full tier.
+
+## 2. Branches
+
+- In the step that creates the branch, create it in every repository of the work, under the same name. Each one starts from its own default branch, updated from its remote first.
+- Ask about worktrees once, for all repositories. Run `git status --short` in every checkout right before you ask, and recommend worktrees when any of them has uncommitted work.
+- In every repository other than the home, store the way back as soon as its branch exists:
+
+```
+git -C "<checkout>" config "branch.<name>.craft-home" "<absolute path of the home checkout>"
+```
+
+- A repository that joins later gets its branch and this setting then.
+
+## 3. Plan
+
+The plan or the combined file gets this section before its commands:
+
+```
+## Repositories
+
+In merge order: a repository comes after the ones it depends on. Checkouts are relative to the home checkout.
+
+| Repository | Checkout | Base | Tasks |
+|---|---|---|---|
+| <name> (home) | . | <base branch> | <task ids> |
+| <name> | <relative path> | <base branch> | <task ids> |
+```
+
+- Write the commands and the conventions once per repository. Read that repository's own rule files for them: the harness may have loaded only those of the home.
+- A task belongs to one repository. Give it the line `- Repo: <name>` after its goal, and write its paths relative to that repository's root.
+- Put the task that provides a contract before the tasks that read it.
+
+## 4. Execute
+
+- `WORKDIR` and `DIFF` belong to the task's repository. `SPEC` and `PLAN` belong to the home. The task is committed in its own repository, and its tick in the home.
+- On resume, look for the task's commits, and for uncommitted changes, in the task's checkout. A commit newer than the last change of the plan means that the task is built:
+
+```
+git -C "<task's checkout>" log --oneline --since="$(git -C "<home>" log -1 --format=%cI -- "<plan>")" "<base>..HEAD"
+```
+
+- When a checkout of the table does not exist, `git worktree list` in that repository shows where the branch is. When it is nowhere, ask the user.
+- The command for a new session names every other checkout once, after the prompt:
+
+```
+cd "<home>" && claude "/craft:build execute" --add-dir "<other checkout>" ...
+```
+
+- When the permission settings block work in another checkout, ask the user to run `/add-dir <checkout>`.
