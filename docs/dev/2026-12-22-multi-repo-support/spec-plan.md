@@ -1,6 +1,6 @@
 # Multi-repo support for the build skill
 
-Date: 2026-12-22. Branch: feat/multi-repo-support. Status: draft.
+Date: 2026-12-22. Branch: feat/multi-repo-support. Status: approved.
 
 ## Context and goal
 
