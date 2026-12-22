@@ -9,7 +9,7 @@ Run a coding task at the weight it deserves: trivial, small or full.
 
 ## 1. Resume or start
 
-State lives in files. First run `git config --get "branch.$(git branch --show-current).craft-home"`. When it prints a path, this branch belongs to work whose home is that checkout: do everything below there. When that path does not exist, ask the user where the work lives. Then check in this order:
+State lives in files. First run `git config --get "branch.$(git branch --show-current).craft-home"`. When it prints a path, this branch belongs to work whose home is that checkout: do everything below there. When that path does not exist or is on another branch, ask the user where the work lives. Then check in this order:
 
 1. The request names a phase (`discovery`, `design`, `spec`, `plan`, `execute`, `finish`): enter at that phase and read its file. Find the spec and the plan it needs as step 2 says.
 2. The current branch adds a spec, a plan or a combined file that the default branch does not have. Find them by content, whatever their names are: `git diff --name-only --diff-filter=A -G'[Ss]tatus.*([Dd]raft|[Aa]pproved)' <default branch>...HEAD -- '*.md'`, and keep the files whose header holds that status, as text, a table row or front matter. A file with `### Task` headings is the plan when its header names its spec, and otherwise a combined file, both spec and plan. A file without `### Task` headings is the spec. When the request is not about that work, ask whether to resume it or to start the new request. Otherwise resume at the first line that fits:
@@ -26,7 +26,7 @@ Before any edit, propose one tier with a one-line reason. Wait for the user to c
 | Tier | When | Flow |
 |---|---|---|
 | trivial | At most 2 files and no design decision | Section 4 |
-| small | One component, at most 3 tasks. Several repositories only when none depends on an interface that another one changes | [phases/small.md](phases/small.md) |
+| small | One component (in each repository), at most 3 tasks in total. Several repositories only when none depends on an interface that another one changes | [phases/small.md](phases/small.md) |
 | full | Anything larger, or anything ambiguous | Section 5 |
 
 - You may read code to size the task. Edit nothing before the tier is confirmed.

@@ -31,8 +31,7 @@ In merge order: a repository comes after the ones it depends on. Checkouts are r
 
 | Repository | Checkout | Base | Tasks |
 |---|---|---|---|
-| <name> (home) | . | <base branch> | <task ids> |
-| <name> | <relative path> | <base branch> | <task ids> |
+| <name, then "(home)" on the home's row> | <relative path; "." for the home> | <base branch> | <task ids> |
 ```
 
 - Write the commands and the conventions once per repository. Read that repository's own rule files for them: the harness may have loaded only those of the home.
@@ -42,7 +41,7 @@ In merge order: a repository comes after the ones it depends on. Checkouts are r
 ## 4. Execute
 
 - `WORKDIR` and `DIFF` belong to the task's repository. `SPEC` and `PLAN` belong to the home. The task is committed in its own repository, and its tick in the home.
-- On resume, look for the task's commits, and for uncommitted changes, in the task's checkout. A commit newer than the last change of the plan means that the task is built:
+- On resume, look for the task's commits, and for uncommitted changes, in the task's checkout. For a task of the home, the rule of phase 5 holds. For a task of another repository, a commit newer than the last change of the plan means that the task is built:
 
 ```
 git -C "<task's checkout>" log --oneline --since="$(git -C "<home>" log -1 --format=%cI -- "<plan>")" "<base>..HEAD"
