@@ -68,7 +68,7 @@ checker/config.py (changed) ── requires effort: high ─> claude/agents/{bui
 
 ## Tasks
 
-### Task 1 — Effort, fresh builders and references read  `[ ]`
+### Task 1 — Effort, fresh builders and references read  `[x]`
 - Goal: subagents run at a set effort, a fix round never resumes a builder, and both reports prove which references were read.
 - Spec: R2, R3, R6, AC2, AC3, AC6, AC8.
 - Files: modify `checker/config.py`, `tests/checker/test_integration.py`, `claude/agents/builder.md`, `claude/agents/reviewer.md`, `rules/AGENTS.md`, `claude/output-styles/craft.md`, `skills/build/phases/5-execute.md`, `skills/build/phases/6-finish.md`, `skills/build/briefs/builder.md`, `skills/build/briefs/reviewer.md`.
