@@ -37,10 +37,10 @@ Take the first unticked task of the plan. Tasks run one at a time, in plan order
 1. **Build.** Subagent-driven: dispatch a builder with the block in section 3. Inline: read [builder.md](../briefs/builder.md) and the references the task names, then follow that brief's loop and rules yourself, without its report. Either way the result is one commit for the task.
 2. **Check.** Subagent-driven: run the task's test command yourself and read the output. If it fails, start a fix round with the output.
 3. **Review.** Dispatch a fresh reviewer on the task's commits.
-4. **Fix.** Findings go into a fix round: a new builder dispatch that carries `FINDINGS`, or you in inline mode. Never resume or message an earlier builder: its whole context is paid for again on every turn. The fix is a follow-up commit, reviewed again by a dispatch that carries `FINDINGS` and whose `DIFF` covers only the fix commits. A fix round that a failed check or the debug skill starts counts too. After two fix rounds, stop and bring the open findings to the user.
-5. **Tick.** Tick the task in the plan file and commit the tick. List each minor finding left unfixed in the body of that commit.
+4. **Fix.** Only when the review says `changes-required` or the check failed. The fix round carries every finding of that review, the minor ones too: a new builder dispatch with `FINDINGS`, or you in inline mode. Never resume or message an earlier builder: its whole context is paid for again on every turn. The fix is a follow-up commit, reviewed again by a dispatch that carries `FINDINGS` and whose `DIFF` covers only the fix commits. A fix round that a failed check or the debug skill starts counts too. After two fix rounds, stop and bring the open findings to the user.
+5. **Tick.** Tick the task in the plan file and commit the tick. List each minor finding still open in the body of that commit, one line each, as the reviewer wrote it.
 
-A task passes when the reviewer reports no blocker and no major finding. Fix a minor finding when it is cheap.
+A task passes when the reviewer reports no blocker and no major finding. An approved task gets no fix round: its minor findings wait for phase 6, however cheap they are.
 
 On resume, commits after the last commit that changed the plan file mean that the task is already built: go on at step 2. For uncommitted changes that an interrupted task left behind, ask the user whether to keep them.
 
