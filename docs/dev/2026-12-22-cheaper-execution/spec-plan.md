@@ -86,7 +86,7 @@ checker/config.py (changed) ── requires effort: high ─> claude/agents/{bui
 - References: core.md, testing.md, stacks/python.md.
 - Complexity: normal. Depends on: none.
 
-### Task 2 — New session at the gate, and resume by content  `[ ]`
+### Task 2 — New session at the gate, and resume by content  `[x]`
 - Goal: a full-tier plan is executed from a small context, and a new session finds the work whatever its files are called.
 - Spec: R1, R7, AC1, AC7, AC8.
 - Files: modify `skills/build/SKILL.md`, `skills/build/phases/5-execute.md`.
