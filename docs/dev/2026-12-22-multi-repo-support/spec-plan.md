@@ -78,13 +78,13 @@ README.md (changed)
 ### Task 1 — Tier, branches, plan and resume across repositories  `[x]`
 - Goal: work over several repositories starts, is planned, is built and is resumed by written rules.
 - Spec: R1 to R6, AC1 to AC6, AC9, AC10.
-- Files: create `skills/build/phases/multi-repo.md`; modify `skills/build/SKILL.md`, `checker/config.py`, `tests/checker/test_integration.py`.
+- Files: create `skills/build/phases/multi-repo.md`; modify `skills/build/SKILL.md`, `skills/build/phases/5-execute.md` (the rule for built tasks, after the branch review), `checker/config.py`, `tests/checker/test_integration.py`.
 - Design:
   - `checker/config.py`: `REQUIRED_FILES` gains `skills/build/phases/multi-repo.md`. The existing budget of `skills/build/phases/*.md` covers it.
   - `SKILL.md`, section 1: before the search for a plan, `git config --get branch.<current branch>.craft-home`. When it prints a path, the search and the work go on in that checkout.
   - `SKILL.md`, section 2: the small row and the upgrade rule carry R4.
   - `SKILL.md`, section 3: one rule, "Several repositories", with the two conditions for reading the new file and the sentence that it wins.
-  - `multi-repo.md`: sections for home and branches (R1 to R3, with the `git config` command), the plan (R5, with the table template and the `Repo` line), and execution (R6, with the command for built tasks, the check for uncommitted changes in the task's checkout, and the new-session command).
+  - `multi-repo.md`: sections for home and branches (R1 to R3, with the `git config` command), the plan (R5, with the table template and the `Repo` line), and execution (R6, with the check of the task's checkout, where to look for a built task and for uncommitted changes, and the new-session command).
 - Pattern: none needed.
 - Test cases:
   - unit: with the real configuration, a plugin without `skills/build/phases/multi-repo.md` is reported as "required file is missing". The checker passes on the repository (budgets, links).
@@ -147,3 +147,4 @@ After the branch review:
 - With the new rule, a session named the unbuilt task as unbuilt after a rebase, and recognized the built task after a decision commit, over two repositories and in one.
 - With a built task in the client and the client's checkout on `main`, the first text found the task and said that it would switch the checkout. Now the session asks first.
 - A new request in the client, on a branch whose home is the API, was done in the client before and after the change of the wording. No red case.
+- With every task ticked and the client's checkout on `main`, a session that entered phase 6 asked where to check out the branch, with the text before and after the rule that covers this. The prompt asked for the branch of each checkout, so this is weak evidence that the rule was needed.

@@ -53,9 +53,9 @@ cd "<home>" && claude "/craft:build execute" --add-dir "<other checkout>" ...
 
 ## 5. Finish
 
-- Do the steps of phase 6 for every repository, in its own checkout and with its own commands.
+- First check every checkout of the table, as section 4 says. Then do the steps of phase 6 for every repository, in its own checkout and with its own commands.
 - The recorded minor findings are all in the tick commits of the home. Fix them in one round per repository.
-- Dispatch one branch reviewer per repository, all at the same time. `WORKDIR` and `DIFF` belong to that repository, and `REFS` holds the references its own tasks name. Add this line after `DIFF`:
+- Dispatch one branch reviewer per repository, all at the same time. `WORKDIR` and `DIFF` belong to that repository, `DIFF` starts at the merge base with its `Base`, and `REFS` holds the references its own tasks name. Add this line after `DIFF`:
 
 ```
 REPOS: <name and absolute checkout path of every other repository of the plan>
