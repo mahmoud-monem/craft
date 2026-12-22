@@ -91,7 +91,7 @@ README.md (changed)
 - References: core.md, testing.md, stacks/python.md.
 - Complexity: normal. Depends on: none.
 
-### Task 2 — Review and pull requests across repositories  `[ ]`
+### Task 2 — Review and pull requests across repositories  `[x]`
 - Goal: every branch is reviewed for its own part and for the contracts it shares, and the work ends as linked pull requests.
 - Spec: R7, R8, R9, AC7, AC8, AC10.
 - Files: modify `skills/build/phases/multi-repo.md`, `skills/build/briefs/reviewer.md`, `skills/build/briefs/builder.md`, `README.md`.
@@ -128,3 +128,14 @@ Task 1, after the change:
 - AC6: in the same run, the client's task was committed in the client and ticked in the home.
 - AC9: a session on a plan for one repository did not open `phases/multi-repo.md`.
 - Two weak spots showed up and were fixed: the session called a checkout clean from an old `git status`, and it named one checkout twice in the new-session command. Both were tried again after the fix.
+
+Task 2, before the change:
+
+- AC7: reviewers given the old dispatch block and brief found a mismatched field from the client's side (two runs) and from the API's side (two runs), and reported nothing as missing. There was no red case: in a pair this small, the reviewer follows the path of the spec to the other checkout. They wrote paths in the other repository in three different forms.
+
+Task 2, after the change:
+
+- AC7: the same two mismatches were reported as blockers, with paths in the one form `<repository>/<path>`. A correct pair was approved from both sides, with no item of the other repository reported as missing.
+- With the client's checkout unreadable, the first text approved with a minor note. After the fix round, the review returned a blocker and `changes-required`.
+- AC8: phase 6 of the small-tier run, started in a new session. It fixed the recorded minor finding first, dispatched one branch reviewer per repository at the same time, each with a `REPOS` line, and ran the built-in code review once over both. It asked once before pushing both branches, and pushed nothing.
+- Not tried: opening linked pull requests (R9 and that part of AC8). The scratch remotes are not on GitHub, and the session said so in its question.
