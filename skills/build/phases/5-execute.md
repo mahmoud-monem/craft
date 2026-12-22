@@ -11,6 +11,14 @@ Before the first task, recommend one mode with a one-line reason and wait for th
 
 In both modes the reviewer is a fresh subagent.
 
+**New session, full tier only.** In the session that wrote the plan, put "continue in a new session" first in this question and recommend it: everything this session has read is paid for again on every turn, and the files hold all that this phase needs. When the user picks it, give this command with the absolute path filled in, and stop:
+
+```
+cd <the checkout or worktree that holds the branch> && claude "/craft:build execute"
+```
+
+On Antigravity, name the checkout and the request `execute` instead. The new session asks for the mode and the models. Do not offer it in a session that resumed the plan, or in the small tier.
+
 **Models, on Claude Code.** Before you ask, run `printenv | grep -E '^(ANTHROPIC_DEFAULT_[A-Z]+_MODEL|CLAUDE_CODE_SUBAGENT_MODEL(_FORCE)?)='`. It prints model names only. An alias with no variable points to its standard Claude model. An alias of your own model family runs on your model, whatever its variable says. Put the model proposal into the same question, and do not write the choice into the plan.
 
 - Builder: the alias whose model is the cheapest one of Sonnet class or stronger at agentic coding. Offer it with the subagent-driven option, also when you recommend inline.
