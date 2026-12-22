@@ -9,7 +9,7 @@ Run a coding task at the weight it deserves: trivial, small or full.
 
 ## 1. Resume or start
 
-State lives in files. First run `git config --get "branch.$(git branch --show-current).craft-home"`. When it prints a path, this branch belongs to work whose home is that checkout: do everything below there. When that path does not exist or is on another branch, ask the user where the work lives. Then check in this order:
+State lives in files. First run `git config --get "branch.$(git branch --show-current).craft-home"`. When it prints a path, this branch belongs to work whose home is that checkout: do the check below there, and resume there. A new request stays in the checkout where the session started. When that path does not exist or is on another branch, ask the user where the work lives. Check in this order:
 
 1. The request names a phase (`discovery`, `design`, `spec`, `plan`, `execute`, `finish`): enter at that phase and read its file. Find the spec and the plan it needs as step 2 says.
 2. The current branch adds a spec, a plan or a combined file that the default branch does not have. Find them by content, whatever their names are: `git diff --name-only --diff-filter=A -G'[Ss]tatus.*([Dd]raft|[Aa]pproved)' <default branch>...HEAD -- '*.md'`, and keep the files whose header holds that status, as text, a table row or front matter. A file with `### Task` headings is the plan when its header names its spec, and otherwise a combined file, both spec and plan. A file without `### Task` headings is the spec. When the request is not about that work, ask whether to resume it or to start the new request. Otherwise resume at the first line that fits:

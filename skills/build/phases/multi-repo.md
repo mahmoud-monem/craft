@@ -10,7 +10,7 @@ Rules for work that needs commits in more than one git repository. They add to t
 
 ## 2. Branches
 
-- In the step that creates the branch, create it in every repository of the work, under the same name. Each one starts from its own default branch, updated from its remote first.
+- In the step that creates the branch, create it in every repository of the work, under the same name. Each one starts from its own default branch, updated from its remote first, unless the user names another base for it.
 - Ask about worktrees once, for all repositories. Run `git status --short` in every checkout right before you ask, and recommend worktrees when any of them has uncommitted work.
 - In every repository other than the home, store the way back as soon as its branch exists:
 
@@ -41,13 +41,13 @@ In merge order: a repository comes after the ones it depends on. Checkouts are r
 ## 4. Execute
 
 - `WORKDIR` and `DIFF` belong to the task's repository. `SPEC` and `PLAN` belong to the home. The task is committed in its own repository, and its tick in the home.
+- Before you look at a task or start it, check that its checkout exists and is on the branch of the work. Otherwise `git worktree list` in that repository shows where the branch is. When no checkout holds it, ask the user.
 - On resume, look for the task's commits, and for uncommitted changes, in the task's checkout. For a task of the home, the rule of phase 5 holds. For a task of another repository, a commit newer than the last change of the plan means that the task is built:
 
 ```
 git -C "<task's checkout>" log --oneline --since="$(git -C "<home>" log -1 --format=%cI -- "<plan>")" "<base>..HEAD"
 ```
 
-- When a checkout of the table does not exist, `git worktree list` in that repository shows where the branch is. When it is nowhere, ask the user.
 - The command for a new session names every other checkout once, after the prompt:
 
 ```
@@ -70,5 +70,5 @@ REPOS: <name and absolute checkout path of every other repository of the plan>
 - A re-review goes to the repository that got the fix commits, with its `WORKDIR` and `DIFF`, also when the reviewer of another one reported the finding.
 - When a reviewer could not read a checkout, get access first (section 4). Then dispatch it again with the same block and the whole branch as `DIFF`.
 - Ask once, for all pushes and all pull requests together. Name every branch and every pull request in the question.
-- Open one pull request per repository, in merge order. Each description states the merge order, and links the spec and the other pull requests. When the last one is open, add its link to the earlier ones.
-- On resume, the work is in phase 6 as long as a repository with commits has no pull request.
+- Open one pull request per repository, in merge order. Each description states the merge order, and links the spec and the other pull requests. When the last one is open, update the earlier descriptions, so that each one links all the others.
+- On resume with every task ticked, the work is in phase 6 as long as a repository with commits has no pull request.
