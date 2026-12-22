@@ -37,7 +37,7 @@ Take the first unticked task of the plan. Tasks run one at a time, in plan order
 1. **Build.** Subagent-driven: dispatch a builder with the block in section 3. Inline: read [builder.md](../briefs/builder.md) and the references the task names, then follow that brief's loop and rules yourself, without its report. Either way the result is one commit for the task.
 2. **Check.** Subagent-driven: run the task's test command yourself and read the output. If it fails, start a fix round with the output.
 3. **Review.** Dispatch a fresh reviewer on the task's commits.
-4. **Fix.** Only when the review says `changes-required` or the check failed. The fix round carries every finding of that review, the minor ones too: a new builder dispatch with `FINDINGS`, or you in inline mode. Never resume or message an earlier builder: its whole context is paid for again on every turn. The fix is a follow-up commit, reviewed again by a dispatch that carries `FINDINGS` and whose `DIFF` covers only the fix commits. A fix round that a failed check or the debug skill starts counts too. After two fix rounds, stop and bring the open findings to the user.
+4. **Fix.** Only when the review says `changes-required` or the check failed. The fix round carries every finding of that review, the minor ones too: a new builder dispatch with `FINDINGS`, or you in inline mode. Never resume or message an earlier builder: its whole context is paid for again on every turn. The fix is a follow-up commit. After a failed check, go back to step 2: the task still needs its first review, on all of its commits. After a review, dispatch a re-review, which carries `FINDINGS` and whose `DIFF` covers only the fix commits. A fix round that a failed check or the debug skill starts counts too. After two fix rounds, stop and bring the open findings to the user.
 5. **Tick.** Tick the task in the plan file and commit the tick. List each minor finding still open in the body of that commit, one line each, as the reviewer wrote it.
 
 A task passes when the reviewer reports no blocker and no major finding. An approved task gets no fix round: its minor findings wait for phase 6, however cheap they are.
@@ -88,8 +88,8 @@ Builder report:
 
 Reviewer report: one line per finding, then `REFS READ:`, then `VERDICT: approve` or `VERDICT: changes-required`.
 
-- When `REFS READ` misses a file of `REFS`, the review does not count: dispatch one new reviewer with the same block. When that one misses a file too, accept its review and tell the user which file was skipped. This is not a fix round. A file that a builder skipped stops nothing, because the reviewer checks the same rules.
-- Findings go into step 4 of the loop.
+- When `REFS READ` misses a file of `REFS`, the review is incomplete: dispatch one new reviewer with the same block, and join the findings of both. A blocker or a major finding in either means `changes-required`. When the second one misses a file too, go on and tell the user which file was skipped. This is not a fix round. A file that a builder skipped stops nothing, because the reviewer checks the same rules.
+- The findings of a `changes-required` review go into step 4 of the loop, and the minor findings of an approval into step 5.
 - When you disagree with a finding, or the builder disputes one in `DEVIATIONS`, tell the user the finding and both reasons. Never drop a finding silently.
 
 A dispatch that fails because its model does not exist: tell the user and ask for another alias. When the gate proposed no models, ask for no alias: tell the user that `CLAUDE_CODE_SUBAGENT_MODEL` names that model. Do not retry on another model.

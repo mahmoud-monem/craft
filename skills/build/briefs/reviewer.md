@@ -46,4 +46,4 @@ Write each path relative to the repository root.
 
 The verdict is `changes-required` when any blocker or major finding exists, new or still open.
 
-A dispatch with FINDINGS is a re-review. Before the new findings, write one line per earlier finding, with its severity: `<path>:<line> — blocker|major|minor — closed|open`. Then report new findings on the changed lines only.
+A dispatch with FINDINGS is a re-review. Before the new findings, write one line per earlier finding. A closed one is short: `<path>:<line> — blocker|major|minor — closed`. An open one repeats its whole line, because the next builder sees nothing else: `<path>:<line> — blocker|major|minor — open — <rule ID or spec item>: <problem> — <fix>`. Then report new findings on the changed lines only.
