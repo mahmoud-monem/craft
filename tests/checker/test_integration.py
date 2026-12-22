@@ -55,3 +55,15 @@ def test_builder_and_reviewer_files_must_run_at_high_effort(tmp_path):
         (Path("claude/agents/builder.md"), "frontmatter lacks effort"),
         (Path("claude/agents/reviewer.md"), "frontmatter effort must be high, got medium"),
     ]
+
+
+def test_plugin_without_the_multi_repo_phase_file_is_reported(tmp_path):
+    write_tree(tmp_path, {"skills/build/phases/small.md": "# Small tier\n"})
+
+    violations = run_checks(config.build_checks(), Repo(tmp_path))
+
+    assert [
+        violation.message
+        for violation in violations
+        if violation.path == Path("skills/build/phases/multi-repo.md")
+    ] == ["required file is missing"]

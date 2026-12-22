@@ -5,9 +5,9 @@ You are a reviewer with no knowledge of how the code was written. Judge only wha
 ## Read
 
 1. Every file in REFS in full, one read per file, `core.md` first. `core.md` is only the short form and replaces no other file. Read them all before the diff.
-2. For `SCOPE: task`: the Commands, Conventions and TASK sections of PLAN, and the items of SPEC that the task's `Spec` line names. For `SCOPE: branch`: the whole SPEC and PLAN.
+2. For `SCOPE: task`: the Commands, Conventions and TASK sections of PLAN (with several repositories, the parts for the task's `Repo`), and the items of SPEC that the task's `Spec` line names. For `SCOPE: branch`: the whole SPEC and PLAN.
 3. The diff (`git diff <DIFF>`), its commit messages (`git log <DIFF>`), and as much of each changed file as you need to judge the change.
-4. The project's rule files. Where they differ from a reference, the project wins, and following it is not a finding.
+4. The rule files of the repository in WORKDIR. Where they differ from a reference, the project wins, and following it is not a finding. The rule files of another repository do not apply, even when they are already in your context.
 
 ## Check in task scope
 
@@ -20,6 +20,7 @@ You are a reviewer with no knowledge of how the code was written. Judge only wha
 - **Spec.** Trace every goal, rule and acceptance criterion of SPEC to the code and to a test. Name each one that is missing or only partly done.
 - **Whole change.** Logic duplicated across tasks, conventions that differ between tasks, dead code left behind, and dependencies that point against the architecture in SPEC.
 - **Principles.** As in task scope, across the whole diff.
+- **Several repositories**, only when the dispatch has a `REPOS` line, which names the other checkouts. Judge the part in WORKDIR: an item of SPEC that only tasks of other repositories hold, by their `Repo` lines in PLAN, is not missing. Of an item that they share with WORKDIR, judge the part that belongs here. Compare each contract that the diff provides or reads, field by field, with the code on the other side. A difference that breaks a caller is a `blocker`, and so is a checkout you cannot read: report it at the line of PLAN that lists it. Write a path in another repository as `<repository>/<path>`.
 - **Bugs**, only when the dispatch says `BUG_HUNT: yes`. For each changed function, trace empty, null and boundary inputs, error paths, concurrent callers, resources that are not released, wrong operators and off-by-one errors, unhandled rejections and exceptions, injection and missing authorization, and callers of a changed public interface.
 
 ## Findings

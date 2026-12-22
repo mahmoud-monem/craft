@@ -9,7 +9,7 @@ Run a coding task at the weight it deserves: trivial, small or full.
 
 ## 1. Resume or start
 
-State lives in files. Check in this order:
+State lives in files. First run `git config --get "branch.$(git branch --show-current).craft-home"`. When it prints a path, this branch belongs to work whose home is that checkout: do the check below there, and resume there. A new request stays in the checkout where the session started. When that path does not exist or is on another branch, ask the user where the work lives. Check in this order:
 
 1. The request names a phase (`discovery`, `design`, `spec`, `plan`, `execute`, `finish`): enter at that phase and read its file. Find the spec and the plan it needs as step 2 says.
 2. The current branch adds a spec, a plan or a combined file that the default branch does not have. Find them by content, whatever their names are: `git diff --name-only --diff-filter=A -G'[Ss]tatus.*([Dd]raft|[Aa]pproved)' <default branch>...HEAD -- '*.md'`, and keep the files whose header holds that status, as text, a table row or front matter. A file with `### Task` headings is the plan when its header names its spec, and otherwise a combined file, both spec and plan. A file without `### Task` headings is the spec. When the request is not about that work, ask whether to resume it or to start the new request. Otherwise resume at the first line that fits:
@@ -26,7 +26,7 @@ Before any edit, propose one tier with a one-line reason. Wait for the user to c
 | Tier | When | Flow |
 |---|---|---|
 | trivial | At most 2 files and no design decision | Section 4 |
-| small | One component, at most 3 tasks | [phases/small.md](phases/small.md) |
+| small | One component (in each repository), at most 3 tasks in total. Several repositories only when none depends on an interface that another one changes | [phases/small.md](phases/small.md) |
 | full | Anything larger, or anything ambiguous | Section 5 |
 
 - You may read code to size the task. Edit nothing before the tier is confirmed.
@@ -47,6 +47,7 @@ Write the proposal like this: "Tier: small. One component (the invoice exporter)
 - **Unexpected failure.** For a test that fails for a reason you did not expect, use the debug skill.
 - **Git.** No push or force-push without the user's explicit confirmation of that action. Never merge.
 - **Branch.** A tier that writes a spec works on its own branch, one branch per spec. Ask first: a new worktree, or the current checkout? Recommend a worktree when the current checkout has uncommitted work. Put a new worktree where the repository keeps its worktrees, otherwise in a folder inside the repository that git ignores; add that folder to `.git/info/exclude` when nothing ignores it yet. Create the branch from the default branch, updated from the remote first, unless the user names another base. Name it by the repository's convention (CONTRIBUTING, recent branch names), otherwise `<type>/<slug>` with a type such as `feat`, `fix`, `refactor`, `chore` or `docs`. Do all later work in that checkout.
+- **Several repositories.** When a small or full change needs commits in more than one git repository, or its plan has a `Repositories` table, also read [phases/multi-repo.md](phases/multi-repo.md), before you create a branch. Where it differs from this file or a phase file, it wins.
 - **Scope.** Build what was agreed. Report a problem found outside the task; fix it only when the user agrees.
 - **Dispatch.** A subagent that replies `NO BRIEF` could not read the plugin's files. Stop, and tell the user that the permission settings block reads of the plugin folder (the README gives the rule that allows them). Dispatch again when reads are allowed.
 
