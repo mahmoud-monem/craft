@@ -33,3 +33,25 @@ def test_each_rule_reports_on_the_file_that_breaks_it(tmp_path):
         (Path(".claude-plugin/plugin.json"), "manifest-paths"),
         (Path("claude/agents/scout.md"), "required-frontmatter"),
     }
+
+
+def test_builder_and_reviewer_files_must_run_at_high_effort(tmp_path):
+    header = "---\nname: agent\ndescription: Works\nmodel: sonnet\ntools: Read\n"
+    write_tree(
+        tmp_path,
+        {
+            "claude/agents/builder.md": f"{header}---\n",
+            "claude/agents/reviewer.md": f"{header}effort: medium\n---\n",
+        },
+    )
+
+    violations = run_checks(config.build_checks(), Repo(tmp_path))
+
+    assert [
+        (violation.path, violation.message)
+        for violation in violations
+        if violation.rule == "required-frontmatter"
+    ] == [
+        (Path("claude/agents/builder.md"), "frontmatter lacks effort"),
+        (Path("claude/agents/reviewer.md"), "frontmatter effort must be high, got medium"),
+    ]

@@ -6,7 +6,7 @@ Prove the whole branch is right, then hand it to the user as a pull request.
 
 1. Run the full test suite, the lint and the type check. All must pass. For a failure with an unexpected cause, use the debug skill.
 2. Review the whole branch:
-   - Dispatch a reviewer in branch scope with the block below. It checks the branch against the spec and the references. Model: the session's own. Name it where the harness lets a dispatch choose.
+   - Dispatch a reviewer in branch scope with the block below. It checks the branch against the spec and the references. Model: the session's own. Name it where the harness lets a dispatch choose. Effort: `xhigh`, here and in step 5. When its `REFS READ` line misses a file of `REFS`, dispatch one new reviewer. When that one misses a file too, accept its review and tell the user which file was skipped.
    - When the harness has a built-in code review, run it on the branch at the same time, for correctness bugs, and set `BUG_HUNT: no`. Without one, set `BUG_HUNT: yes`.
 3. Merge the results into one list without duplicates, most severe first.
 4. Fix the findings in severity order, one commit per fix or per group of related fixes. Where behavior changes, work test first as in phase 5: run the failing test and read its output before you write the fix. When you disagree with a finding, give the user the finding and your reasoning; never drop it silently.
@@ -19,7 +19,7 @@ Prove the whole branch is right, then hand it to the user as a pull request.
 ## Dispatch block
 
 ```
-Read the BRIEF file first and follow it. If you cannot read it, reply `NO BRIEF: <reason>` and stop.
+Read the BRIEF file first, then every file in REFS in full, and follow the BRIEF. If you cannot read the BRIEF, reply `NO BRIEF: <reason>` and stop.
 ROLE: reviewer
 BRIEF: <briefs/reviewer.md, in this skill's folder>
 WORKDIR: <the checkout or worktree that holds the branch>

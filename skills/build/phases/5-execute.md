@@ -27,9 +27,9 @@ Antigravity offers no model choice: skip the models there.
 Take the first unticked task of the plan. Tasks run one at a time, in plan order.
 
 1. **Build.** Subagent-driven: dispatch a builder with the block in section 3. Inline: read [builder.md](../briefs/builder.md) and the references the task names, then follow that brief's loop and rules yourself, without its report. Either way the result is one commit for the task.
-2. **Check.** Subagent-driven: run the task's test command yourself and read the output. If it fails, send the output to the builder as a fix round.
+2. **Check.** Subagent-driven: run the task's test command yourself and read the output. If it fails, start a fix round with the output.
 3. **Review.** Dispatch a fresh reviewer on the task's commits.
-4. **Fix.** Findings go into a fix round: a builder dispatch that carries `FINDINGS`, or you in inline mode. The fix is a follow-up commit, reviewed again by a dispatch that carries `FINDINGS` and whose `DIFF` covers only the fix commits. A fix round that a failed check or the debug skill starts counts too. After two fix rounds, stop and bring the open findings to the user.
+4. **Fix.** Findings go into a fix round: a new builder dispatch that carries `FINDINGS`, or you in inline mode. Never resume or message an earlier builder: its whole context is paid for again on every turn. The fix is a follow-up commit, reviewed again by a dispatch that carries `FINDINGS` and whose `DIFF` covers only the fix commits. A fix round that a failed check or the debug skill starts counts too. After two fix rounds, stop and bring the open findings to the user.
 5. **Tick.** Tick the task in the plan file and commit the tick. List each minor finding left unfixed in the body of that commit.
 
 A task passes when the reviewer reports no blocker and no major finding. Fix a minor finding when it is cheap.
@@ -41,7 +41,7 @@ On resume, commits after the last commit that changed the plan file mean that th
 Dispatch a subagent in the named role with exactly this block. Pass paths, never file content. Every path is absolute. Model: the alias chosen at the gate. A build or a fix round uses the builder's alias. A review or a re-review uses the reviewer's alias for the task's complexity. When the gate proposed no models, pass none. Report a subagent's model only as the alias you dispatched: you cannot see which model ran.
 
 ```
-Read the BRIEF file first and follow it. If you cannot read it, reply `NO BRIEF: <reason>` and stop.
+Read the BRIEF file first, then every file in REFS in full, and follow the BRIEF. If you cannot read the BRIEF, reply `NO BRIEF: <reason>` and stop.
 ROLE: builder
 BRIEF: <briefs/builder.md, in this skill's folder>
 WORKDIR: <the checkout or worktree that holds the branch>
@@ -53,7 +53,7 @@ FINDINGS: <only in a fix round: the open finding lines, verbatim; or the failing
 ```
 
 ```
-Read the BRIEF file first and follow it. If you cannot read it, reply `NO BRIEF: <reason>` and stop.
+Read the BRIEF file first, then every file in REFS in full, and follow the BRIEF. If you cannot read the BRIEF, reply `NO BRIEF: <reason>` and stop.
 ROLE: reviewer
 BRIEF: <briefs/reviewer.md, in this skill's folder>
 WORKDIR: <the checkout or worktree that holds the branch>
@@ -75,11 +75,12 @@ Builder report:
 | `STATUS` | Do this |
 |---|---|
 | `done` | Go on with step 2 of the loop. |
-| `blocked` | Read the reason. For a test that fails for an unexpected reason, use the debug skill, then give its root cause and regression test to the builder as a fix round. For a plan that is wrong, follow section 5. |
-| `needs-decision` | Ask the user. Write the decision into the task in the plan, commit it, and dispatch the builder again. |
+| `blocked` | Read the reason. For a test that fails for an unexpected reason, use the debug skill, then give its root cause and regression test to a new builder as a fix round. For a plan that is wrong, follow section 5. |
+| `needs-decision` | Ask the user. Write the decision into the task in the plan, commit it, and dispatch a new builder. |
 
-Reviewer report: one line per finding, then `VERDICT: approve` or `VERDICT: changes-required`.
+Reviewer report: one line per finding, then `REFS READ:`, then `VERDICT: approve` or `VERDICT: changes-required`.
 
+- When `REFS READ` misses a file of `REFS`, the review does not count: dispatch one new reviewer with the same block. When that one misses a file too, accept its review and tell the user which file was skipped. This is not a fix round. A file that a builder skipped stops nothing, because the reviewer checks the same rules.
 - Findings go into step 4 of the loop.
 - When you disagree with a finding, or the builder disputes one in `DEVIATIONS`, tell the user the finding and both reasons. Never drop a finding silently.
 

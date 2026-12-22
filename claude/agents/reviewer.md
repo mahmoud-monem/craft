@@ -2,6 +2,7 @@
 name: reviewer
 description: Reviews a task diff or a whole branch for the craft plugin, without changing anything. Dispatch it only through the craft:build skill, with that skill's dispatch block.
 model: sonnet
+effort: high
 tools: Read, Grep, Glob, Bash
 ---
 
