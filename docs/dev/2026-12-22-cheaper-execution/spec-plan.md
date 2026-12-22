@@ -113,3 +113,9 @@ checker/config.py (changed) ── requires effort: high ─> claude/agents/{bui
   - integration: a trial on a branch whose only task is built with a harmless flaw that rates `minor`. The review approves, no fix round follows, and the tick commit lists the finding (AC4). The same trial goes on to phase 6, where the fix commit comes before the branch reviewer's dispatch (AC5), and that reviewer runs at `xhigh` (AC3).
 - References: core.md.
 - Complexity: normal. Depends on: 1.
+
+## Trial results
+
+Headless sessions on 2026-12-22 with Claude Code 2.1.354, in scratch repositories, with a copy of this branch's craft loaded and the main session on Sonnet 5.6:
+
+- Task 1, one normal task built by a `sonnet` builder and reviewed by a `sonnet` reviewer: every turn of both subagents is recorded at effort `high` (36 builder and 10 reviewer transcript entries). Each opened `core.md`, `testing.md` and `stacks/python.md` with one unlimited read per file. Both reports carried `REFS READ: core.md, testing.md, python.md`, which matches the transcripts. This is one run, on Sonnet 5.6. The measurement under Context was made on Sonnet 5.5 at `medium`, so the trial does not show which change made the difference.
