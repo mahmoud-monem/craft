@@ -74,7 +74,7 @@ README.md (changed)
 
 ## Tasks
 
-### Task 1 — Tier, branches, plan and resume across repositories  `[ ]`
+### Task 1 — Tier, branches, plan and resume across repositories  `[x]`
 - Goal: work over several repositories starts, is planned, is built and is resumed by written rules.
 - Spec: R1 to R6, AC1 to AC6, AC9, AC10.
 - Files: create `skills/build/phases/multi-repo.md`; modify `skills/build/SKILL.md`, `checker/config.py`, `tests/checker/test_integration.py`.
@@ -106,3 +106,25 @@ README.md (changed)
   - integration: a branch reviewer on the client of the scratch pair, whose code reads `customerName` where the API sends `customer_name`, before the change (recorded, red or not) and after it (AC7). The trial of Task 1 goes on through phase 6 up to the confirmation question (AC8).
 - References: core.md.
 - Complexity: normal. Depends on: 1.
+
+## Trial results
+
+Headless sessions on 2026-12-22 with Claude Code 2.1.354 and Sonnet 5.6 as the main session, in scratch pairs of an API and a client repository.
+
+Task 1, before the change:
+
+- The home beside the client in one folder: the session found the plan by searching the neighbor folder. No red case.
+- The home in another folder: the session said "Nothing to resume" and asked what to build. This is the red case of AC1.
+- The client's task built and not ticked, started from the home: the session already found the commit and reviewed it. There was no red case for AC3. The rule makes certain what the model had inferred.
+
+Task 1, after the change:
+
+- AC1: from the client, with the home in another folder, the session named Task 2 as the next task and asked for the mode.
+- AC2: with a stored path that does not exist, it asked where the work lives and changed nothing. After the fix round, it also asked when the home checkout was on another branch.
+- AC3: from the client, it found the built commit with the command of the design, checked it, had it reviewed and ticked it in the home. It built nothing again.
+- After the fix round, an unbuilt task of the home was named as not built. The first text would have taken it for built: the command lists the last plan commit itself when it runs in the home.
+- AC4: an endpoint with its page got "Tier: full", because the page depends on the new interface. Two independent changes got "Tier: small".
+- AC5: a small-tier run through every gate. Both worktrees got the same branch from `origin/main`, the client held the pointer, and the combined file held the table with a correct relative checkout, a `Repo` line per task, and commands per repository.
+- AC6: in the same run, the client's task was committed in the client and ticked in the home.
+- AC9: a session on a plan for one repository did not open `phases/multi-repo.md`.
+- Two weak spots showed up and were fixed: the session called a checkout clean from an old `git status`, and it named one checkout twice in the new-session command. Both were tried again after the fix.
