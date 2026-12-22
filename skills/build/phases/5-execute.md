@@ -14,7 +14,7 @@ In both modes the reviewer is a fresh subagent.
 **New session, full tier only.** In the session that wrote the plan, put "continue in a new session" first in this question and recommend it: everything this session has read is paid for again on every turn, and the files hold all that this phase needs. When the user picks it, give this command with the absolute path filled in, and stop:
 
 ```
-cd <the checkout or worktree that holds the branch> && claude "/craft:build execute"
+cd "<the checkout or worktree that holds the branch>" && claude "/craft:build execute"
 ```
 
 On Antigravity, name the checkout and the request `execute` instead. The new session asks for the mode and the models. Do not offer it in a session that resumed the plan, or in the small tier.
