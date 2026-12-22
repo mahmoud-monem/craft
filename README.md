@@ -19,12 +19,20 @@ Every gate waits for an explicit approval. The workflow proposes a tier for each
 | Tier | When | Flow |
 |---|---|---|
 | trivial | At most 2 files, no design decision | Test first when behavior changes, then tests, lint, type check and a check of the diff against the core rules |
-| small | One component, at most 3 tasks | One brainstorm round, design report [gate], one combined spec-and-plan file [gate], choice of execution mode [gate], execution, review, pull request |
+| small | One component (in each repository), at most 3 tasks in total. Several repositories only when none depends on an interface that another one changes | One brainstorm round, design report [gate], one combined spec-and-plan file [gate], choice of execution mode [gate], execution, review, pull request |
 | full | Anything larger or ambiguous | Every phase above |
 
 State lives in files on the feature branch: the spec, the plan and its ticked tasks. A new session resumes from them.
 
 The workflow never merges. It pushes and opens a pull request only after you confirm.
+
+### Several repositories
+
+A change can span several git repositories, such as a backend and its frontend. The repository where you start is the home: it holds the spec, the plan and the ticks. Every repository gets a branch with the same name, its own branch review and its own pull request. The pull requests link each other and state the merge order. Each branch reviewer also compares the contracts between the repositories.
+
+You can resume from any of the checkouts. The branch in every other repository remembers the home in its git config (`branch.<name>.craft-home`), on this machine only.
+
+Claude Code asks before it works outside the folder it started in. To allow the other checkouts, run `/add-dir <checkout>`, or start with `claude --add-dir <checkout>`.
 
 ## Skills
 

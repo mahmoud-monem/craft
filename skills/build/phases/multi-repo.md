@@ -55,3 +55,18 @@ cd "<home>" && claude "/craft:build execute" --add-dir "<other checkout>" ...
 ```
 
 - When the permission settings block work in another checkout, ask the user to run `/add-dir <checkout>`.
+
+## 5. Finish
+
+- Do the steps of phase 6 for every repository, in its own checkout and with its own commands.
+- The recorded minor findings are all in the tick commits of the home. Fix them in one round per repository.
+- Dispatch one branch reviewer per repository, all at the same time. `WORKDIR` and `DIFF` belong to that repository, and `REFS` holds the references its own tasks name. Add this line after `DIFF`:
+
+```
+REPOS: <name and absolute checkout path of every other repository of the plan>
+```
+
+- Run the built-in code review once. Name every checkout and its range in that one call.
+- Ask once before you push, and name every branch and every pull request in the question.
+- Open one pull request per repository, in merge order. Each description states the merge order, and links the spec and the other pull requests. When the last one is open, add its link to the earlier ones.
+- On resume, the work is in phase 6 as long as a repository with commits has no pull request.
