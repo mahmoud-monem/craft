@@ -100,7 +100,7 @@ checker/config.py (changed) ── requires effort: high ─> claude/agents/{bui
 - References: core.md.
 - Complexity: normal. Depends on: 1.
 
-### Task 3 — Minor findings wait for phase 6  `[ ]`
+### Task 3 — Minor findings wait for phase 6  `[x]`
 - Goal: an approved task costs no fix round, and its minor findings are fixed once, before the branch review.
 - Spec: R4, R5, AC4, AC5, AC8, and the branch part of AC3.
 - Files: modify `skills/build/phases/5-execute.md`, `skills/build/phases/6-finish.md`.
