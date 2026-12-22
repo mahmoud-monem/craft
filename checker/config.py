@@ -53,6 +53,7 @@ AGENT_FRONTMATTER: dict[str, str | None] = {
     "model": ANY_VALUE,
     "tools": ANY_VALUE,
 }
+HIGH_EFFORT_AGENT_FRONTMATTER = {**AGENT_FRONTMATTER, "effort": "high"}
 REQUIRED_FRONTMATTER: dict[Path, dict[str, str | None]] = {
     OUTPUT_STYLE_PATH: {
         "name": ANY_VALUE,
@@ -65,8 +66,8 @@ REQUIRED_FRONTMATTER: dict[Path, dict[str, str | None]] = {
         "omitClaudeMd": "true",
         "maxTurns": ANY_VALUE,
     },
-    Path("claude/agents/builder.md"): AGENT_FRONTMATTER,
-    Path("claude/agents/reviewer.md"): AGENT_FRONTMATTER,
+    Path("claude/agents/builder.md"): HIGH_EFFORT_AGENT_FRONTMATTER,
+    Path("claude/agents/reviewer.md"): HIGH_EFFORT_AGENT_FRONTMATTER,
 }
 
 REQUIRED_FILES = [

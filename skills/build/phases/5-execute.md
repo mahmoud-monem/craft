@@ -11,6 +11,14 @@ Before the first task, recommend one mode with a one-line reason and wait for th
 
 In both modes the reviewer is a fresh subagent.
 
+**New session, full tier only.** In the session that wrote the plan, put "continue in a new session" first in this question and recommend it: everything this session has read is paid for again on every turn, and the files hold all that this phase needs. When the user picks it, give this command with the absolute path filled in, and stop:
+
+```
+cd "<the checkout or worktree that holds the branch>" && claude "/craft:build execute"
+```
+
+On Antigravity, name the checkout and the request `execute` instead. The new session asks for the mode and the models. Do not offer it in a session that resumed the plan, or in the small tier.
+
 **Models, on Claude Code.** Before you ask, run `printenv | grep -E '^(ANTHROPIC_DEFAULT_[A-Z]+_MODEL|CLAUDE_CODE_SUBAGENT_MODEL(_FORCE)?)='`. It prints model names only. An alias with no variable points to its standard Claude model. An alias of your own model family runs on your model, whatever its variable says. Put the model proposal into the same question, and do not write the choice into the plan.
 
 - Builder: the alias whose model is the cheapest one of Sonnet class or stronger at agentic coding. Offer it with the subagent-driven option, also when you recommend inline.
@@ -27,12 +35,12 @@ Antigravity offers no model choice: skip the models there.
 Take the first unticked task of the plan. Tasks run one at a time, in plan order.
 
 1. **Build.** Subagent-driven: dispatch a builder with the block in section 3. Inline: read [builder.md](../briefs/builder.md) and the references the task names, then follow that brief's loop and rules yourself, without its report. Either way the result is one commit for the task.
-2. **Check.** Subagent-driven: run the task's test command yourself and read the output. If it fails, send the output to the builder as a fix round.
+2. **Check.** Subagent-driven: run the task's test command yourself and read the output. If it fails, start a fix round with the output.
 3. **Review.** Dispatch a fresh reviewer on the task's commits.
-4. **Fix.** Findings go into a fix round: a builder dispatch that carries `FINDINGS`, or you in inline mode. The fix is a follow-up commit, reviewed again by a dispatch that carries `FINDINGS` and whose `DIFF` covers only the fix commits. A fix round that a failed check or the debug skill starts counts too. After two fix rounds, stop and bring the open findings to the user.
-5. **Tick.** Tick the task in the plan file and commit the tick. List each minor finding left unfixed in the body of that commit.
+4. **Fix.** Only when the review says `changes-required` or the check failed. The fix round carries every finding of that review, the minor ones too: a new builder dispatch with `FINDINGS`, or you in inline mode. Never resume or message an earlier builder: its whole context is paid for again on every turn. The fix is a follow-up commit. After it, go back to step 2. A task that has had no review yet then gets its first one, on all of its commits. Any other gets a re-review, which carries `FINDINGS` and whose `DIFF` covers only the fix commits. A fix round that a failed check or the debug skill starts counts too. After two fix rounds, stop and bring the open findings to the user.
+5. **Tick.** Tick the task in the plan file and commit the tick. List each minor finding still open in the body of that commit, one line each, as the reviewer wrote it.
 
-A task passes when the reviewer reports no blocker and no major finding. Fix a minor finding when it is cheap.
+A task passes when the reviewer reports no blocker and no major finding. An approved task gets no fix round: its minor findings wait for phase 6, however cheap they are.
 
 On resume, commits after the last commit that changed the plan file mean that the task is already built: go on at step 2. For uncommitted changes that an interrupted task left behind, ask the user whether to keep them.
 
@@ -41,7 +49,7 @@ On resume, commits after the last commit that changed the plan file mean that th
 Dispatch a subagent in the named role with exactly this block. Pass paths, never file content. Every path is absolute. Model: the alias chosen at the gate. A build or a fix round uses the builder's alias. A review or a re-review uses the reviewer's alias for the task's complexity. When the gate proposed no models, pass none. Report a subagent's model only as the alias you dispatched: you cannot see which model ran.
 
 ```
-Read the BRIEF file first and follow it. If you cannot read it, reply `NO BRIEF: <reason>` and stop.
+Read the BRIEF file first, then every file in REFS in full, and follow the BRIEF. If you cannot read the BRIEF, reply `NO BRIEF: <reason>` and stop.
 ROLE: builder
 BRIEF: <briefs/builder.md, in this skill's folder>
 WORKDIR: <the checkout or worktree that holds the branch>
@@ -53,7 +61,7 @@ FINDINGS: <only in a fix round: the open finding lines, verbatim; or the failing
 ```
 
 ```
-Read the BRIEF file first and follow it. If you cannot read it, reply `NO BRIEF: <reason>` and stop.
+Read the BRIEF file first, then every file in REFS in full, and follow the BRIEF. If you cannot read the BRIEF, reply `NO BRIEF: <reason>` and stop.
 ROLE: reviewer
 BRIEF: <briefs/reviewer.md, in this skill's folder>
 WORKDIR: <the checkout or worktree that holds the branch>
@@ -75,12 +83,13 @@ Builder report:
 | `STATUS` | Do this |
 |---|---|
 | `done` | Go on with step 2 of the loop. |
-| `blocked` | Read the reason. For a test that fails for an unexpected reason, use the debug skill, then give its root cause and regression test to the builder as a fix round. For a plan that is wrong, follow section 5. |
-| `needs-decision` | Ask the user. Write the decision into the task in the plan, commit it, and dispatch the builder again. |
+| `blocked` | Read the reason. For a test that fails for an unexpected reason, use the debug skill, then give its root cause and regression test to a new builder as a fix round. For a plan that is wrong, follow section 5. |
+| `needs-decision` | Ask the user. Write the decision into the task in the plan, commit it, and dispatch a new builder. |
 
-Reviewer report: one line per finding, then `VERDICT: approve` or `VERDICT: changes-required`.
+Reviewer report: one line per finding, then `REFS READ:`, then `VERDICT: approve` or `VERDICT: changes-required`.
 
-- Findings go into step 4 of the loop.
+- When `REFS READ` misses a file of `REFS`, the review is incomplete: dispatch one new reviewer with the same block, and join the findings of both. A blocker or a major finding in either means `changes-required`. When the second one misses a file too, go on and tell the user which file was skipped. This is not a fix round. A file that a builder skipped stops nothing, because the reviewer checks the same rules.
+- The findings of a `changes-required` review go into step 4 of the loop, and the minor findings of an approval into step 5.
 - When you disagree with a finding, or the builder disputes one in `DEVIATIONS`, tell the user the finding and both reasons. Never drop a finding silently.
 
 A dispatch that fails because its model does not exist: tell the user and ask for another alias. When the gate proposed no models, ask for no alias: tell the user that `CLAUDE_CODE_SUBAGENT_MODEL` names that model. Do not retry on another model.

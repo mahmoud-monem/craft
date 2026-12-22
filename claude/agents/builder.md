@@ -2,6 +2,7 @@
 name: builder
 description: Implements one plan task test-first for the craft plugin. Dispatch it only through the craft:build skill, with that skill's dispatch block.
 model: sonnet
+effort: high
 tools: Read, Write, Edit, Bash, Grep, Glob
 ---
 

@@ -11,9 +11,9 @@ Run a coding task at the weight it deserves: trivial, small or full.
 
 State lives in files. Check in this order:
 
-1. The request names a phase (`discovery`, `design`, `spec`, `plan`, `execute`, `finish`): enter at that phase and read its file.
-2. The current branch adds a spec, a plan or a combined file that the default branch does not have (`git diff --name-only <default branch>...HEAD`). The files are `spec.md`, `plan.md` or `spec-plan.md`, under `docs/dev/` or the repository's own spec folder; a `spec-plan.md` is both the spec and the plan. When the request is not about that work, ask whether to resume it or to start the new request. Otherwise resume at the first line that fits:
-   - a file with `Status: draft`: the gate of that file, in the phase that wrote it;
+1. The request names a phase (`discovery`, `design`, `spec`, `plan`, `execute`, `finish`): enter at that phase and read its file. Find the spec and the plan it needs as step 2 says.
+2. The current branch adds a spec, a plan or a combined file that the default branch does not have. Find them by content, whatever their names are: `git diff --name-only --diff-filter=A -G'[Ss]tatus.*([Dd]raft|[Aa]pproved)' <default branch>...HEAD -- '*.md'`, and keep the files whose header holds that status, as text, a table row or front matter. A file with `### Task` headings is the plan when its header names its spec, and otherwise a combined file, both spec and plan. A file without `### Task` headings is the spec. When the request is not about that work, ask whether to resume it or to start the new request. Otherwise resume at the first line that fits:
+   - a file whose status is draft: the gate of that file, in the phase that wrote it;
    - a spec without a plan: phase 4;
    - a plan with unticked tasks: phase 5. Tell the user which task is next;
    - every task ticked and no pull request for the branch: phase 6.
