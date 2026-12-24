@@ -28,6 +28,7 @@ Spec: docs/dev/2026-12-24-faster-runs/spec.md. Status: approved.
 | The `TASK:` line reads `Task 9` in 308 dispatches with a `PLAN:` line and `9` in 37. Four name several tasks, 8 hold other text and 39 have no such line. | All dispatches with a `PLAN:` line, each file name once | 2026-12-24 |
 | The last `VERDICT:` line was `approve` or `changes-required` in 168 of 169 reviews. The other one had none, because the dispatch failed. | All reviews | 2026-12-24 |
 | In the output of `pmset -g log`, a line of kind `Sleep` starts sleep, and the next line of kind `Wake` or `DarkWake` ends it. Other kinds stand between them. The log went back 8 days. | The log of the owner's Mac | 2026-12-24 |
+| Each of 90,518 `usage` records has all five token counts. | All transcripts, each file name once | 2026-12-24 |
 | Reading 2 GB in 1,409 transcript files takes about 1 second. | A Python script | 2026-12-24 |
 | List prices per million tokens of Opus, Sonnet, Haiku and Fable. Haiku 5.5 has a higher price for a request over 100,000 input tokens. | The pricing page of the Claude documentation | 2026-12-24 |
 
@@ -134,11 +135,11 @@ RunNumbers(period, hours, cost, tasks, sizes)
   - The window of a session runs from its first to its last dispatch of this plan. A dispatch with no `PLAN:` line that starts inside the window belongs to the run as `OTHER`. One with another plan does not.
   - Main requests are those of the session's own records inside the window.
   - Waiting: from the call of `AskUserQuestion` to its result, and from a `turn_duration` record without pending agents to the next user record, when that record has `origin.kind` = `human`.
-  - A line that is not JSON is skipped. `NumbersNotAvailable` is raised when the projects folder is missing ("no transcripts in <folder name>"), when no dispatch names the plan ("no dispatch names this plan"), and when dispatches exist but not one record has a timestamp and usage ("unknown transcript format").
+  - A line that is not a JSON object is skipped. `NumbersNotAvailable` is raised when the projects folder is missing ("no transcripts in <folder name>"), when no dispatch names the plan ("no dispatch names this plan"), when dispatches exist but not one record has a timestamp and usage, and when a record of the run lacks a field that the reader needs, also when the other records are complete (both "unknown transcript format"). A file that cannot be read stops the report only when it belongs to a session of the run ("cannot read <file name>: <error>").
 - Pattern: none needed.
 - Test cases:
   - unit: none, the module only reads files.
-  - integration, on made-up files: one session with a build, a review and a re-review gives exact spans, requests and verdicts; a repeated `message.id` counts once; a broken line in the middle; a subagent file cut off in its last line; a question answered after 10 minutes; a prompt typed 20 minutes after the turn ended; a turn that ended while an agent ran; a task notification is not waiting; each of the three reasons of `NumbersNotAvailable`.
+  - integration, on made-up files: one session with a build, a review and a re-review gives exact spans, requests and verdicts; a repeated `message.id` counts once; a broken line in the middle; a subagent file cut off in its last line; a question answered after 10 minutes; a prompt typed 20 minutes after the turn ended; a turn that ended while an agent ran; a task notification is not waiting; each reason of `NumbersNotAvailable`; one record without a needed field among complete ones; a prompt that is a list of blocks.
   - interactions: one session with two plans, two sessions with one plan, a plan path given as a relative path and through a symbolic link.
 - References: core.md, testing.md, stacks/python.md.
 - Complexity: complex. Depends on: 1, 2.
