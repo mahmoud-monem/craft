@@ -124,7 +124,7 @@ RunNumbers(period, hours, cost, tasks, sizes)
 - References: core.md, testing.md, stacks/python.md.
 - Complexity: complex. Depends on: 1.
 
-### Task 3 — Read a run from the transcripts  `[ ]`
+### Task 3 — Read a run from the transcripts  `[x]`
 - Goal: `TranscriptStore.run_of(plan)` returns the run of a plan file from every session that dispatched for it.
 - Spec: R18, R19, R20 (waiting), R23, R24, AC12, AC13.
 - Size: ~300 lines.
