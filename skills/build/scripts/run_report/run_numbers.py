@@ -1,15 +1,24 @@
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
+from datetime import date
 from statistics import median
 
 from .dispatch import Role
 from .prices import LIST_PRICES, Request, Tokens
 from .run import APPROVE, Dispatch, Run
-from .timeline import Timeline
+from .timeline import Span, Timeline
 
 SIZE_CAP = 300
+
+
+@dataclass(frozen=True)
+class Title:
+    """Names a run; the two together identify it."""
+
+    repository: str
+    plan: str
 
 
 @dataclass(frozen=True)
@@ -38,23 +47,30 @@ class Tasks:
 @dataclass(frozen=True)
 class Sizes:
     median: float | None
-    above_cap: int
+    above_cap: int | None
     missing: int
 
 
 @dataclass(frozen=True)
 class RunNumbers:
+    period: Span
     hours: Hours
     cost: Cost
     tasks: Tasks
     sizes: Sizes
 
+    @property
+    def days(self) -> tuple[date, date]:
+        """The first and the last day of the run, in the computer's local time."""
+        return self.period.start.astimezone().date(), self.period.end.astimezone().date()
+
 
 def measure(
     run: Run, asleep: Timeline | None, added_lines: Mapping[str, int | None]
 ) -> RunNumbers:
-    reviews_by_task = _first_reviews_by_task(run.dispatches)
+    reviews_by_task = first_reviews(run.dispatches)
     return RunNumbers(
+        period=run.period,
         hours=_hours(run, asleep),
         cost=_cost(run),
         tasks=_tasks(run.dispatches, reviews_by_task),
@@ -81,8 +97,8 @@ def _overlap(timeline: Timeline, other: Timeline) -> Timeline:
     return timeline.minus(timeline.minus(other))
 
 
-def _first_reviews_by_task(dispatches: Iterable[Dispatch]) -> dict[str, list[Dispatch]]:
-    """Map each task of the run to its first reviews; a task may have none yet."""
+def first_reviews(dispatches: Iterable[Dispatch]) -> dict[str, Dispatch | None]:
+    """Map each task of the run to its earliest first review, None while it has none."""
     reviews_by_task: dict[str, list[Dispatch]] = {}
     for dispatch in dispatches:
         task = dispatch.block.task
@@ -90,15 +106,21 @@ def _first_reviews_by_task(dispatches: Iterable[Dispatch]) -> dict[str, list[Dis
             reviews = reviews_by_task.setdefault(task, [])
             if dispatch.block.role is Role.FIRST_REVIEW:
                 reviews.append(dispatch)
-    return reviews_by_task
+    return {
+        task: min(reviews, key=lambda review: review.span.start, default=None)
+        for task, reviews in reviews_by_task.items()
+    }
 
 
 def _tasks(
-    dispatches: Iterable[Dispatch], reviews_by_task: Mapping[str, Sequence[Dispatch]]
+    dispatches: Iterable[Dispatch], reviews_by_task: Mapping[str, Dispatch | None]
 ) -> Tasks:
     return Tasks(
         count=len(reviews_by_task),
-        passed_first_review=sum(_passed(reviews) for reviews in reviews_by_task.values()),
+        passed_first_review=sum(
+            review is not None and review.verdict == APPROVE
+            for review in reviews_by_task.values()
+        ),
         fix_rounds=sum(
             dispatch.block.role is Role.RE_REVIEW
             and dispatch.block.task in reviews_by_task
@@ -108,18 +130,14 @@ def _tasks(
     )
 
 
-def _passed(first_reviews: Sequence[Dispatch]) -> bool:
-    if not first_reviews:
-        return False
-    return min(first_reviews, key=lambda review: review.span.start).verdict == APPROVE
-
-
 def _sizes(tasks: Collection[str], added_lines: Mapping[str, int | None]) -> Sizes:
     known = [lines for task in tasks if (lines := added_lines.get(task)) is not None]
+    missing = len(tasks) - len(known)
+    none_known = missing > 0 and not known
     return Sizes(
         median=median(known) if known else None,
-        above_cap=sum(lines > SIZE_CAP for lines in known),
-        missing=len(tasks) - len(known),
+        above_cap=None if none_known else sum(lines > SIZE_CAP for lines in known),
+        missing=missing,
     )
 
 

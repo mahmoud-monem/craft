@@ -1,44 +1,20 @@
-import subprocess
 from pathlib import Path
 
 import pytest
 from run_report.git_checkout import GitCheckout
 
-from tests.checker.tree import write_tree
+from tests.run_report.repositories import GIT_SETTINGS, commit, git, init_repository
 
 
 @pytest.fixture(autouse=True)
 def _own_git_settings(monkeypatch):
-    """Keep the settings of the person who runs the tests out of the repositories."""
-    settings = {
-        "GIT_CONFIG_GLOBAL": "/dev/null",
-        "GIT_CONFIG_NOSYSTEM": "1",
-        "GIT_AUTHOR_NAME": "tester",
-        "GIT_AUTHOR_EMAIL": "tester@example.com",
-        "GIT_COMMITTER_NAME": "tester",
-        "GIT_COMMITTER_EMAIL": "tester@example.com",
-    }
-    for name, value in settings.items():
+    for name, value in GIT_SETTINGS.items():
         monkeypatch.setenv(name, value)
-
-
-def git(folder: Path, *arguments: str) -> None:
-    subprocess.run(["git", "-C", str(folder), *arguments], check=True, capture_output=True)
-
-
-def commit(folder: Path, files: dict[str, str]) -> None:
-    write_tree(folder, files)
-    git(folder, "add", "--all")
-    git(folder, "commit", "--message", "change")
 
 
 @pytest.fixture
 def repository(tmp_path) -> Path:
-    folder = tmp_path / "shop"
-    folder.mkdir()
-    git(folder, "init")
-    commit(folder, {"README.md": "shop\n"})
-    return folder
+    return init_repository(tmp_path / "shop")
 
 
 def test_added_lines_of_all_files_in_the_range_add_up(repository):

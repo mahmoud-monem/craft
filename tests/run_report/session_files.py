@@ -54,13 +54,18 @@ def dispatched(
     end: datetime,
     *,
     role: str = "builder",
+    task: str = "1",
     plan: str | None = PLAN,
     reply: str = "STATUS: done",
     findings: str = "",
+    workdir: Path | None = None,
+    diff: str | None = None,
     output: int = 1,
 ) -> list[dict]:
-    lines = [f"ROLE: {role}", "TASK: 1"]
+    lines = [f"ROLE: {role}", f"TASK: {task}"]
     lines += [f"PLAN: {plan}"] if plan else []
+    lines += [f"WORKDIR: {workdir}"] if workdir else []
+    lines += [f"DIFF: {diff}"] if diff else []
     lines += [f"FINDINGS: {findings}"] if findings else []
     return [user(start, "\n".join(lines)), assistant(end, text(reply), output=output)]
 

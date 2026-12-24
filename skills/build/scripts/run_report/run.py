@@ -23,3 +23,11 @@ class Run:
     dispatches: tuple[Dispatch, ...]
     main_requests: tuple[Request, ...]
     waiting: tuple[Span, ...]
+
+    @property
+    def period(self) -> Span:
+        """From the start of the first window to the end of the last one."""
+        return Span(
+            min(window.start for window in self.windows),
+            max(window.end for window in self.windows),
+        )

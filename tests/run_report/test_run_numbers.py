@@ -328,3 +328,27 @@ def test_run_without_tasks_has_no_tasks_and_no_median():
 
     assert numbers.tasks == Tasks(count=0, passed_first_review=0, fix_rounds=0)
     assert numbers.sizes == Sizes(median=None, above_cap=0, missing=0)
+
+
+def test_period_of_one_window_is_that_window():
+    run = make_run(windows=[hours(9, 11)])
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.period == hours(9, 11)
+
+
+def test_period_runs_from_the_first_start_to_the_last_end_of_any_window():
+    run = make_run(windows=[hours(14, 17), hours(9, 11)])
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.period == hours(9, 17)
+
+
+def test_number_of_tasks_above_the_cap_is_unknown_when_every_size_is_missing():
+    run = make_run(make_dispatch(Role.FIRST_BUILD, task="1"))
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.sizes.above_cap is None
