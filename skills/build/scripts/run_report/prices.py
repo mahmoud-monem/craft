@@ -36,7 +36,7 @@ class Request:
     tokens: Tokens
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Price:
     """US dollars per million tokens of each kind."""
 
@@ -79,11 +79,39 @@ class PriceList:
         return model_price.for_request(request.tokens).cost_of(request.tokens)
 
 
-_OPUS = ModelPrice(Price(4, 5, 8, 0.20, 20))
-_SONNET = ModelPrice(Price(2, 2.50, 4, 0.10, 10))
+_OPUS = ModelPrice(
+    Price(
+        input=4,
+        cache_write_5m=5,
+        cache_write_1h=8,
+        cache_read=0.20,
+        output=20,
+    )
+)
+_SONNET = ModelPrice(
+    Price(
+        input=2,
+        cache_write_5m=2.50,
+        cache_write_1h=4,
+        cache_read=0.10,
+        output=10,
+    )
+)
 _HAIKU = ModelPrice(
-    standard=Price(0.10, 0.125, 0.20, 0.01, 0.50),
-    long_request=Price(0.50, 0.625, 1, 0.05, 2.50),
+    standard=Price(
+        input=0.10,
+        cache_write_5m=0.125,
+        cache_write_1h=0.20,
+        cache_read=0.01,
+        output=0.50,
+    ),
+    long_request=Price(
+        input=0.50,
+        cache_write_5m=0.625,
+        cache_write_1h=1,
+        cache_read=0.05,
+        output=2.50,
+    ),
 )
 
 LIST_PRICES = PriceList(
@@ -94,6 +122,14 @@ LIST_PRICES = PriceList(
         "claude-sonnet-5-6": _SONNET,
         "claude-sonnet-5-5": _SONNET,
         "claude-haiku-5-5": _HAIKU,
-        "claude-fable-5-2": ModelPrice(Price(8, 10, 16, 0.20, 40)),
+        "claude-fable-5-2": ModelPrice(
+            Price(
+                input=8,
+                cache_write_5m=10,
+                cache_write_1h=16,
+                cache_read=0.20,
+                output=40,
+            )
+        ),
     },
 )

@@ -65,7 +65,8 @@ def measure(
 def _hours(run: Run, asleep: Timeline | None) -> Hours:
     run_time = Timeline(run.windows)
     slept = _overlap(asleep if asleep is not None else Timeline(), run_time)
-    agents = Timeline(dispatch.span for dispatch in run.dispatches).minus(slept)
+    dispatched = Timeline(dispatch.span for dispatch in run.dispatches)
+    agents = _overlap(dispatched, run_time).minus(slept)
     waiting = _overlap(Timeline(run.waiting), run_time).minus(slept).minus(agents)
     return Hours(
         total=run_time.hours,

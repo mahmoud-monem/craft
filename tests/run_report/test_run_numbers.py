@@ -41,6 +41,33 @@ def test_time_asleep_outside_the_windows_is_not_counted():
     assert numbers.hours.other == 2.0
 
 
+def test_dispatch_that_outlasts_its_window_counts_only_inside_it():
+    run = make_run(
+        make_dispatch(Role.FIRST_BUILD, span=hours(9, 11)),
+        make_dispatch(Role.OTHER, span=hours(10, 14)),
+        windows=[hours(9, 11)],
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.hours.total == 2.0
+    assert numbers.hours.agents == 2.0
+    assert numbers.hours.other == 0.0
+
+
+def test_sleep_outside_the_window_of_a_dispatch_that_outlasts_it_changes_nothing():
+    run = make_run(
+        make_dispatch(Role.FIRST_BUILD, span=hours(9, 11)),
+        make_dispatch(Role.OTHER, span=hours(10, 14)),
+        windows=[hours(9, 11)],
+    )
+
+    numbers = measure(run, Timeline([hours(12, 13)]), {})
+
+    assert numbers.hours.agents == 2.0
+    assert numbers.hours.asleep == 0.0
+
+
 def test_waiting_while_an_agent_works_does_not_count():
     run = make_run(
         make_dispatch(Role.FIRST_BUILD, span=hours(9, 11)),
@@ -61,6 +88,16 @@ def test_waiting_outside_the_windows_is_not_counted():
 
     assert numbers.hours.waiting == 2.0
     assert numbers.hours.other == 2.0
+
+
+def test_time_asleep_in_the_middle_of_waiting_is_not_waiting_time():
+    run = make_run(windows=[hours(9, 17)], waiting=[hours(10, 14)])
+
+    numbers = measure(run, Timeline([hours(11, 12)]), {})
+
+    assert numbers.hours.waiting == 3.0
+    assert numbers.hours.asleep == 1.0
+    assert numbers.hours.other == 4.0
 
 
 def test_sleep_across_the_edge_of_a_dispatch_and_waiting_is_taken_from_both():
