@@ -144,7 +144,7 @@ RunNumbers(period, hours, cost, tasks, sizes)
 - References: core.md, testing.md, stacks/python.md.
 - Complexity: complex. Depends on: 1, 2.
 
-### Task 3b — Task names of real dispatches  `[ ]`
+### Task 3b — Task names of real dispatches  `[x]`
 - Goal: a dispatch names its task as real dispatch blocks write it.
 - Spec: R18, R20 (tasks), AC12.
 - Size: ~20 lines.
