@@ -178,7 +178,7 @@ RunNumbers(period, hours, cost, tasks, sizes)
 - References: core.md, testing.md, stacks/python.md.
 - Complexity: normal. Depends on: 1.
 
-### Task 5 — Summary, history file and command line  `[ ]`
+### Task 5 — Summary, history file and command line  `[x]`
 - Goal: `python3 skills/build/scripts/run_report <plan file>` prints the summary and keeps the history.
 - Spec: R20 to R24, AC12, AC13, AC14.
 - Size: ~300 lines.
