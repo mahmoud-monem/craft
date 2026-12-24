@@ -82,7 +82,7 @@ RunNumbers(hours, cost, tasks, sizes)
 
 ## Tasks
 
-### Task 1 — Time spans and dispatch blocks  `[ ]`
+### Task 1 — Time spans and dispatch blocks  `[x]`
 - Goal: the core can add and subtract stretches of time, and knows the role and the task of a dispatch.
 - Spec: R18, R20 (roles and hours), AC12.
 - Size: ~270 lines.
