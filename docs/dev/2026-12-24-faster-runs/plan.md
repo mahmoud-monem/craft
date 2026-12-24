@@ -37,7 +37,13 @@ Spec: docs/dev/2026-12-24-faster-runs/spec.md. Status: approved.
 
 | Id | Do this, and expect this | After task | Needs | Who | Result |
 |---|---|---|---|---|---|
-| RC1 | Run the script on the longest measured run. Expect 23 tasks, 5 passed first reviews, and hours and cost that agree with the spec's Context, or a named reason for each difference. | 5b | The owner's transcripts | craft | open. First run after Task 5, 2026-12-24: failed on the hours, because dark wake counted as awake. Task 5b corrects it |
+| RC1 | Run the script on the longest measured run. Expect 23 tasks, 5 passed first reviews, and hours and cost that agree with the spec's Context, or a named reason for each difference. | 5b | The owner's transcripts | craft | passed, 2026-12-24, after Task 5b. 23 tasks, 5 passed first reviews, 48.9 h, $220; see below |
+
+RC1 failed at first, after Task 5, because dark wake counted as awake; Task 5b corrected it. The differences that are left, against the numbers in the spec:
+
+- Agents 18.4 h and asleep 15.9 h, against 20.0 and 14.4. The time of the dispatches is the same (34.3 h against 34.4). The script takes the sleep in it from the sleep log.
+- Main session $56 against $72. $20 of it was spent after the last dispatch, which R19 leaves out.
+- 31 fix rounds against 32. One re-review has no verdict, because its dispatch failed.
 
 ## Code-level decisions
 
@@ -202,7 +208,7 @@ RunNumbers(period, hours, cost, tasks, sizes)
 - References: core.md, testing.md, stacks/python.md.
 - Complexity: normal. Depends on: 2, 3, 3b, 4.
 
-### Task 5b — Dark wake and sleep during a wait  `[ ]`
+### Task 5b — Dark wake and sleep during a wait  `[x]`
 - Goal: the hours of the report say when agents really worked and how long the run waited, also when the Mac slept.
 - Spec: R20 (hours), R23, AC12.
 - Size: ~60 lines.
