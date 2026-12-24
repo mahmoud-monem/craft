@@ -22,6 +22,14 @@ def run_of(config_folder: Path, plan: str = PLAN):
     return TranscriptStore(config_folder).run_of(Path(plan))
 
 
+def lacking(record: dict, field: str) -> dict:
+    """A copy of the record without the field at this path, such as "message.model"."""
+    key, _, rest = field.partition(".")
+    if rest:
+        return {**record, key: lacking(record[key], rest)}
+    return {name: value for name, value in record.items() if name != key}
+
+
 def test_session_gives_the_span_requests_and_verdict_of_each_dispatch(tmp_path):
     write_session(
         tmp_path,
@@ -77,6 +85,15 @@ def test_broken_line_in_the_middle_is_skipped(tmp_path):
 
     assert run.dispatches[0].span == Span(moment(9), moment(10))
     assert len(run.dispatches[0].requests) == 1
+
+
+def test_line_that_holds_json_but_no_object_is_skipped(tmp_path):
+    prompt, reply = dispatched(moment(9), moment(10))
+    write_session(tmp_path, "s1", {"a": [prompt, "null", "[1]", reply]}, records=["7"])
+
+    run = run_of(tmp_path)
+
+    assert run.dispatches[0].span == Span(moment(9), moment(10))
 
 
 def test_subagent_file_cut_off_in_its_last_line_keeps_what_came_before(tmp_path):
@@ -142,6 +159,24 @@ def test_dispatch_without_a_plan_belongs_to_the_run_only_when_it_starts_inside_i
     others = [dispatch for dispatch in run.dispatches if dispatch.block.role is Role.OTHER]
     assert [dispatch.span for dispatch in others] == [Span(moment(11), moment(14))]
     assert run.windows == (Span(moment(9), moment(13)),)
+
+
+def test_prompt_that_is_a_list_of_blocks_is_read_from_its_text(tmp_path):
+    prompt, reply = dispatched(moment(9, 30), moment(10), role="reviewer")
+    result = {"type": "tool_result", "tool_use_id": "t1", "content": "forked"}
+    prompt["message"]["content"] = [result, text(prompt["message"]["content"])]
+    write_session(
+        tmp_path,
+        "s1",
+        {"a": dispatched(moment(9), moment(12)), "listed": [prompt, reply]},
+    )
+
+    run = run_of(tmp_path)
+
+    assert [dispatch.block.role for dispatch in run.dispatches] == [
+        Role.FIRST_BUILD,
+        Role.FIRST_REVIEW,
+    ]
 
 
 def test_question_waits_from_its_call_to_its_answer(tmp_path):
@@ -245,6 +280,104 @@ def test_dispatches_without_timestamps_are_an_unknown_format(tmp_path):
         run_of(tmp_path)
 
 
+def test_one_usage_without_a_count_among_complete_ones_is_an_unknown_format(tmp_path):
+    prompt, reply = dispatched(moment(9), moment(10))
+    odd = assistant(moment(9, 30), text("a"))
+    del odd["message"]["usage"]["cache_creation"]
+    write_session(tmp_path, "s1", {"a": [prompt, odd, reply]})
+
+    with pytest.raises(NumbersNotAvailable, match="^unknown transcript format$"):
+        run_of(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "record",
+    [
+        lacking(assistant(moment(9, 30)), "type"),
+        lacking(user(moment(9, 30), "x"), "timestamp"),
+        lacking(user(moment(9, 30), "x"), "message"),
+        lacking(user(moment(9, 30), "x"), "message.content"),
+        lacking(assistant(moment(9, 30)), "message.id"),
+        lacking(assistant(moment(9, 30)), "message.model"),
+        lacking(assistant(moment(9, 30)), "message.content"),
+        lacking(assistant(moment(9, 30)), "message.usage"),
+        assistant(moment(9, 30), output="1"),
+        assistant(moment(9, 30), {}),
+        assistant(moment(9, 30), {"type": "text"}),
+        assistant(moment(9, 30), {"type": "tool_use", "name": "Read"}),
+        assistant(moment(9, 30), {"type": "tool_use", "id": "t1"}),
+        user(moment(9, 30), [{"type": "tool_result"}]),
+        {**user(moment(9, 30), "x"), "timestamp": 1766568600},
+        {**user(moment(9, 30), "x"), "timestamp": "24.12.2026 09:30"},
+    ],
+    ids=[
+        "no-type",
+        "no-timestamp",
+        "no-message",
+        "no-user-content",
+        "no-message-id",
+        "no-model",
+        "no-reply-content",
+        "no-usage",
+        "count-as-text",
+        "block-without-type",
+        "text-without-words",
+        "call-without-id",
+        "call-without-name",
+        "result-without-call-id",
+        "time-as-number",
+        "time-in-another-form",
+    ],
+)
+def test_one_record_of_another_shape_among_complete_ones_is_an_unknown_format(tmp_path, record):
+    prompt, reply = dispatched(moment(9), moment(10))
+    write_session(tmp_path, "s1", {"a": [prompt, record, reply]})
+
+    with pytest.raises(NumbersNotAvailable, match="^unknown transcript format$"):
+        run_of(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "record",
+    [
+        lacking(turn_ended(moment(10)), "timestamp"),
+        user(moment(10), "go", origin="human"),
+    ],
+    ids=["turn-end-without-time", "origin-as-text"],
+)
+def test_record_of_another_shape_in_the_session_file_is_an_unknown_format(tmp_path, record):
+    write_session(tmp_path, "s1", {"a": dispatched(moment(9), moment(12))}, records=[record])
+
+    with pytest.raises(NumbersNotAvailable, match="^unknown transcript format$"):
+        run_of(tmp_path)
+
+
+def test_dispatch_whose_prompt_has_another_shape_is_not_left_out(tmp_path):
+    prompt, reply = dispatched(moment(12), moment(13))
+    write_session(
+        tmp_path,
+        "s1",
+        {"a": dispatched(moment(9), moment(10)), "b": [lacking(prompt, "message"), reply]},
+    )
+
+    with pytest.raises(NumbersNotAvailable, match="^unknown transcript format$"):
+        run_of(tmp_path)
+
+
+def test_record_of_another_shape_in_a_dispatch_of_another_plan_is_ignored(tmp_path):
+    prompt, reply = dispatched(moment(11), moment(12), plan="/work/docs/dev/other/plan.md")
+    odd = lacking(assistant(moment(11, 30)), "message.usage")
+    write_session(
+        tmp_path,
+        "s1",
+        {"a": dispatched(moment(9), moment(10)), "b": [prompt, odd, reply]},
+    )
+
+    run = run_of(tmp_path)
+
+    assert len(run.dispatches) == 1
+
+
 def test_record_without_a_timestamp_does_not_stretch_a_dispatch(tmp_path):
     prompt, reply = dispatched(moment(9), moment(10))
     write_session(tmp_path, "s1", {"a": [{"type": "fork-context-ref"}, prompt, reply]})
@@ -314,8 +447,38 @@ def test_plan_is_found_through_a_symbolic_link(linked_repository):
     assert len(run.dispatches) == 1
 
 
+def test_dispatch_that_named_the_plan_through_a_symbolic_link_is_found(tmp_path):
+    real = tmp_path / "repository"
+    (real / "feature").mkdir(parents=True)
+    (tmp_path / "link").symlink_to(real)
+    linked = str(tmp_path / "link" / "feature" / "plan.md")
+    write_session(tmp_path, "s1", {"a": dispatched(moment(9), moment(10), plan=linked)})
+
+    run = run_of(tmp_path, str(real / "feature" / "plan.md"))
+
+    assert len(run.dispatches) == 1
+
+
 def test_file_that_cannot_be_read_is_reported_by_its_name(tmp_path):
     write_session(tmp_path, "s1", {"a": dispatched(moment(9), moment(10))})
+    (tmp_path / "projects" / "-work" / "s1" / "subagents" / "agent-b.jsonl").mkdir()
+
+    with pytest.raises(NumbersNotAvailable, match=r"^cannot read agent-b\.jsonl: "):
+        run_of(tmp_path)
+
+
+def test_unreadable_file_of_an_unrelated_session_does_not_stop_the_report(tmp_path):
+    write_session(tmp_path, "s1", {"a": dispatched(moment(9), moment(10))})
+    write_session(tmp_path, "s2", {"b": dispatched(moment(11), moment(12), plan="/work/other.md")})
+    (tmp_path / "projects" / "-work" / "s2" / "subagents" / "agent-c.jsonl").mkdir()
+
+    run = run_of(tmp_path)
+
+    assert len(run.dispatches) == 1
+
+
+def test_unreadable_file_is_the_reason_when_no_session_names_the_plan(tmp_path):
+    write_session(tmp_path, "s1", {"a": dispatched(moment(9), moment(10), plan="/work/other.md")})
     (tmp_path / "projects" / "-work" / "s1" / "subagents" / "agent-b.jsonl").mkdir()
 
     with pytest.raises(NumbersNotAvailable, match=r"^cannot read agent-b\.jsonl: "):

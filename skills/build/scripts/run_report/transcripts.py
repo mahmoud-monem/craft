@@ -17,6 +17,7 @@ _Record = dict[str, Any]
 
 _ASK_TOOL = "AskUserQuestion"
 _NOT_A_MODEL = "<synthetic>"
+_UNKNOWN_FORMAT = "unknown transcript format"
 _VERDICT_LINE = re.compile(r"^VERDICT:(.*)$", re.MULTILINE)
 
 
@@ -42,19 +43,12 @@ class TranscriptStore:
         projects = self._config_folder / "projects"
         if not projects.is_dir():
             raise NumbersNotAvailable(f"no transcripts in {self._config_folder.name}")
-        plan = plan.resolve()
-        parts = [
-            part
-            for session_file in sorted(projects.glob("*/*.jsonl"))
-            if (part := _session_part(session_file, plan))
-        ]
-        if not parts:
-            raise NumbersNotAvailable("no dispatch names this plan")
+        parts = _session_parts(projects, plan.resolve())
         dispatches = {
             name: dispatch for part in parts for name, dispatch in part.dispatches.items()
         }
         if not any(dispatch.requests for dispatch in dispatches.values()):
-            raise NumbersNotAvailable("unknown transcript format")
+            raise NumbersNotAvailable(_UNKNOWN_FORMAT)
         return Run(
             windows=tuple(part.window for part in parts if part.window),
             dispatches=tuple(dispatches.values()),
@@ -63,15 +57,41 @@ class TranscriptStore:
         )
 
 
-def _session_part(session_file: Path, plan: Path) -> _SessionPart | None:
+def _session_parts(projects: Path, plan: Path) -> list[_SessionPart]:
+    parts = []
+    unread_elsewhere: list[NumbersNotAvailable] = []
+    for session_file in sorted(projects.glob("*/*.jsonl")):
+        contents, failures = _subagent_contents(session_file)
+        part = _session_part(session_file, contents, plan)
+        if part is None:
+            # Not known to be a session of the run, so this matters only if none is.
+            unread_elsewhere += failures
+        elif failures:
+            raise failures[0]
+        else:
+            parts.append(part)
+    if parts:
+        return parts
+    if unread_elsewhere:
+        raise unread_elsewhere[0]
+    raise NumbersNotAvailable("no dispatch names this plan")
+
+
+def _session_part(
+    session_file: Path, contents: Mapping[str, bytes], plan: Path
+) -> _SessionPart | None:
     """None when no dispatch of the session names the plan."""
-    subagents = _subagent_records(session_file, plan)
+    subagents = _subagent_records(contents, plan)
     blocks = {name: _dispatch_block(records) for name, records in subagents.items()}
     naming = {
         name: block for name, block in blocks.items() if block and block.plan.resolve() == plan
     }
     if not naming:
         return None
+    # A file without a plan line may belong to the run, so it has to be readable too.
+    for name, block in blocks.items():
+        if name in naming or block is None:
+            _check_shape(subagents[name])
     named = _dispatches(naming, subagents)
     if not named:
         return _SessionPart(None, {}, (), ())
@@ -88,6 +108,7 @@ def _session_part(session_file: Path, plan: Path) -> _SessionPart | None:
         if window.start <= dispatch.span.start <= window.end
     }
     records = _records(_read(session_file))
+    _check_shape(records)
     return _SessionPart(
         window,
         {**named, **inside},
@@ -96,10 +117,22 @@ def _session_part(session_file: Path, plan: Path) -> _SessionPart | None:
     )
 
 
-def _subagent_records(session_file: Path, plan: Path) -> dict[str, list[_Record]]:
+def _subagent_contents(
+    session_file: Path,
+) -> tuple[dict[str, bytes], list[NumbersNotAvailable]]:
+    """By file name, and why each of the other files could not be read."""
+    contents = {}
+    failures = []
+    for path in sorted((session_file.with_suffix("") / "subagents").rglob("*.jsonl")):
+        try:
+            contents[path.name] = _read(path)
+        except NumbersNotAvailable as exc:
+            failures.append(exc)
+    return contents, failures
+
+
+def _subagent_records(contents: Mapping[str, bytes], plan: Path) -> dict[str, list[_Record]]:
     """By file name; empty when none of the files holds the text of the plan's path."""
-    folder = session_file.with_suffix("") / "subagents"
-    contents = {path.name: _read(path) for path in sorted(folder.rglob("*.jsonl"))}
     # A cheap look before parsing. The end of the path also matches a dispatch that
     # reached the plan through a symbolic link higher up.
     plan_text = "/".join(plan.parts[-2:]).encode()
@@ -155,18 +188,95 @@ def _records(content: bytes) -> list[_Record]:
     records = []
     for line in content.splitlines():
         try:
-            records.append(json.loads(line))
+            record = json.loads(line)
         except ValueError:
             # A broken or cut off line: the rest of the file still counts.
             continue
+        if isinstance(record, dict):
+            records.append(record)
     return records
 
 
+def _check_shape(records: Sequence[_Record]) -> None:
+    """Make sure of every field that is read from a record of the run."""
+    if not all(map(_has_known_shape, records)):
+        raise NumbersNotAvailable(_UNKNOWN_FORMAT)
+
+
+def _has_known_shape(record: _Record) -> bool:
+    match record:
+        case {"timestamp": at} if not isinstance(at, str):
+            return False
+        case {"type": "user", "origin": origin} if not isinstance(origin, dict | None):
+            return False
+        case {"type": "user", "timestamp": _, "message": {"content": str()}}:
+            return True
+        case {"type": "user", "timestamp": _, "message": {"content": [*blocks]}}:
+            return all(map(_is_known_block, blocks))
+        case {
+            "type": "assistant",
+            "timestamp": _,
+            "message": {
+                "id": str(),
+                "model": str(),
+                "content": [*blocks],
+                "usage": {
+                    "input_tokens": int(),
+                    "cache_creation": {
+                        "ephemeral_5m_input_tokens": int(),
+                        "ephemeral_1h_input_tokens": int(),
+                    },
+                    "cache_read_input_tokens": int(),
+                    "output_tokens": int(),
+                },
+            },
+        }:
+            return all(map(_is_known_block, blocks))
+        case {"type": "user" | "assistant"}:
+            return False
+        case {"subtype": "turn_duration"} if "timestamp" not in record:
+            return False
+        case {"type": str()}:
+            return True
+        case _:
+            return False
+
+
+def _is_known_block(block: object) -> bool:
+    match block:
+        case (
+            {"type": "text", "text": str()}
+            | {"type": "tool_use", "id": str(), "name": str()}
+            | {"type": "tool_result", "tool_use_id": str()}
+        ):
+            return True
+        case {"type": "text" | "tool_use" | "tool_result"}:
+            return False
+        case {"type": str()}:
+            return True
+        case _:
+            return False
+
+
 def _dispatch_block(records: Sequence[_Record]) -> DispatchBlock | None:
-    prompts = (record["message"]["content"] for record in records if record["type"] == "user")
+    """Read the prompt of a file whose shape is not checked yet."""
+    for record in records:
+        match record:
+            case {"type": "user", "message": {"content": str() | list() as content}}:
+                return DispatchBlock.parse(_prompt_text(content))
     # A file that was only just started holds no prompt.
-    prompt = next(prompts, "")
-    return DispatchBlock.parse(prompt)
+    return None
+
+
+def _prompt_text(content: str | list[object]) -> str:
+    if isinstance(content, str):
+        return content
+    words = []
+    for block in content:
+        match block:
+            case {"type": "text", "text": str(text)}:
+                words.append(text)
+    return "\n".join(words)
 
 
 def _dispatch(block: DispatchBlock, records: Sequence[_Record]) -> Dispatch | None:
@@ -179,7 +289,10 @@ def _dispatch(block: DispatchBlock, records: Sequence[_Record]) -> Dispatch | No
 
 
 def _time(record: _Record) -> datetime:
-    return datetime.fromisoformat(record["timestamp"])
+    try:
+        return datetime.fromisoformat(record["timestamp"])
+    except ValueError as exc:
+        raise NumbersNotAvailable(_UNKNOWN_FORMAT) from exc
 
 
 def _requests(records: Sequence[_Record]) -> tuple[Request, ...]:
@@ -192,21 +305,18 @@ def _requests(records: Sequence[_Record]) -> tuple[Request, ...]:
     return tuple(
         Request(message["model"], _tokens(message["usage"]))
         for message in messages
-        if "usage" in message and message["model"] != _NOT_A_MODEL
+        if message["model"] != _NOT_A_MODEL
     )
 
 
 def _tokens(usage: _Record) -> Tokens:
-    try:
-        return Tokens(
-            usage["input_tokens"],
-            usage["cache_creation"]["ephemeral_5m_input_tokens"],
-            usage["cache_creation"]["ephemeral_1h_input_tokens"],
-            usage["cache_read_input_tokens"],
-            usage["output_tokens"],
-        )
-    except KeyError as exc:
-        raise NumbersNotAvailable("unknown transcript format") from exc
+    return Tokens(
+        usage["input_tokens"],
+        usage["cache_creation"]["ephemeral_5m_input_tokens"],
+        usage["cache_creation"]["ephemeral_1h_input_tokens"],
+        usage["cache_read_input_tokens"],
+        usage["output_tokens"],
+    )
 
 
 def _verdict(records: Sequence[_Record]) -> str | None:
