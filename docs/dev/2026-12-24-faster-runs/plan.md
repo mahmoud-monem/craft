@@ -1,6 +1,6 @@
 # Plan: Faster and more robust runs
 
-Spec: docs/dev/2026-12-24-faster-runs/spec.md. Status: draft.
+Spec: docs/dev/2026-12-24-faster-runs/spec.md. Status: approved.
 
 ## Commands
 
