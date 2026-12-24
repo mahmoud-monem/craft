@@ -92,7 +92,7 @@ R19 In each session, the run lasts from its first dispatch to the end of its las
 
 R20 The numbers are:
 
-- hours: the whole time, agents at work, asleep, waiting for the user, and the rest. Time asleep is not counted in any other number;
+- hours: the whole time, agents at work, asleep, waiting for the user, and the rest. Each hour is counted once. Time asleep is not agent time, and time asleep while the run waits for the user counts as waiting;
 - cost by role: main session, first builds, fix rounds, first reviews, re-reviews, branch reviews, and other subagents;
 - tasks: how many, how many passed their first review, and how many fix rounds they took;
 - size: the median of the added lines per task, and how many tasks are above 300, counted as in R1.

@@ -27,7 +27,8 @@ Spec: docs/dev/2026-12-24-faster-runs/spec.md. Status: approved.
 | One session can hold two runs, and `gitBranch` can name another branch for hours. The `PLAN:` line was right in every dispatch. | Six runs | 2026-12-24 |
 | The `TASK:` line reads `Task 9` in 308 dispatches with a `PLAN:` line and `9` in 37. Four name several tasks, 8 hold other text and 39 have no such line. | All dispatches with a `PLAN:` line, each file name once | 2026-12-24 |
 | The last `VERDICT:` line was `approve` or `changes-required` in 168 of 169 reviews. The other one had none, because the dispatch failed. | All reviews | 2026-12-24 |
-| In the output of `pmset -g log`, a line of kind `Sleep` starts sleep, and the next line of kind `Wake` or `DarkWake` ends it. Other kinds stand between them. The log went back 8 days. | The log of the owner's Mac | 2026-12-24 |
+| In the output of `pmset -g log`, a line of kind `Sleep` starts sleep, and the next line of kind `Wake` ends it. Other kinds stand between them. The log went back 8 days. | The log of the owner's Mac | 2026-12-24 |
+| A `DarkWake` does not end sleep: it lasts up to 136 minutes, and agents do not work in it. In 14.4 hours of dark wake, agents wrote 14 records, all in stretches of seconds. In 21.8 hours awake they wrote 20,312. | The sleep log against the subagent records of the longest run, in check RC1 | 2026-12-24 |
 | Each of 90,518 `usage` records has all five token counts. | All transcripts, each file name once | 2026-12-24 |
 | Reading 2 GB in 1,409 transcript files takes about 1 second. | A Python script | 2026-12-24 |
 | List prices per million tokens of Opus, Sonnet, Haiku and Fable. Haiku 5.5 has a higher price for a request over 100,000 input tokens. | The pricing page of the Claude documentation | 2026-12-24 |
@@ -36,7 +37,7 @@ Spec: docs/dev/2026-12-24-faster-runs/spec.md. Status: approved.
 
 | Id | Do this, and expect this | After task | Needs | Who | Result |
 |---|---|---|---|---|---|
-| RC1 | Run the script on the longest measured run. Expect 23 tasks, 5 passed first reviews, and hours and cost that agree with the spec's Context, or a named reason for each difference. | 5 | The owner's transcripts | craft | open |
+| RC1 | Run the script on the longest measured run. Expect 23 tasks, 5 passed first reviews, and hours and cost that agree with the spec's Context, or a named reason for each difference. | 5b | The owner's transcripts | craft | open. First run after Task 5, 2026-12-24: failed on the hours, because dark wake counted as awake. Task 5b corrects it |
 
 ## Code-level decisions
 
@@ -201,6 +202,23 @@ RunNumbers(period, hours, cost, tasks, sizes)
 - References: core.md, testing.md, stacks/python.md.
 - Complexity: normal. Depends on: 2, 3, 3b, 4.
 
+### Task 5b — Dark wake and sleep during a wait  `[ ]`
+- Goal: the hours of the report say when agents really worked and how long the run waited, also when the Mac slept.
+- Spec: R20 (hours), R23, AC12.
+- Size: ~60 lines.
+- Files: modify `sleep_log.py`, `run_numbers.py` in the package, `tests/run_report/test_sleep_log.py`, `test_run_numbers.py`, and `test_command_line.py` when its expected text changes.
+- Design:
+  - Only a line of kind `Wake` ends sleep. A `DarkWake` line neither starts nor ends it. This replaces the rule of Task 4.
+  - `measure` splits the run time into parts that never overlap. Agents: the dispatches without the time asleep. Waiting: the waiting time without the agents, also while the Mac is asleep. Asleep: the time asleep without the waiting time. Other: what is left. This replaces the order of Task 2. With `asleep=None` nothing changes.
+- Pattern: none needed.
+- Test cases:
+  - unit, sleep log: a `DarkWake` between two `Sleep` lines gives one sleep; a `DarkWake` and then a `Wake` ends the sleep at the `Wake`; a `DarkWake` with no `Sleep` before it gives no sleep; a log that ends in dark wake is an open sleep.
+  - unit, numbers: sleep that lies wholly inside a wait counts as waiting only; sleep across the edge of a wait is split; sleep during a dispatch still counts as asleep.
+  - integration: the command line test still prints the exact text.
+  - interactions: a wait, a dispatch and sleep in the same hour count as waiting; the parts add up to the total.
+- References: core.md, testing.md, stacks/python.md.
+- Complexity: normal. Depends on: 5.
+
 ### Task 6 — Planning rules  `[ ]`
 - Goal: a plan holds small tasks, measured facts, interaction cases, writers and real-service checks.
 - Spec: R1 to R5, AC1, AC2, AC3.
@@ -266,7 +284,7 @@ RunNumbers(period, hours, cost, tasks, sizes)
   - integration, trials before and after, up to the question: one open check for lack of a key, with two logged decisions and one waived check in the plan (AC11, AC15); the script made to fail by a missing Python (AC15).
   - interactions: one passed, one open and one waived check in the same plan.
 - References: core.md, git-github.md.
-- Complexity: normal. Depends on: 5, 8.
+- Complexity: normal. Depends on: 5b, 8.
 
 ### Task 10 — README  `[ ]`
 - Goal: the README says what changed for the user.
@@ -289,12 +307,12 @@ RunNumbers(period, hours, cost, tasks, sizes)
 | G1 | 7, 8 |
 | G2 | 6, 7 |
 | G3 | 6, 7, 9 |
-| G4 | 1 to 5, 9 |
+| G4 | 1 to 5b, 9 |
 | R1 to R5 | 6; what counts as a line also 4 |
 | R6, R9, R10 | 7 |
 | R7, R11, R12, R13 | 8 |
 | R14 to R17 | 9 |
-| R18 to R20 | 1, 2, 3, 3b |
+| R18 to R20 | 1, 2, 3, 3b, 5b |
 | R21 | 2, 5 |
 | R22 | 5 |
 | R23 | 2 to 5, 9 |
