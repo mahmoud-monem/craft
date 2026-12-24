@@ -75,7 +75,7 @@ Request(model, tokens)         one paid request
 Dispatch(block, span, requests, verdict)
 Run(windows, dispatches, main_requests, waiting)
 PriceList(read_on, prices)     .cost_of(request) -> float | None
-RunNumbers(hours, cost, tasks, sizes)
+RunNumbers(period, hours, cost, tasks, sizes)
 ```
 
 `Title(repository, plan)` names a run in the summary and the history file.
@@ -164,8 +164,9 @@ RunNumbers(hours, cost, tasks, sizes)
 - Goal: `python3 skills/build/scripts/run_report <plan file>` prints the summary and keeps the history.
 - Spec: R20 to R24, AC12, AC13, AC14.
 - Size: ~300 lines.
-- Files: create `summary.py`, `history.py`, `cli.py`, `__main__.py` in the package, `tests/run_report/test_summary.py`, `test_history.py`, `test_command_line.py`.
+- Files: create `summary.py`, `history.py`, `cli.py`, `__main__.py` in the package, `tests/run_report/test_summary.py`, `test_history.py`, `test_command_line.py`; modify `run_numbers.py`, `test_run_numbers.py`.
 - Design:
+  - `RunNumbers` gets `period: Span`, from the start of the first window to the end of the last one, filled by `measure`. The summary and the history line take the first and last day from it, in the computer's local time.
   - `Title(repository: str, plan: str)`. The plan's name is the folder of `plan.md` or `spec-plan.md`, otherwise the file name without its ending.
   - `render(title, numbers) -> str` gives the five lines of the spec. Unknown numbers read `unknown`. Unknown sleep adds "times may include sleep". Unpriced models and tasks without a size are named with their count.
   - `HistoryFile.record` reads the lines, drops the one with the same title, adds the new one, and replaces the file through a temporary file in the same folder. It keeps lines it cannot read. The folder is created when it is missing.
@@ -173,7 +174,8 @@ RunNumbers(hours, cost, tasks, sizes)
   - `__main__.py` checks the Python version before it imports anything from the package, so an old Python prints `numbers not available: Python 3.11 or later is needed`.
 - Pattern: none needed.
 - Test cases:
-  - unit, summary: a full set of numbers against the exact text; each unknown number; one task in the singular.
+  - unit, numbers: the period of one window, and of two windows given out of order.
+  - unit, summary: a run within one day and one over several days; a full set of numbers against the exact text; each unknown number; one task in the singular.
   - integration, history: no file yet; another run's line stays the same, byte for byte; the same run twice leaves one line; a broken line is kept; a folder that cannot be written.
   - integration, command line: a run over two sessions with a real git repository prints the exact text (AC12); `--no-history` writes nothing; no dispatch for the plan returns 1 with one line; no argument, two files and an unknown option return 2; the package starts as a folder with `python3 <folder>`.
   - interactions: the same run measured twice with different numbers keeps the later ones.
