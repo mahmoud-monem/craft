@@ -179,6 +179,21 @@ def test_prompt_that_is_a_list_of_blocks_is_read_from_its_text(tmp_path):
     ]
 
 
+def test_forked_agent_that_starts_with_a_reply_takes_its_prompt_from_the_user(tmp_path):
+    read = {"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": PLAN}}
+    result = {"type": "tool_result", "tool_use_id": "t1", "content": "the plan"}
+    fork = [
+        {"type": "fork-context-ref"},
+        assistant(moment(9, 30), read),
+        user(moment(9, 31), [result, text("report on it")]),
+    ]
+    write_session(tmp_path, "s1", {"a": dispatched(moment(9), moment(12)), "fork": fork})
+
+    run = run_of(tmp_path)
+
+    assert [dispatch.block.role for dispatch in run.dispatches] == [Role.FIRST_BUILD, Role.OTHER]
+
+
 def test_question_waits_from_its_call_to_its_answer(tmp_path):
     question = {"type": "tool_use", "id": "q1", "name": "AskUserQuestion", "input": {}}
     answer = {"type": "tool_result", "tool_use_id": "q1", "content": "yes"}
@@ -309,6 +324,7 @@ def test_one_usage_without_a_count_among_complete_ones_is_an_unknown_format(tmp_
         user(moment(9, 30), [{"type": "tool_result"}]),
         {**user(moment(9, 30), "x"), "timestamp": 1766568600},
         {**user(moment(9, 30), "x"), "timestamp": "24.12.2026 09:30"},
+        {**user(moment(9, 30), "x"), "timestamp": "2026-12-24T09:30:00"},
     ],
     ids=[
         "no-type",
@@ -327,6 +343,7 @@ def test_one_usage_without_a_count_among_complete_ones_is_an_unknown_format(tmp_
         "result-without-call-id",
         "time-as-number",
         "time-in-another-form",
+        "time-without-zone",
     ],
 )
 def test_one_record_of_another_shape_among_complete_ones_is_an_unknown_format(tmp_path, record):
@@ -342,14 +359,69 @@ def test_one_record_of_another_shape_among_complete_ones_is_an_unknown_format(tm
     [
         lacking(turn_ended(moment(10)), "timestamp"),
         user(moment(10), "go", origin="human"),
+        {**user(moment(10), "x"), "timestamp": "2026-12-24T10:00:00"},
+        {**user(moment(10), "x"), "timestamp": 1766570400},
+        lacking(user(moment(10), "x"), "timestamp"),
     ],
-    ids=["turn-end-without-time", "origin-as-text"],
+    ids=[
+        "turn-end-without-time",
+        "origin-as-text",
+        "time-without-zone",
+        "time-as-number",
+        "message-without-time",
+    ],
 )
 def test_record_of_another_shape_in_the_session_file_is_an_unknown_format(tmp_path, record):
     write_session(tmp_path, "s1", {"a": dispatched(moment(9), moment(12))}, records=[record])
 
     with pytest.raises(NumbersNotAvailable, match="^unknown transcript format$"):
         run_of(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "odd",
+    [
+        lacking(assistant(moment(8, 59)), "message.usage"),
+        lacking(assistant(moment(12, 1)), "message.usage"),
+        lacking(assistant(moment(22)), "type"),
+        lacking(assistant(moment(22)), "message"),
+        user(moment(22), "go", origin="human"),
+    ],
+    ids=["just-before", "just-after", "no-type", "no-message", "origin-as-text"],
+)
+def test_record_of_another_shape_outside_the_run_leaves_its_numbers(tmp_path, odd):
+    inside = assistant(moment(10), output=7)
+    write_session(
+        tmp_path, "s1", {"a": dispatched(moment(9), moment(12))}, records=[inside, odd]
+    )
+
+    run = run_of(tmp_path)
+
+    assert [request.tokens.output for request in run.main_requests] == [7]
+
+
+@pytest.mark.parametrize("at", [moment(9), moment(12)], ids=["at-start", "at-end"])
+def test_record_of_another_shape_at_an_edge_of_the_run_is_an_unknown_format(tmp_path, at):
+    odd = lacking(assistant(at), "message.usage")
+    write_session(tmp_path, "s1", {"a": dispatched(moment(9), moment(12))}, records=[odd])
+
+    with pytest.raises(NumbersNotAvailable, match="^unknown transcript format$"):
+        run_of(tmp_path)
+
+
+def test_question_answered_after_the_last_dispatch_is_still_a_wait(tmp_path):
+    question = {"type": "tool_use", "id": "q1", "name": "AskUserQuestion", "input": {}}
+    answer = {"type": "tool_result", "tool_use_id": "q1", "content": "yes"}
+    write_session(
+        tmp_path,
+        "s1",
+        {"a": dispatched(moment(9), moment(12))},
+        records=[assistant(moment(11), question), user(moment(13), [answer])],
+    )
+
+    run = run_of(tmp_path)
+
+    assert run.waiting == (Span(moment(11), moment(13)),)
 
 
 def test_dispatch_whose_prompt_has_another_shape_is_not_left_out(tmp_path):
@@ -359,6 +431,34 @@ def test_dispatch_whose_prompt_has_another_shape_is_not_left_out(tmp_path):
         "s1",
         {"a": dispatched(moment(9), moment(10)), "b": [lacking(prompt, "message"), reply]},
     )
+
+    with pytest.raises(NumbersNotAvailable, match="^unknown transcript format$"):
+        run_of(tmp_path)
+
+
+_PROMPT, _REPLY = dispatched(moment(9), moment(10))
+
+
+@pytest.mark.parametrize(
+    "records",
+    [
+        [lacking(_PROMPT, "type"), _REPLY],
+        [lacking(_PROMPT, "type"), _REPLY, user(moment(10), "go on")],
+        [lacking(_PROMPT, "message"), assistant(moment(10), text(f"I read {PLAN}"))],
+        [user(moment(9), [{"type": "text", "value": f"PLAN: {PLAN}"}]), _REPLY],
+    ],
+    ids=["no-type", "no-type-before-a-later-message", "no-message", "text-under-another-key"],
+)
+def test_only_dispatch_with_a_prompt_that_cannot_be_read_is_an_unknown_format(tmp_path, records):
+    write_session(tmp_path, "s1", {"a": records})
+
+    with pytest.raises(NumbersNotAvailable, match="^unknown transcript format$"):
+        run_of(tmp_path)
+
+
+def test_session_whose_prompt_cannot_be_read_is_not_left_out(tmp_path):
+    write_session(tmp_path, "s1", {"a": dispatched(moment(9), moment(10))})
+    write_session(tmp_path, "s2", {"b": [lacking(_PROMPT, "type"), _REPLY]})
 
     with pytest.raises(NumbersNotAvailable, match="^unknown transcript format$"):
         run_of(tmp_path)

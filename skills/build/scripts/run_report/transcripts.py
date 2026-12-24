@@ -82,7 +82,10 @@ def _session_part(
 ) -> _SessionPart | None:
     """None when no dispatch of the session names the plan."""
     subagents = _subagent_records(contents, plan)
-    blocks = {name: _dispatch_block(records) for name, records in subagents.items()}
+    blocks = {
+        name: _dispatch_block(contents[name], records, plan)
+        for name, records in subagents.items()
+    }
     naming = {
         name: block for name, block in blocks.items() if block and block.plan.resolve() == plan
     }
@@ -108,12 +111,15 @@ def _session_part(
         if window.start <= dispatch.span.start <= window.end
     }
     records = _records(_read(session_file))
-    _check_shape(records)
+    _check_shape([record for record in records if not _is_stamped_outside(record, window)])
+    # A wait may begin or end outside the window. A record there is not one of the
+    # run, so one of another shape is passed over instead of ending the report.
+    readable = [record for record in records if _has_known_shape(record)]
     return _SessionPart(
         window,
         {**named, **inside},
-        [record for record in records if _is_stamped_within(record, window)],
-        tuple(_waiting(records)),
+        [record for record in readable if _is_stamped_within(record, window)],
+        tuple(_waiting(readable)),
     )
 
 
@@ -133,12 +139,15 @@ def _subagent_contents(
 
 def _subagent_records(contents: Mapping[str, bytes], plan: Path) -> dict[str, list[_Record]]:
     """By file name; empty when none of the files holds the text of the plan's path."""
-    # A cheap look before parsing. The end of the path also matches a dispatch that
-    # reached the plan through a symbolic link higher up.
-    plan_text = "/".join(plan.parts[-2:]).encode()
-    if not any(plan_text in content for content in contents.values()):
+    if not any(_holds_path_of(content, plan) for content in contents.values()):
         return {}
     return {name: _records(content) for name, content in contents.items()}
+
+
+def _holds_path_of(content: bytes, plan: Path) -> bool:
+    # A cheap look before parsing. The end of the path also matches a dispatch that
+    # reached the plan through a symbolic link higher up.
+    return "/".join(plan.parts[-2:]).encode() in content
 
 
 def _dispatches(
@@ -155,6 +164,11 @@ def _block_without_a_plan(plan: Path) -> DispatchBlock:
 
 def _is_stamped_within(record: _Record, window: Span) -> bool:
     return "timestamp" in record and window.start <= _time(record) <= window.end
+
+
+def _is_stamped_outside(record: _Record, window: Span) -> bool:
+    """False for a record that does not say when it was written."""
+    return isinstance(record.get("timestamp"), str) and not _is_stamped_within(record, window)
 
 
 def _waiting(records: Sequence[_Record]) -> Iterator[Span]:
@@ -258,21 +272,41 @@ def _is_known_block(block: object) -> bool:
             return False
 
 
-def _dispatch_block(records: Sequence[_Record]) -> DispatchBlock | None:
-    """Read the prompt of a file whose shape is not checked yet."""
-    for record in records:
-        match record:
-            case {"type": "user", "message": {"content": str() | list() as content}}:
-                return DispatchBlock.parse(_prompt_text(content))
-    # A file that was only just started holds no prompt.
+def _dispatch_block(
+    content: bytes, records: Sequence[_Record], plan: Path
+) -> DispatchBlock | None:
+    """None when the prompt names no plan, or there is no prompt to name one."""
+    prompt = _prompt(records)
+    if prompt is not None:
+        return DispatchBlock.parse(prompt)
+    # A file that was only just started holds no record yet.
+    if records and _holds_path_of(content, plan):
+        raise NumbersNotAvailable(_UNKNOWN_FORMAT)
     return None
 
 
-def _prompt_text(content: str | list[object]) -> str:
-    if isinstance(content, str):
-        return content
+def _prompt(records: Sequence[_Record]) -> str | None:
+    """The words of the first record from the user; None when they cannot be read."""
+    # A forked agent starts with a reply, so the first record of all is not it.
+    match next(filter(_is_from_the_user, records), None):
+        case {"type": "user", "message": {"content": str(words)}}:
+            return words
+        case {"type": "user", "message": {"content": [*blocks]}}:
+            return _words(blocks) or None
+    return None
+
+
+def _is_from_the_user(record: _Record) -> bool:
+    """By either mark, so that a prompt that lacks one of them is not passed over."""
+    match record:
+        case {"type": "user"} | {"message": {"role": "user"}}:
+            return True
+    return False
+
+
+def _words(blocks: list[object]) -> str:
     words = []
-    for block in content:
+    for block in blocks:
         match block:
             case {"type": "text", "text": str(text)}:
                 words.append(text)
@@ -290,9 +324,13 @@ def _dispatch(block: DispatchBlock, records: Sequence[_Record]) -> Dispatch | No
 
 def _time(record: _Record) -> datetime:
     try:
-        return datetime.fromisoformat(record["timestamp"])
+        at = datetime.fromisoformat(record["timestamp"])
     except ValueError as exc:
         raise NumbersNotAvailable(_UNKNOWN_FORMAT) from exc
+    # A time without a zone cannot be compared with the others.
+    if at.tzinfo is None:
+        raise NumbersNotAvailable(_UNKNOWN_FORMAT)
+    return at
 
 
 def _requests(records: Sequence[_Record]) -> tuple[Request, ...]:
