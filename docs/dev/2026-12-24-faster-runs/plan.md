@@ -100,7 +100,7 @@ RunNumbers(period, hours, cost, tasks, sizes)
 - References: core.md, testing.md, stacks/python.md.
 - Complexity: normal. Depends on: none.
 
-### Task 2 — Prices and run numbers  `[ ]`
+### Task 2 — Prices and run numbers  `[x]`
 - Goal: from a run, the time asleep and the task sizes, the core computes every number of R20.
 - Spec: R19, R20, R21, R23, AC12.
 - Size: ~300 lines.
