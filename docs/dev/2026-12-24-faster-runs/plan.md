@@ -61,7 +61,7 @@ __main__.py ──> cli.main(argv) -> int
                   ├──> GitCheckout(folder)
                   │       .name -> str
                   │       .added_lines(commit_range: str) -> int | None
-                  ├──> numbers.measure(run, asleep, sizes) -> RunNumbers
+                  ├──> run_numbers.measure(run, asleep, sizes) -> RunNumbers
                   ├──> summary.render(title, numbers) -> str
                   └──> HistoryFile(path).record(title, numbers) -> None
 
@@ -104,7 +104,7 @@ RunNumbers(hours, cost, tasks, sizes)
 - Goal: from a run, the time asleep and the task sizes, the core computes every number of R20.
 - Spec: R19, R20, R21, R23, AC12.
 - Size: ~300 lines.
-- Files: create `prices.py`, `run.py`, `numbers.py` in the package, `tests/run_report/builders.py`, `test_prices.py`, `test_numbers.py`.
+- Files: create `prices.py`, `run.py`, `run_numbers.py` in the package, `tests/run_report/builders.py`, `test_prices.py`, `test_run_numbers.py`.
 - Design:
   - `Tokens(input, cache_write_5m, cache_write_1h, cache_read, output)`; `Request(model, tokens)`. `Price` has the same five fields per million tokens. `PriceList.cost_of(request)` picks the long-request price when the model has one and all input tokens together are above 100,000. A model that is not listed gives `None`.
   - `LIST_PRICES`: `claude-opus-5-6` and `claude-opus-5-5` 4, 5, 8, 0.20, 20; `claude-sonnet-5-6` and `claude-sonnet-5-5` 2, 2.50, 4, 0.10, 10; `claude-haiku-5-5` 0.10, 0.125, 0.20, 0.01, 0.50, and for a long request 0.50, 0.625, 1, 0.05, 2.50; `claude-fable-5-2` 8, 10, 16, 0.20, 40. In the order input, 5-minute write, 1-hour write, read, output. Read on 2026-12-24.
@@ -164,7 +164,7 @@ RunNumbers(hours, cost, tasks, sizes)
 - Goal: `python3 skills/build/scripts/run_report <plan file>` prints the summary and keeps the history.
 - Spec: R20 to R24, AC12, AC13, AC14.
 - Size: ~300 lines.
-- Files: create `summary.py`, `history.py`, `cli.py`, `__main__.py` in the package, `tests/run_report/test_summary.py`, `test_history.py`, `test_cli.py`.
+- Files: create `summary.py`, `history.py`, `cli.py`, `__main__.py` in the package, `tests/run_report/test_summary.py`, `test_history.py`, `test_command_line.py`.
 - Design:
   - `Title(repository: str, plan: str)`. The plan's name is the folder of `plan.md` or `spec-plan.md`, otherwise the file name without its ending.
   - `render(title, numbers) -> str` gives the five lines of the spec. Unknown numbers read `unknown`. Unknown sleep adds "times may include sleep". Unpriced models and tasks without a size are named with their count.
