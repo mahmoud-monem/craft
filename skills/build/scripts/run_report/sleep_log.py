@@ -11,7 +11,6 @@ _DATED_LINE = re.compile(
     r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{4}) ([^\t\n]*?) *\t", re.MULTILINE
 )
 _TIME_FORMAT = "%Y-%m-%d %H:%M:%S %z"
-_WAKES = ("Wake", "DarkWake")
 
 
 def read_sleep_log() -> str | None:
@@ -47,7 +46,8 @@ def _sleeps(lines: Iterable[tuple[datetime, str]], open_until: datetime) -> Iter
     for at, kind in lines:
         if kind == "Sleep":
             since = since or at
-        elif kind in _WAKES and since:
+        # A DarkWake does not end a sleep: agents do not work in it.
+        elif kind == "Wake" and since:
             yield Span(since, at)
             since = None
     if since and since < open_until:

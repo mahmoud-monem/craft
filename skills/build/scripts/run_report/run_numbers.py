@@ -83,13 +83,14 @@ def _hours(run: Run, asleep: Timeline | None) -> Hours:
     slept = _overlap(asleep if asleep is not None else Timeline(), run_time)
     dispatched = Timeline(dispatch.span for dispatch in run.dispatches)
     agents = _overlap(dispatched, run_time).minus(slept)
-    waiting = _overlap(Timeline(run.waiting), run_time).minus(slept).minus(agents)
+    waiting = _overlap(Timeline(run.waiting), run_time).minus(agents)
+    slept_outside_waits = slept.minus(waiting)
     return Hours(
         total=run_time.hours,
         agents=agents.hours,
-        asleep=None if asleep is None else slept.hours,
+        asleep=None if asleep is None else slept_outside_waits.hours,
         waiting=waiting.hours,
-        other=run_time.minus(slept).minus(agents).minus(waiting).hours,
+        other=run_time.minus(agents).minus(waiting).minus(slept_outside_waits).hours,
     )
 
 

@@ -30,7 +30,34 @@ def test_one_sleep_lasts_from_its_sleep_line_to_its_wake_line():
     assert asleep.spans == (Span(at(10), at(11)),)
 
 
-def test_dark_wake_ends_a_sleep():
+def test_dark_wake_between_two_sleep_lines_leaves_one_sleep():
+    power_log = log(
+        line(8, 0, "Assertions"),
+        line(10, 0, "Sleep"),
+        line(10, 15, "DarkWake"),
+        line(11, 0, "Sleep"),
+        line(11, 15, "Wake"),
+    )
+
+    asleep = asleep_during(power_log, Span(at(9), at(12)))
+
+    assert asleep.spans == (Span(at(10), at(11, 15)),)
+
+
+def test_sleep_with_a_dark_wake_lasts_to_the_wake_line():
+    power_log = log(
+        line(8, 0, "Assertions"),
+        line(10, 0, "Sleep"),
+        line(10, 30, "DarkWake"),
+        line(11, 0, "Wake"),
+    )
+
+    asleep = asleep_during(power_log, Span(at(9), at(12)))
+
+    assert asleep.spans == (Span(at(10), at(11)),)
+
+
+def test_sleep_log_that_ends_in_dark_wake_is_still_asleep():
     power_log = log(
         line(8, 0, "Assertions"),
         line(10, 0, "Sleep"),
@@ -39,7 +66,7 @@ def test_dark_wake_ends_a_sleep():
 
     asleep = asleep_during(power_log, Span(at(9), at(12)))
 
-    assert asleep.spans == (Span(at(10), at(10, 30)),)
+    assert asleep.spans == (Span(at(10), at(12)),)
 
 
 def test_second_sleep_line_does_not_restart_a_sleep():
@@ -59,7 +86,7 @@ def test_each_sleep_ends_at_its_own_wake():
     power_log = log(
         line(8, 0, "Assertions"),
         line(10, 0, "Sleep"),
-        line(10, 15, "DarkWake"),
+        line(10, 15, "Wake"),
         line(11, 0, "Sleep"),
         line(11, 15, "Wake"),
     )
@@ -69,7 +96,7 @@ def test_each_sleep_ends_at_its_own_wake():
     assert asleep.spans == (Span(at(10), at(10, 15)), Span(at(11), at(11, 15)))
 
 
-def test_wake_without_a_sleep_counts_nothing():
+def test_dark_wake_without_a_sleep_counts_nothing():
     power_log = log(
         line(8, 0, "Assertions"),
         line(10, 0, "DarkWake"),

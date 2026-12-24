@@ -90,17 +90,17 @@ def test_waiting_outside_the_windows_is_not_counted():
     assert numbers.hours.other == 2.0
 
 
-def test_time_asleep_in_the_middle_of_waiting_is_not_waiting_time():
+def test_time_asleep_wholly_inside_a_wait_counts_as_waiting_only():
     run = make_run(windows=[hours(9, 17)], waiting=[hours(10, 14)])
 
     numbers = measure(run, Timeline([hours(11, 12)]), {})
 
-    assert numbers.hours.waiting == 3.0
-    assert numbers.hours.asleep == 1.0
+    assert numbers.hours.waiting == 4.0
+    assert numbers.hours.asleep == 0.0
     assert numbers.hours.other == 4.0
 
 
-def test_sleep_across_the_edge_of_a_dispatch_and_waiting_is_taken_from_both():
+def test_sleep_across_the_edge_of_a_wait_is_asleep_only_outside_it():
     run = make_run(
         make_dispatch(Role.FIRST_BUILD, span=hours(9, 11)),
         windows=[hours(9, 17)],
@@ -110,8 +110,8 @@ def test_sleep_across_the_edge_of_a_dispatch_and_waiting_is_taken_from_both():
     numbers = measure(run, Timeline([hours(10, 12)]), {})
 
     assert numbers.hours.agents == 1.0
-    assert numbers.hours.asleep == 2.0
-    assert numbers.hours.waiting == 2.0
+    assert numbers.hours.asleep == 1.0
+    assert numbers.hours.waiting == 3.0
     assert numbers.hours.other == 3.0
 
 
@@ -129,6 +129,21 @@ def test_sleep_waiting_and_an_agent_in_one_hour_add_up_to_the_total():
     assert numbers.hours.agents == 0.25
     assert numbers.hours.waiting == 0.25
     assert numbers.hours.other == 0.25
+
+
+def test_an_hour_with_a_wait_a_dispatch_and_sleep_counts_as_waiting():
+    run = make_run(
+        make_dispatch(Role.FIRST_BUILD, span=hours(9, 10)),
+        windows=[hours(9, 10)],
+        waiting=[hours(9, 10)],
+    )
+
+    numbers = measure(run, Timeline([hours(9, 10)]), {})
+
+    assert numbers.hours.waiting == 1.0
+    assert numbers.hours.agents == 0.0
+    assert numbers.hours.asleep == 0.0
+    assert numbers.hours.other == 0.0
 
 
 def test_two_windows_add_up():
