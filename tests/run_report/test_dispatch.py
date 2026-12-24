@@ -41,13 +41,42 @@ def test_task_may_carry_a_letter():
     assert block.task == "9b"
 
 
-@pytest.mark.parametrize("tasks", ["3, 4", "3 4", "3 and 4"])
+@pytest.mark.parametrize(
+    ("line", "task"),
+    [("9", "9"), ("9b", "9b"), ("Task 9", "9"), ("Task 9b", "9b")],
+    ids=["number", "number-and-letter", "word", "word-and-letter"],
+)
+def test_task_is_the_bare_number_however_the_line_writes_it(line, task):
+    prompt = f"PLAN: /work/plan.md\nTASK: {line}\n"
+
+    block = DispatchBlock.parse(prompt)
+
+    assert block.task == task
+
+
+@pytest.mark.parametrize("tasks", ["3, 4", "3 4", "3 and 4", "Task 3, Task 4"])
 def test_two_tasks_on_one_line_give_no_task(tasks):
     prompt = f"PLAN: /work/plan.md\nTASK: {tasks}\n"
 
     block = DispatchBlock.parse(prompt)
 
     assert block.task is None
+
+
+@pytest.mark.parametrize("line", ["9 — Prices", "Task 9: Prices"], ids=["number", "word"])
+def test_task_with_a_title_after_the_number_gives_no_task(line):
+    prompt = f"PLAN: /work/plan.md\nTASK: {line}\n"
+
+    block = DispatchBlock.parse(prompt)
+
+    assert block.task is None
+
+
+def test_build_and_review_that_write_the_task_differently_name_one_task():
+    build = DispatchBlock.parse("ROLE: builder\nPLAN: /work/plan.md\nTASK: Task 9\n")
+    review = DispatchBlock.parse("ROLE: reviewer\nPLAN: /work/plan.md\nTASK: 9\n")
+
+    assert build.task == review.task == "9"
 
 
 def test_paths_may_hold_spaces():
@@ -127,4 +156,10 @@ def test_lines_that_are_missing_give_no_task_workdir_or_commit_range():
 
     assert block.task is None
     assert block.workdir is None
+    assert block.commit_range is None
+
+
+def test_diff_line_without_a_range_gives_no_commit_range():
+    block = DispatchBlock.parse("PLAN: /work/plan.md\nDIFF:\n")
+
     assert block.commit_range is None

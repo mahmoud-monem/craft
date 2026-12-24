@@ -10,7 +10,7 @@ _FIELD_LINE = re.compile(r"^(ROLE|WORKDIR|PLAN|TASK|SCOPE|DIFF):(.*)$", re.MULTI
 # FINDINGS is the last field of a block, and its text may run over several lines
 # that look like fields.
 _FINDINGS_LINE = re.compile(r"^FINDINGS:", re.MULTILINE)
-_ONE_TASK = re.compile(r"\d+[a-z]?")
+_ONE_TASK = re.compile(r"(?:Task )?(\d+[a-z]?)")
 
 
 class Role(Enum):
@@ -44,14 +44,14 @@ class DispatchBlock:
         fields = {name: value.strip() for name, value in _FIELD_LINE.findall(header)}
         if not fields.get("PLAN"):
             return None
-        task = fields.get("TASK", "")
+        named_task = _ONE_TASK.fullmatch(fields.get("TASK", ""))
         workdir = fields.get("WORKDIR")
         return cls(
             plan=Path(fields["PLAN"]),
             role=_role_of(fields, "".join(findings).strip()),
-            task=task if _ONE_TASK.fullmatch(task) else None,
+            task=named_task[1] if named_task else None,
             workdir=Path(workdir) if workdir else None,
-            commit_range=fields.get("DIFF"),
+            commit_range=fields.get("DIFF") or None,
         )
 
 
