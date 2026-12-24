@@ -1,0 +1,82 @@
+from __future__ import annotations
+
+import subprocess
+from collections.abc import Iterator
+from fnmatch import fnmatchcase
+from pathlib import Path, PurePosixPath
+
+_BINARY = "-"  # what --numstat shows in place of a line count
+_UNCOUNTED_FILES = (
+    "*.lock",
+    "pnpm-lock.yaml",
+    "*.snap",
+    "*.min.js",
+    "*.map",
+    "*.json",
+    "*.csv",
+    "*.svg",
+)
+_UNCOUNTED_FOLDERS = frozenset({"fixtures", "__fixtures__", "generated", "__generated__"})
+
+
+class GitCheckout:
+    def __init__(self, folder: Path) -> None:
+        self._folder = folder
+
+    @property
+    def name(self) -> str:
+        """The folder name of the main checkout, which git lists first."""
+        listing = self._git("worktree", "list", "--porcelain")
+        if listing is None:
+            return self._folder.name
+        main_checkout = listing.splitlines()[0].removeprefix("worktree ")
+        return Path(main_checkout).name
+
+    def added_lines(self, commit_range: str) -> int | None:
+        numstat = self._git(
+            "diff",
+            "--numstat",
+            "-z",
+            "--find-renames",
+            "--end-of-options",
+            commit_range,
+            "--",
+        )
+        if numstat is None:
+            return None
+        changes = _changes(numstat)
+        return sum(int(added) for added, path in changes if added != _BINARY and _counts(path))
+
+    def _git(self, *arguments: str) -> str | None:
+        """What git printed; None when it failed, also because the folder is gone."""
+        try:
+            done = subprocess.run(
+                ["git", "-C", str(self._folder), *arguments],
+                capture_output=True,
+                check=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+        except (OSError, subprocess.CalledProcessError):
+            return None
+        return done.stdout
+
+
+def _changes(numstat: str) -> Iterator[tuple[str, str]]:
+    """Yield the added lines and the path of each file; a renamed one by its new path."""
+    fields = iter(numstat.split("\0"))
+    for entry in filter(None, fields):
+        added, _, path = entry.split("\t", 2)
+        if not path:
+            # A rename: the old and the new path follow as fields of their own.
+            next(fields)
+            path = next(fields)
+        yield added, path
+
+
+def _counts(path: str) -> bool:
+    """Say whether the lines of this file are part of the size of a task."""
+    file = PurePosixPath(path)
+    if _UNCOUNTED_FOLDERS.intersection(file.parts[:-1]):
+        return False
+    return not any(fnmatchcase(file.name, pattern) for pattern in _UNCOUNTED_FILES)
