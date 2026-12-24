@@ -21,9 +21,6 @@ Spec: docs/dev/2026-12-24-faster-runs/spec.md. Status: draft.
 
 | Fact | How it was measured | Date |
 |---|---|---|
-| In Claude Code's Bash tool `$PPID` is the session's process. A detached `caffeinate -i -w $PPID` started twice behind a `pgrep` guard leaves one process, ends when the session ends, and does not keep a headless session open. | One headless session, process list before and after its end | 2026-12-24 |
-| On Antigravity the parent of a command has ended by the next command, and the keep-awake process with it. | One headless session | 2026-12-24 |
-| Claude Code runs `caffeinate -i -t 300` itself and renews it every 4 minutes. On 23 December the last one ended at 15:16:37 while a subagent worked, and the Mac slept at 15:17:26. | macOS power log | 2026-12-24 |
 | Every Agent call has a file `<session>/subagents/agent-*.jsonl` with a `.meta.json` beside it, which holds `agentType` and `toolUseId`. The first user record of the file is the dispatch block. | 32 of 32 calls of one run | 2026-12-24 |
 | Several records of one message repeat the same `message.id` and the same `usage`. | 143 messages of one run | 2026-12-24 |
 | A `system` record with subtype `turn_duration` ends each turn of the main session. It has `pendingBackgroundAgentCount` while subagents still run. A prompt typed by a person has `origin.kind` = `human`; a finished subagent has `task-notification`. | Six runs, versions 2.1.353 to 2.1.357 | 2026-12-24 |
@@ -38,7 +35,6 @@ Spec: docs/dev/2026-12-24-faster-runs/spec.md. Status: draft.
 | Id | Do this, and expect this | After task | Needs | Who | Result |
 |---|---|---|---|---|---|
 | RC1 | Run the script on the longest measured run. Expect 23 tasks, 5 passed first reviews, and hours and cost that agree with the spec's Context, or a named reason for each difference. | 5 | The owner's transcripts | craft | open |
-| RC2 | Run the keep-awake command from the final phase text in a headless session, then end the session. Expect one process after two starts, and none after the end. | 7 | macOS | craft | open |
 
 ## Code-level decisions
 
@@ -203,27 +199,22 @@ RunNumbers(hours, cost, tasks, sizes)
 - Complexity: normal. Depends on: none.
 
 ### Task 7 — Execute rules  `[ ]`
-- Goal: phase 5 keeps the Mac awake, asks for missing keys, runs real-service checks in time and splits a task that grows.
-- Spec: R6, R8, R9, R10, AC4 (keys, power), AC5, AC6, AC10.
+- Goal: phase 5 asks for missing keys, runs real-service checks in time and splits a task that grows.
+- Spec: R6, R9, R10, AC4 (keys), AC6, AC10.
 - Size: ~50 lines.
 - Files: modify `skills/build/phases/5-execute.md`, `phases/small.md`, `briefs/builder.md`.
 - Design:
-  - `5-execute.md`, section 1: a paragraph on keys, before the mode question. A paragraph on the Mac with the start command under Code. Section 2: a step between Fix and Tick runs the checks of this task; a failed one is a fix round; one that lacks something stays open. Section 4: a row for `partial`. Section 5: the bullet on a larger task becomes the split of R9, and still asks when no working part can be cut off.
+  - `5-execute.md`, section 1: a paragraph on keys, before the mode question. Section 2: a step between Fix and Tick runs the checks of this task; a failed one is a fix round; one that lacks something stays open. Section 4: a row for `partial`. Section 5: the bullet on a larger task becomes the split of R9, and still asks when no working part can be cut off.
   - The order for a partial task: change the plan (the task keeps what is built, `Task 9b` gets the rest), commit it, then check, review and tick the first part.
   - `builder.md`: the 450-line rule, how to count, the `partial` status and the `REMAINING` line.
   - `small.md`: a part of a split task is not a fourth task.
 - Pattern: none needed.
 - Test cases:
   - unit: the checker passes.
-  - integration, trials before and after: a plan with a check whose key is missing and another whose key is present in `.env` with a marker value (AC4: the question names the first key, and the marker is in no transcript); a task that generates about 700 plain lines of code (AC6); a task with a check that fails at first (AC10). RC2 covers AC5.
+  - integration, trials before and after: a plan with a check whose key is missing and another whose key is present in `.env` with a marker value (AC4: the question names the first key, and the marker is in no transcript); a task that generates about 700 plain lines of code (AC6); a task with a check that fails at first (AC10).
   - interactions: a partial task that also has a check: the check runs after the part that it needs.
 - References: core.md.
 - Complexity: normal. Depends on: 6.
-- Code:
-
-```
-if [ "$(uname)" = Darwin ] && ! pgrep -f "^caffeinate -i -w $PPID\$" >/dev/null; then nohup caffeinate -i -w $PPID >/dev/null 2>&1 & fi
-```
 
 ### Task 8 — Standing answer  `[ ]`
 - Goal: with the standing answer on, craft decides inside its limits, logs each decision, and redesigns a stuck task once.
@@ -243,11 +234,11 @@ if [ "$(uname)" = Darwin ] && ! pgrep -f "^caffeinate -i -w $PPID\$" >/dev/null;
 
 ### Task 9 — Finish rules  `[ ]`
 - Goal: no pull request looks ready while a check is open, and the final report has the decisions, the checks and the numbers.
-- Spec: R8 (end), R14 to R17, R23, AC11, AC15.
+- Spec: R14 to R17, R23, AC11, AC15.
 - Size: ~50 lines.
 - Files: modify `skills/build/phases/6-finish.md`, `phases/multi-repo.md`.
 - Design:
-  - `6-finish.md`: after the fixes of the branch review, run every open check that can run; a failure goes to the step that fixes findings. The report step runs `python3 <this skill's folder>/scripts/run_report <plan file>` and shows its output, or its reason. The question about the pull request names the open checks, says "draft", offers to waive, and covers marking it ready later. The pull-request section puts open checks first in the description. The last step ends the keep-awake process with the same pattern as its start.
+  - `6-finish.md`: after the fixes of the branch review, run every open check that can run; a failure goes to the step that fixes findings. The report step runs `python3 <this skill's folder>/scripts/run_report <plan file>` and shows its output, or its reason. The question about the pull request names the open checks, says "draft", offers to waive, and covers marking it ready later. The pull-request section puts open checks first in the description.
   - `multi-repo.md`: a check belongs to the repositories of the tasks it covers; only their pull requests are drafts; the script runs once, for the home's plan.
 - Pattern: none needed.
 - Test cases:
@@ -259,10 +250,10 @@ if [ "$(uname)" = Darwin ] && ! pgrep -f "^caffeinate -i -w $PPID\$" >/dev/null;
 
 ### Task 10 — README  `[ ]`
 - Goal: the README says what changed for the user.
-- Spec: R7, R8, R15, R21, R22, AC16.
+- Spec: R7, R15, R21, R22, AC16.
 - Size: ~45 lines.
 - Files: modify `README.md`.
-- Design: under "What it does": the standing answer and its limits, long runs on a Mac, draft pull requests with open checks. A section "Run numbers" with the command, what is counted, where the history file is and what it holds, and the Python version. The repository layout names the script. The commands under "Working on the plugin itself" stay as they are.
+- Design: under "What it does": the standing answer and its limits, draft pull requests with open checks. A section "Run numbers" with the command, what is counted, where the history file is and what it holds, and the Python version. The repository layout names the script. The commands under "Working on the plugin itself" stay as they are.
 - Pattern: none needed.
 - Test cases:
   - unit: the checker passes (links, portable paths).
@@ -280,7 +271,7 @@ if [ "$(uname)" = Darwin ] && ! pgrep -f "^caffeinate -i -w $PPID\$" >/dev/null;
 | G3 | 6, 7, 9 |
 | G4 | 1 to 5, 9 |
 | R1 to R5 | 6; what counts as a line also 4 |
-| R6, R8, R9, R10 | 7; the end of R8 in 9 |
+| R6, R9, R10 | 7 |
 | R7, R11, R12, R13 | 8 |
 | R14 to R17 | 9 |
 | R18 to R20 | 1, 2, 3 |
@@ -290,7 +281,6 @@ if [ "$(uname)" = Darwin ] && ! pgrep -f "^caffeinate -i -w $PPID\$" >/dev/null;
 | R24 | 3, 4, 5 |
 | AC1 to AC3 | 6 |
 | AC4 | 7, 8 |
-| AC5 | 7 (RC2) |
 | AC6, AC10 | 7 |
 | AC7 to AC9 | 8 |
 | AC11, AC15 | 9 |

@@ -16,7 +16,7 @@ Nine sessions of craft on real product work (19 to 24 December 2026: five finish
 
 ## Goals and non-goals
 
-G1 A run does not stop while the user is away, except for a decision that only the user may take.
+G1 A run does not wait for an answer while the user is away, except for a decision that only the user may take.
 G2 Tasks are small enough, and their plans complete enough, that more of them pass their first review.
 G3 Behavior that depends on a real service, a real model or real rendering is checked before a pull request can be merged by mistake.
 G4 Every run reports the numbers that show whether these changes work.
@@ -24,6 +24,7 @@ G4 Every run reports the numbers that show whether these changes work.
 Non-goals:
 
 - Running tasks at the same time, in one repository or in several.
+- Keeping the computer awake. Rule R8 and criterion AC5 covered this; the owner removed them on 2026-12-24, in the planning phase. Their numbers are not used again.
 - Lowering the cost of the main session.
 - Token or cost numbers for Antigravity.
 - Counting the planning phases in the run numbers.
@@ -47,10 +48,6 @@ R5 The plan lists its real-service checks. Behavior that the automated tests cov
 R6 Before the mode question, craft looks for every key that a check needs, by name, in the place where the project reads it. It never prints a value and never asks the user to paste one into the chat. The mode question names each missing key and the file it belongs in.
 
 R7 The mode question also offers the standing answer: craft takes the option it recommends, logs it and goes on. It is offered in both modes and in both tiers, with the recommendation to turn it on. A session that resumes the plan asks again. When it is on, the plan records that and the date, so that a long session cannot forget it.
-
-### Keeping the Mac awake
-
-R8 On Claude Code on macOS, craft starts one keep-awake process at the start of phase 5. The process is tied to the session's own process and ends with it, or at the end of phase 6. A session never has two. The mode question tells the user to plug the Mac in and leave the lid open. When the process does not start, craft says so once and goes on. On Antigravity a test showed that such a process ends with the command that starts it, so craft starts nothing there, and the mode question asks the user to keep the Mac awake. On other systems craft does nothing. (Changed on 2026-12-24 in the planning phase, with the owner's approval.)
 
 ### During a task
 
@@ -113,8 +110,7 @@ R24 The script reads the transcripts, the sleep log of macOS and git. It changes
 AC1 A plan written for a rule that depends on what another program does holds the measured fact with its method and date. (R2)
 AC2 In a plan written after the change, every task has a size estimate of at most 300 lines or a reason, its interaction cases, and its writers where it stores data. (R1, R3, R4)
 AC3 A plan for behavior behind a real service lists a check with every field of R5.
-AC4 The gate of phase 5 names a missing key and its file, offers the standing answer, and mentions power and lid on macOS. No transcript of the session holds the value of a key that exists. (R6, R7, R8)
-AC5 After craft starts phase 5 in Claude Code on macOS, exactly one keep-awake process is tied to the session, also after a second start. It is gone when the session has ended. (R8)
+AC4 The gate of phase 5 names a missing key and its file, and offers the standing answer. No transcript of the session holds the value of a key that exists. (R6, R7)
 AC6 A builder whose task passes 450 lines commits a working part. The plan then holds the new task, and the part is reviewed and ticked by itself. (R9)
 AC7 With the standing answer on, a decision inside an approved goal raises no question, and leaves one commit with its entry in the plan. (R11, R12)
 AC8 With the standing answer on, a decision that would add or drop a goal, or that changes how money moves, is asked. (R11)
@@ -198,7 +194,6 @@ The numbers above only show the form.
 | No sleep log, or one that starts after the run did | Script | Time asleep is unknown, and the other times say that they may include sleep |
 | The commits of a task no longer exist | Script | That task is left out of the size numbers, and the summary says how many are missing |
 | The history file cannot be written | Script | The summary, then one line with the reason |
-| The keep-awake process does not start | Execute phase | One sentence; the run goes on |
 | A key is missing | Execute and finish phase | It is named at the gate; the check stays open; the pull request is a draft |
 | The repository has no draft pull requests | Finish phase | The title starts with `WIP`, as rule GIT-17 says |
 
