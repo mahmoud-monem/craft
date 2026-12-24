@@ -6,7 +6,7 @@ One component and at most three tasks. Three gates: the design report, the combi
 
 1. **One brainstorm round.** Ask a single batch of questions for whatever is open: goal and scope, business rules, edge cases, approach, and the code-level decisions that are real choices. When nothing is open, ask nothing and state what you assumed. Find out from the code first what the code can answer.
 2. **Design report.** Write it in chat, in the short form below, and ask the user to read it carefully. **Gate.**
-3. **Branch and one file.** Create the branch by the rule "Branch" in section 3 of the skill file: ask about the worktree first. Write `docs/dev/<YYYY-MM-DD>-<slug>/spec-plan.md` with the template below, or in the place where the repository keeps its specs. Check that every rule and acceptance criterion maps to a task, that every task has test cases, and that no placeholder is left. Commit it, without pushing. Give the user the path and a short summary, and ask them to read it and approve. **Gate.**
+3. **Branch and one file.** Create the branch by the rule "Branch" in section 3 of the skill file: ask about the worktree first. Write `docs/dev/<YYYY-MM-DD>-<slug>/spec-plan.md` with the template below, or in the place where the repository keeps its specs. Fill the sections Measured facts and Real-service checks, and the task lines `Size`, `Writers` and `interactions`, as step 2, the self-check and the Rules of [4-plan.md](4-plan.md) say. Check that every rule and acceptance criterion maps to a task, that every task has test cases, and that no placeholder is left. Commit it, without pushing. Give the user the path and a short summary, and ask them to read it and approve. **Gate.**
 4. **Execute.** Read [5-execute.md](5-execute.md) and follow it, with the combined file as both `SPEC` and `PLAN`.
 5. **Finish.** When every task is ticked, and not earlier, read [6-finish.md](6-finish.md) and follow it.
 
@@ -48,17 +48,28 @@ AC1 <observable, testable statement>
 ## Commands and conventions
 <test, lint and type-check commands, as this project runs them; what the project's rule files and the stack require>
 
+## Measured facts
+| Fact | How it was measured | Date |
+<"None" when there is no fact>
+
+## Real-service checks
+| Id | Do this, and expect this | After task | Needs | Who | Result |
+<"None" when there is no check>
+
 ## Tasks
 
 ### Task 1 — <goal>  `[ ]`
 - Goal: <one sentence>
 - Spec: <ids of the rules and acceptance criteria this task implements>
+- Size: ~<n> lines
 - Files: create <paths>; modify <paths>
+- Writers: <paths; only for a task that stores or derives data>
 - Design: <signatures for this task>
 - Pattern: <pattern and the problem it solves today> | none needed
 - Test cases:
   - unit: <happy path; boundaries; invalid input; error paths>
   - integration: <each real collaboration across a boundary>
+  - interactions: <cases, or "none", with the reason>
 - References: core.md, <other files the builder and the reviewer must load>
 - Complexity: normal | complex. Depends on: <task ids, or "none">
 ```
