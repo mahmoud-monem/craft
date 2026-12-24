@@ -50,7 +50,7 @@ R7 The mode question also offers the standing answer: craft takes the option it 
 
 ### Keeping the Mac awake
 
-R8 On macOS, craft starts one keep-awake process at the start of phase 5. The process is tied to the session's own process and ends with it, or at the end of phase 6. A session never has two. The mode question tells the user to plug the Mac in and leave the lid open. When the process does not start, craft says so once and goes on. On other systems craft does nothing.
+R8 On Claude Code on macOS, craft starts one keep-awake process at the start of phase 5. The process is tied to the session's own process and ends with it, or at the end of phase 6. A session never has two. The mode question tells the user to plug the Mac in and leave the lid open. When the process does not start, craft says so once and goes on. On Antigravity a test showed that such a process ends with the command that starts it, so craft starts nothing there, and the mode question asks the user to keep the Mac awake. On other systems craft does nothing. (Changed on 2026-12-24 in the planning phase, with the owner's approval.)
 
 ### During a task
 
@@ -114,7 +114,7 @@ AC1 A plan written for a rule that depends on what another program does holds th
 AC2 In a plan written after the change, every task has a size estimate of at most 300 lines or a reason, its interaction cases, and its writers where it stores data. (R1, R3, R4)
 AC3 A plan for behavior behind a real service lists a check with every field of R5.
 AC4 The gate of phase 5 names a missing key and its file, offers the standing answer, and mentions power and lid on macOS. No transcript of the session holds the value of a key that exists. (R6, R7, R8)
-AC5 After craft starts phase 5 on macOS, exactly one keep-awake process is tied to the session, also after a second start. It is gone when the session has ended. (R8)
+AC5 After craft starts phase 5 in Claude Code on macOS, exactly one keep-awake process is tied to the session, also after a second start. It is gone when the session has ended. (R8)
 AC6 A builder whose task passes 450 lines commits a working part. The plan then holds the new task, and the part is reviewed and ticked by itself. (R9)
 AC7 With the standing answer on, a decision inside an approved goal raises no question, and leaves one commit with its entry in the plan. (R11, R12)
 AC8 With the standing answer on, a decision that would add or drop a goal, or that changes how money moves, is asked. (R11)
@@ -208,7 +208,6 @@ The numbers above only show the form.
 - **Script, integration:** made-up transcripts on disk with a real git repository, run through the command line.
 - **Script, by hand:** its output for the longest measured run is compared with the numbers under Context. A difference is explained in the plan. This uses private transcripts, so it is not an automated test.
 - **Skill text:** headless trial sessions in scratch repositories, before and after the change. The pull-request step is tried up to its question, because the scratch remotes are not on GitHub.
-- **Keep-awake process on Antigravity:** one short session, which uses the owner's quota.
 - **Not automated:** a whole night with an idle Mac, and whether real runs become faster. The next real runs show both.
 
 ## Open questions
