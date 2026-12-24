@@ -1,6 +1,6 @@
 # Faster and more robust runs
 
-Date: 2026-12-24. Branch: feat/faster-runs. Status: draft.
+Date: 2026-12-24. Branch: feat/faster-runs. Status: approved.
 
 ## Context
 
