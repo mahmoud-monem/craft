@@ -25,6 +25,7 @@ Spec: docs/dev/2026-12-24-faster-runs/spec.md. Status: approved.
 | Several records of one message repeat the same `message.id` and the same `usage`. | 143 messages of one run | 2026-12-24 |
 | A `system` record with subtype `turn_duration` ends each turn of the main session. It has `pendingBackgroundAgentCount` while subagents still run. A prompt typed by a person has `origin.kind` = `human`; a finished subagent has `task-notification`. | Six runs, versions 2.1.353 to 2.1.357 | 2026-12-24 |
 | One session can hold two runs, and `gitBranch` can name another branch for hours. The `PLAN:` line was right in every dispatch. | Six runs | 2026-12-24 |
+| The `TASK:` line reads `Task 9` in 308 dispatches with a `PLAN:` line and `9` in 37. Four name several tasks, 8 hold other text and 39 have no such line. | All dispatches with a `PLAN:` line, each file name once | 2026-12-24 |
 | The last `VERDICT:` line was `approve` or `changes-required` in 168 of 169 reviews. The other one had none, because the dispatch failed. | All reviews | 2026-12-24 |
 | In the output of `pmset -g log`, a line of kind `Sleep` starts sleep, and the next line of kind `Wake` or `DarkWake` ends it. Other kinds stand between them. The log went back 8 days. | The log of the owner's Mac | 2026-12-24 |
 | Reading 2 GB in 1,409 transcript files takes about 1 second. | A Python script | 2026-12-24 |
@@ -142,6 +143,22 @@ RunNumbers(period, hours, cost, tasks, sizes)
 - References: core.md, testing.md, stacks/python.md.
 - Complexity: complex. Depends on: 1, 2.
 
+### Task 3b — Task names of real dispatches  `[ ]`
+- Goal: a dispatch names its task as real dispatch blocks write it.
+- Spec: R18, R20 (tasks), AC12.
+- Size: ~20 lines.
+- Files: modify `dispatch.py` in the package, `tests/run_report/test_dispatch.py`.
+- Design:
+  - The `TASK:` line may hold `9`, `9b`, `Task 9` or `Task 9b`. `task` is always the bare number with its letter, so both forms name the same task. A line that names several tasks, or holds other text, still gives no task.
+  - A `DIFF:` line with nothing after it gives `commit_range=None`, as the other empty fields do. This closes the open minor finding of Task 1.
+- Pattern: none needed.
+- Test cases:
+  - unit: each of the four forms; two tasks written as `Task 3, Task 4`; a task with a title after the number gives no task; an empty `DIFF:` line.
+  - integration: none, no input or output.
+  - interactions: a build that says `Task 9` and a review that says `9` belong to one task.
+- References: core.md, testing.md, stacks/python.md.
+- Complexity: normal. Depends on: 1.
+
 ### Task 4 — Sleep log and task sizes  `[ ]`
 - Goal: the script knows when the Mac slept, and how many lines each task added.
 - Spec: R1 (what counts), R20, R23, R24.
@@ -181,7 +198,7 @@ RunNumbers(period, hours, cost, tasks, sizes)
   - interactions: the same run measured twice with different numbers keeps the later ones.
 - Writers: `craft/runs.jsonl` is written only by `HistoryFile.record`.
 - References: core.md, testing.md, stacks/python.md.
-- Complexity: normal. Depends on: 2, 3, 4.
+- Complexity: normal. Depends on: 2, 3, 3b, 4.
 
 ### Task 6 — Planning rules  `[ ]`
 - Goal: a plan holds small tasks, measured facts, interaction cases, writers and real-service checks.
@@ -276,7 +293,7 @@ RunNumbers(period, hours, cost, tasks, sizes)
 | R6, R9, R10 | 7 |
 | R7, R11, R12, R13 | 8 |
 | R14 to R17 | 9 |
-| R18 to R20 | 1, 2, 3 |
+| R18 to R20 | 1, 2, 3, 3b |
 | R21 | 2, 5 |
 | R22 | 5 |
 | R23 | 2 to 5, 9 |
@@ -286,6 +303,6 @@ RunNumbers(period, hours, cost, tasks, sizes)
 | AC6, AC10 | 7 |
 | AC7 to AC9 | 8 |
 | AC11, AC15 | 9 |
-| AC12, AC13 | 3, 5 |
+| AC12, AC13 | 3, 3b, 5 |
 | AC14 | 5 |
 | AC16 | every task |
