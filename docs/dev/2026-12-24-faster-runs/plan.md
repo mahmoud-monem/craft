@@ -160,7 +160,7 @@ RunNumbers(period, hours, cost, tasks, sizes)
 - References: core.md, testing.md, stacks/python.md.
 - Complexity: normal. Depends on: 1.
 
-### Task 4 — Sleep log and task sizes  `[ ]`
+### Task 4 — Sleep log and task sizes  `[x]`
 - Goal: the script knows when the Mac slept, and how many lines each task added.
 - Spec: R1 (what counts), R20, R23, R24.
 - Size: ~250 lines.
