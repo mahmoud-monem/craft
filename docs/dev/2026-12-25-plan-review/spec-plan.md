@@ -77,7 +77,7 @@ No class is added.
 |---|---|---|---|---|---|
 | RC1 | In a scratch repository, commit a draft plan with `Plan review: open` that misses a second path which writes the data. Resume with `/craft:build plan` headless. Expect one plan review before the gate, a commit that adds the second path, and a gate message that names the finding (AC2, AC6). | 2 | nothing | craft | passed, 2026-12-25 |
 | RC3 | In a scratch repository with an approved spec and no plan, run `/craft:build plan` headless. Expect the commit of the draft, then the plan review, then the question for approval (AC1). | 2 | nothing | craft | passed, 2026-12-25 |
-| RC2 | In the small tier, write the combined file once with a `complex` task and once without. Expect a plan review only in the first (AC3). | 2 | nothing | craft | open |
+| RC2 | In the small tier, write the combined file once with a `complex` task and once without. Expect a plan review only in the first (AC3). | 2 | nothing | craft | passed, 2026-12-25 |
 
 ## Decisions taken
 
