@@ -70,7 +70,7 @@ A run lasts from its first subagent to the end of its last one in each session, 
 
 A number that cannot be determined shows as unknown, never as zero. For a model without a list price, the report shows its tokens and says that its cost is missing, and the total covers only the priced requests.
 
-Each report writes one line to `craft/runs.jsonl` in your Claude configuration folder (`CLAUDE_CONFIG_DIR`, otherwise `~/.claude`), and replaces the line of the same run. The line holds the repository's name, the plan's name, dates and numbers: no code, no conversation text and no path. A later measurement of the same days can know less: the sleep log goes back only some days, and a size needs the checkout of its task. The line then keeps the earlier hours when the time asleep is no longer known, and the earlier sizes when more tasks miss one; the report shows only what is known now. Add `--no-history` to leave the file as it is. The script sends nothing over the network.
+Each report writes one line to `craft/runs.jsonl` in your Claude configuration folder (`CLAUDE_CONFIG_DIR`, otherwise `~/.claude`), and replaces the line of the same run. The line holds the repository's name, the plan's name, dates and numbers: no code, no conversation text and no path. A later measurement of a run that has not grown can know less: the sleep log goes back only some days, and a size needs the checkout of its task. The line then keeps the earlier hours when the time asleep is no longer known, and the earlier sizes when more tasks miss one; the report shows only what is known now. Add `--no-history` to leave the file as it is. The script sends nothing over the network.
 
 ## Skills
 

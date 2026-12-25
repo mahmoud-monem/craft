@@ -68,11 +68,13 @@ def _entry_of(line: bytes, title: Title) -> _Entry | None:
 def _with_what_was_known(entry: _Entry, earlier: _Entry) -> _Entry:
     """The new line of a run, with the numbers of its earlier line that are lost by now:
     the sleep log goes back only some days, and a size needs the task's worktree."""
-    if any(earlier.get(day) != entry[day] for day in ("first_day", "last_day")):
-        return entry
     match earlier.get("hours"):
-        case {"asleep": int() | float()} as hours if entry["hours"]["asleep"] is None:
-            entry = {**entry, "hours": hours}
+        case {"total": total} as hours if total == entry["hours"]["total"]:
+            pass
+        case _:
+            return entry  # the run has grown since, so its earlier numbers are not its own
+    if entry["hours"]["asleep"] is None and hours.get("asleep") is not None:
+        entry = {**entry, "hours": hours}
     match earlier.get("sizes"):
         case {"missing": int(missing)} as sizes if entry["sizes"]["missing"] > missing:
             entry = {**entry, "sizes": sizes}

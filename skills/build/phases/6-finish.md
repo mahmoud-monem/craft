@@ -45,7 +45,7 @@ The brief is [reviewer.md](../briefs/reviewer.md).
 - Title: the repository's convention, otherwise the Conventional Commits form of the change.
 - Description: what changed and why, a link to the spec, how it was tested with the commands that were run, and anything the reviewer should look at first.
 - Keep it to this branch's change. Unrelated fixes found on the way go into a separate branch or an issue.
-- While a check is open, open the pull request as a draft, and put the open checks first in the description, each with what to do, what must come out and what it needs. Where the repository has no draft pull requests, start the title with `WIP` instead.
+- While a check is open, open the pull request as a draft, and put the open checks first in the description, each with what to do, what must come out and what it needs. Where the repository has no draft pull requests, start the title with `WIP` instead. A check that is opened again while the draft exists joins that list.
 - Write the result of each check of a draft into the plan, and commit it, as soon as the check passes. When a check fails, fix the branch. The approval of the draft covers no push: ask before each one.
 - A draft turns ready only when the remote branch has every fix. After the last open check passes, run `git fetch`, then `git log --stat <remote>/<branch>..HEAD`. When a commit there changes more than the plan, ask for the push first, and go on only once it is pushed. When the user declines, the pull request stays a draft and its description stays as it is.
 - Then write the results into the description, mark the pull request ready, tell the user, and only then ask for the push of the plan commits that are left.

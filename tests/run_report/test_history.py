@@ -183,6 +183,25 @@ def test_known_sizes_stay_when_more_of_them_are_missing_later(tmp_path):
     assert entry["sizes"] == {"median": 150.0, "above_cap": 0, "missing": 0}
 
 
+def test_run_that_has_grown_within_its_last_day_takes_the_later_numbers(tmp_path):
+    at_noon = replace(
+        make_numbers(),
+        hours=Hours(total=2.0, agents=1.0, asleep=0.5, waiting=0.5, other=0.0),
+        sizes=Sizes(median=40, above_cap=0, missing=0),
+    )
+    in_the_evening = replace(
+        make_numbers(),
+        hours=Hours(total=8.0, agents=5.0, asleep=None, waiting=2.0, other=1.0),
+        tasks=Tasks(count=6, passed_first_review=4, fix_rounds=2),
+        sizes=Sizes(median=200, above_cap=1, missing=1),
+    )
+
+    entry = measured_twice(tmp_path, at_noon, in_the_evening)
+
+    assert entry["hours"]["total"] == 8.0
+    assert entry["sizes"] == {"median": 200, "above_cap": 1, "missing": 1}
+
+
 def test_run_that_has_grown_by_a_day_takes_the_later_numbers(tmp_path):
     earlier = replace(
         make_numbers(), hours=SLEEP_KNOWN, sizes=Sizes(median=150.0, above_cap=0, missing=0)
@@ -190,7 +209,7 @@ def test_run_that_has_grown_by_a_day_takes_the_later_numbers(tmp_path):
     later = replace(
         make_numbers(),
         period=Span(datetime(2026, 12, 20, 9), datetime(2026, 12, 23, 17)),
-        hours=SLEEP_UNKNOWN,
+        hours=replace(SLEEP_UNKNOWN, total=32.0, other=26.0),
         sizes=Sizes(median=90.0, above_cap=0, missing=1),
     )
 
