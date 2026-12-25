@@ -68,9 +68,16 @@ def test_first_run_creates_the_folder_and_holds_its_names_dates_and_numbers(tmp_
     ]
 
 
-def test_line_of_another_run_stays_the_same_byte_for_byte(tmp_path):
+@pytest.mark.parametrize(
+    "other",
+    [
+        b'{"repository":"shop",  "plan":"caf\\u00e9", "extra": 1.50}\r\n',
+        b'{"repository":"blog",  "plan":"checkout", "extra": 1.50}\r\n',
+    ],
+    ids=["other-plan", "other-repository"],
+)
+def test_line_of_another_run_stays_the_same_byte_for_byte(tmp_path, other):
     path = tmp_path / "runs.jsonl"
-    other = b'{"repository":"shop",  "plan":"caf\\u00e9", "extra": 1.50}\r\n'
     path.write_bytes(other)
 
     HistoryFile(path).record(TITLE, make_numbers())

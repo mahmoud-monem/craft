@@ -63,12 +63,12 @@ python3 skills/build/scripts/run_report <plan file>
 
 A run lasts from its first subagent to the end of its last one in each session, so the planning phases are not counted. The numbers are:
 
-- hours: in all, agents at work, asleep, waiting for you, and the rest. Time asleep comes from the sleep log of macOS; without that log it is unknown, and the other times may include sleep;
+- hours: in all, agents at work, asleep, waiting for you, and the rest. Time asleep comes from the sleep log of macOS; without that log, or when it no longer reaches back to the start of the run, it is unknown, and the other times may include sleep;
 - cost at list prices, with the date they were read: main session, builds, fix rounds, reviews, re-reviews, branch review and other subagents;
 - tasks: how many, how many passed their first review, and how many fix rounds they took;
 - size: the median of the added lines per task, and the tasks above 300. Lock files, snapshots, generated files, fixtures, and JSON, CSV and SVG files do not count.
 
-A number that cannot be determined shows as unknown, never as zero.
+A number that cannot be determined shows as unknown, never as zero. For a model without a list price, the report shows its tokens and says that its cost is missing, and the total covers only the priced requests.
 
 Each report writes one line to `craft/runs.jsonl` in your Claude configuration folder (`CLAUDE_CONFIG_DIR`, otherwise `~/.claude`), and replaces the line of the same run. The line holds the repository's name, the plan's name, dates and numbers: no code, no conversation text and no path. Add `--no-history` to leave the file as it is. The script sends nothing over the network.
 

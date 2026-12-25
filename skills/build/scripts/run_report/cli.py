@@ -53,7 +53,7 @@ def _record(history: HistoryFile, title: Title, numbers: RunNumbers) -> None:
     try:
         history.record(title, numbers)
     except OSError as exc:
-        print(f"history not written: {exc.strerror}", file=sys.stderr)
+        print(f"history not written to {history.path}: {exc.strerror}", file=sys.stderr)
 
 
 def _time_asleep(period: Span) -> Timeline | None:

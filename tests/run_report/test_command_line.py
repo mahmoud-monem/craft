@@ -187,13 +187,17 @@ def test_no_history_prints_the_report_and_writes_nothing(environment, plan, tmp_
     assert not (tmp_path / "config" / "craft").exists()
 
 
+def not_written(config_folder: Path) -> str:
+    return f"history not written to {config_folder / 'craft' / 'runs.jsonl'}: File exists\n"
+
+
 def test_history_that_cannot_be_written_adds_one_line_to_the_report(environment, plan, tmp_path):
     (tmp_path / "config" / "craft").write_text("a file where the folder should be\n")
 
     done = run_report(str(plan), environment=environment)
 
     assert done.stdout == REPORT
-    assert done.stderr == "history not written: File exists\n"
+    assert done.stderr == not_written(tmp_path / "config")
     assert done.returncode == 0
 
 
@@ -209,7 +213,7 @@ def test_reason_comes_after_the_report_when_both_go_to_one_stream(environment, p
         env=environment,
     )
 
-    assert done.stdout == REPORT + "history not written: File exists\n"
+    assert done.stdout == REPORT + not_written(tmp_path / "config")
 
 
 def test_without_a_config_folder_setting_the_one_in_the_home_is_used(environment, tmp_path):
@@ -256,6 +260,8 @@ def test_days_of_the_run_are_those_of_the_local_time(environment, plan):
 
 def test_old_python_is_told_what_it_needs(monkeypatch, capsys):
     monkeypatch.setattr(sys, "version_info", (3, 10, 14))
+    # An old Python cannot import the package, so here any import of it fails.
+    monkeypatch.setitem(sys.modules, "run_report.cli", None)
 
     with pytest.raises(SystemExit) as stopped:
         runpy.run_path(str(PACKAGE / "__main__.py"), run_name="__main__")

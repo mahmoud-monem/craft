@@ -17,7 +17,7 @@ State lives in files. First run `git config --get "branch.$(git branch --show-cu
    - a spec without a plan: phase 4;
    - a plan with unticked tasks: phase 5. Tell the user which task is next;
    - every task ticked and no pull request for the branch: phase 6;
-   - every task ticked, the pull request of the branch is a draft or its title starts with `WIP`, and its description lists real-service checks of the plan: phase 6, step 7. Run the open checks there. Once the last open one passes, finish the draft as the "Pull request" section of `6-finish.md` says. When every check has already passed or been waived, run none and finish the draft at once. Do not repeat the branch review. Do not open a new pull request.
+   - every task ticked, the pull request of the branch is a draft or its title starts with `WIP`, and its description holds the list of checks that phase 6 puts first in a draft, each with what to do, what must come out and what it needs (a mention of a check is not enough): phase 6, step 7. Run the open checks there. Once the last open one passes, finish the draft as the "Pull request" section of `6-finish.md` says. When every check has already passed or been waived, run none and finish the draft at once. Do not repeat the branch review. Do not open a new pull request.
 3. Otherwise, and always on the default branch: pick a tier.
 
 ## 2. Pick the tier

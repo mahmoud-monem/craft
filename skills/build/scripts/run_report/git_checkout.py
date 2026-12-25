@@ -25,12 +25,14 @@ class GitCheckout:
 
     @property
     def name(self) -> str:
-        """The folder name of the main checkout, which git lists first."""
-        listing = self._git("worktree", "list", "--porcelain")
-        if listing is None:
-            return self._folder.name
-        main_checkout = listing.splitlines()[0].removeprefix("worktree ")
-        return Path(main_checkout).name
+        """The folder name of the main checkout, also from one of its worktrees."""
+        git_folder = self._path_from_git("--git-common-dir")
+        if git_folder is not None and git_folder.name == ".git":
+            return git_folder.parent.name
+        # A submodule and a separate git directory keep it elsewhere, under another name.
+        # Their worktrees are therefore named after their own folders.
+        checkout = self._path_from_git("--show-toplevel")
+        return (checkout or self._folder).name
 
     def added_lines(self, commit_range: str) -> int | None:
         numstat = self._git(
@@ -46,6 +48,10 @@ class GitCheckout:
             return None
         changes = _changes(numstat)
         return sum(int(added) for added, path in changes if added != _BINARY and _counts(path))
+
+    def _path_from_git(self, option: str) -> Path | None:
+        printed = self._git("rev-parse", "--path-format=absolute", option)
+        return None if printed is None else Path(printed.removesuffix("\n"))
 
     def _git(self, *arguments: str) -> str | None:
         """What git printed; None when it failed, also because the folder is gone."""

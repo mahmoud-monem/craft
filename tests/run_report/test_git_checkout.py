@@ -129,6 +129,27 @@ def test_worktree_is_named_after_the_main_checkout(repository, tmp_path):
     assert name == "shop"
 
 
+def test_submodule_is_named_after_its_folder_not_after_its_own_name(repository, tmp_path):
+    library = init_repository(tmp_path / "library")
+    git(
+        repository,
+        *("-c", "protocol.file.allow=always"),
+        *("submodule", "add", "--name", "shared-kit", str(library), "vendor/lib"),
+    )
+
+    name = GitCheckout(repository / "vendor" / "lib").name
+
+    assert name == "lib"
+
+
+def test_checkout_with_a_separate_git_directory_is_named_after_its_folder(tmp_path):
+    git(tmp_path, "init", "--separate-git-dir", "store.git", "app")
+
+    name = GitCheckout(tmp_path / "app").name
+
+    assert name == "app"
+
+
 def test_folder_outside_a_repository_is_named_after_itself(tmp_path):
     folder = tmp_path / "notes"
     folder.mkdir()

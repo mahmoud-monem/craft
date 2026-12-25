@@ -4,7 +4,7 @@ Read this when the user turns the standing answer on at the mode question of pha
 
 ## Turn it on
 
-Add this section to the plan, before its tasks, or give the line of the one that is there today's date. Commit it. With a combined file, it goes into that file.
+Add this section to the plan, before its tasks, or set the line that is there to `Standing answer: on, <today's date>`. Commit it. With a combined file, it goes into that file.
 
 ```
 ## Decisions taken

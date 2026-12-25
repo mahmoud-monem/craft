@@ -33,14 +33,6 @@ def test_block_names_its_plan_task_workdir_and_commit_range():
     assert block.commit_range == "1a2b3c4..5d6e7f8"
 
 
-def test_task_may_carry_a_letter():
-    prompt = "PLAN: /work/plan.md\nTASK: 9b\n"
-
-    block = DispatchBlock.parse(prompt)
-
-    assert block.task == "9b"
-
-
 @pytest.mark.parametrize(
     ("line", "task"),
     [("9", "9"), ("9b", "9b"), ("Task 9", "9"), ("Task 9b", "9b")],

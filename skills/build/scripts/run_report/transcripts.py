@@ -112,14 +112,11 @@ def _session_part(
     }
     records = _records(_read(session_file))
     _check_shape([record for record in records if not _is_stamped_outside(record, window)])
-    # A wait may begin or end outside the window. A record there is not one of the
-    # run, so one of another shape is passed over instead of ending the report.
-    readable = [record for record in records if _has_known_shape(record)]
     return _SessionPart(
         window,
         {**named, **inside},
-        [record for record in readable if _is_stamped_within(record, window)],
-        tuple(_waiting(readable)),
+        [record for record in records if _is_stamped_within(record, window)],
+        tuple(_waiting(records, window)),
     )
 
 
@@ -171,12 +168,17 @@ def _is_stamped_outside(record: _Record, window: Span) -> bool:
     return isinstance(record.get("timestamp"), str) and not _is_stamped_within(record, window)
 
 
-def _waiting(records: Sequence[_Record]) -> Iterator[Span]:
+def _waiting(records: Sequence[_Record], window: Span) -> Iterator[Span]:
     """Yield the stretches in which the session waited for its user."""
     asked: dict[str, datetime] = {}
     turn_ended: datetime | None = None
     for record in records:
-        if record.get("subtype") == "turn_duration":
+        # A record of another shape is left only outside the window, where it is not
+        # one of the run and is passed over, unless it may end a wait of the run.
+        if not _has_known_shape(record):
+            if _may_end_a_wait_of_the_run(record, (*asked.values(), turn_ended), window):
+                raise NumbersNotAvailable(_UNKNOWN_FORMAT)
+        elif record.get("subtype") == "turn_duration":
             turn_ended = None if record.get("pendingBackgroundAgentCount") else _time(record)
         elif record["type"] == "assistant":
             for block in _blocks(record):
@@ -189,6 +191,16 @@ def _waiting(records: Sequence[_Record]) -> Iterator[Span]:
             if turn_ended and (record.get("origin") or {}).get("kind") == "human":
                 yield Span(turn_ended, _time(record))
             turn_ended = None
+
+
+def _may_end_a_wait_of_the_run(
+    record: _Record, open_since: Sequence[datetime | None], window: Span
+) -> bool:
+    if not _is_from_the_user(record) or not any(
+        since and since <= window.end for since in open_since
+    ):
+        return False
+    return _is_stamped_outside(record, window) and _time(record) > window.end
 
 
 def _read(path: Path) -> bytes:
@@ -279,9 +291,10 @@ def _dispatch_block(
     prompt = _prompt(records)
     if prompt is not None:
         return DispatchBlock.parse(prompt)
-    # A file that was only just started holds no record yet.
-    if records and _holds_path_of(content, plan):
-        raise NumbersNotAvailable(_UNKNOWN_FORMAT)
+    # A file just started, or a fork, may hold no words of the user yet. That is no
+    # other format as long as its records can be read.
+    if _holds_path_of(content, plan):
+        _check_shape(records)
     return None
 
 

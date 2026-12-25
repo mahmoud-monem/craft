@@ -591,3 +591,75 @@ def test_subagent_file_that_holds_no_prompt_yet_is_no_dispatch(tmp_path):
     run = run_of(tmp_path)
 
     assert len(run.dispatches) == 1
+
+
+_PLAN_READ = {"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": PLAN}}
+
+
+@pytest.mark.parametrize(
+    "after_the_reply",
+    [[user(moment(11, 1), [{"type": "tool_result", "tool_use_id": "t1"}])], []],
+    ids=["only-a-result", "nothing"],
+)
+def test_fork_without_words_of_the_user_in_another_session_is_no_dispatch(
+    tmp_path, after_the_reply
+):
+    fork = [{"type": "fork-context-ref"}, assistant(moment(11), _PLAN_READ), *after_the_reply]
+    write_session(tmp_path, "s1", {"a": dispatched(moment(9), moment(10))})
+    write_session(tmp_path, "s2", {"fork": fork})
+
+    run = run_of(tmp_path)
+
+    assert len(run.dispatches) == 1
+
+
+_QUESTION = {"type": "tool_use", "id": "q1", "name": "AskUserQuestion", "input": {}}
+
+
+@pytest.mark.parametrize(
+    "records",
+    [
+        [assistant(moment(11), _QUESTION), user(moment(13), [{"type": "tool_result"}])],
+        [turn_ended(moment(11)), user(moment(13), "go", origin="human")],
+        [turn_ended(moment(12)), user(moment(13), "go", origin="human")],
+    ],
+    ids=["question", "turn-end", "turn-end-at-the-end-of-the-run"],
+)
+def test_wait_of_the_run_that_ends_in_a_record_of_another_shape_is_an_unknown_format(
+    tmp_path, records
+):
+    write_session(tmp_path, "s1", {"a": dispatched(moment(9), moment(12))}, records=records)
+
+    with pytest.raises(NumbersNotAvailable, match="^unknown transcript format$"):
+        run_of(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "records",
+    [
+        [turn_ended(moment(12, 1)), user(moment(13), "go", origin="human")],
+        [turn_ended(moment(8)), user(moment(8, 59), "go", origin="human")],
+    ],
+    ids=["wait-after-the-run", "record-before-the-run"],
+)
+def test_record_of_another_shape_that_ends_no_wait_of_the_run_is_passed_over(tmp_path, records):
+    write_session(tmp_path, "s1", {"a": dispatched(moment(9), moment(12))}, records=records)
+
+    run = run_of(tmp_path)
+
+    assert run.waiting == ()
+
+
+def test_reply_of_another_shape_after_the_run_does_not_end_an_open_wait(tmp_path):
+    answer = {"type": "tool_result", "tool_use_id": "q1", "content": "yes"}
+    odd = lacking(assistant(moment(12, 30)), "message.usage")
+    write_session(
+        tmp_path,
+        "s1",
+        {"a": dispatched(moment(9), moment(12))},
+        records=[assistant(moment(11), _QUESTION), odd, user(moment(13), [answer])],
+    )
+
+    run = run_of(tmp_path)
+
+    assert run.waiting == (Span(moment(11), moment(13)),)

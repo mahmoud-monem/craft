@@ -14,6 +14,10 @@ class HistoryFile:
     def __init__(self, path: Path) -> None:
         self._path = path
 
+    @property
+    def path(self) -> Path:
+        return self._path
+
     def record(self, title: Title, numbers: RunNumbers) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         lines = [line for line in self._lines() if not _is_of(line, title)]
