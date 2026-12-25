@@ -254,6 +254,65 @@ def test_finished_agent_that_woke_the_session_was_not_waiting_for_the_user(tmp_p
     assert run.waiting == ()
 
 
+@pytest.mark.parametrize(
+    "between",
+    [
+        user(moment(10, 5), "This session is being continued", isCompactSummary=True),
+        user(moment(10, 5), "<local-command-stdout></local-command-stdout>", isMeta=True),
+    ],
+    ids=["compaction-summary", "local-command"],
+)
+def test_record_of_the_session_itself_does_not_end_a_wait_for_a_prompt(tmp_path, between):
+    write_session(
+        tmp_path,
+        "s1",
+        {"a": dispatched(moment(9), moment(12))},
+        records=[
+            turn_ended(moment(10)),
+            between,
+            user(moment(10, 20), "go", origin={"kind": "human"}),
+        ],
+    )
+
+    run = run_of(tmp_path)
+
+    assert run.waiting == (Span(moment(10), moment(10, 20)),)
+
+
+def test_finished_agent_ends_the_turn_wait_before_the_next_prompt(tmp_path):
+    write_session(
+        tmp_path,
+        "s1",
+        {"a": dispatched(moment(9), moment(12))},
+        records=[
+            turn_ended(moment(10)),
+            user(moment(10, 5), "done", origin={"kind": "task-notification"}),
+            user(moment(10, 20), "go", origin={"kind": "human"}),
+        ],
+    )
+
+    run = run_of(tmp_path)
+
+    assert run.waiting == ()
+
+
+def test_reply_after_the_turn_ended_cancels_the_wait(tmp_path):
+    write_session(
+        tmp_path,
+        "s1",
+        {"a": dispatched(moment(9), moment(12))},
+        records=[
+            turn_ended(moment(10)),
+            assistant(moment(10, 5), text("still working")),
+            user(moment(10, 20), "go", origin={"kind": "human"}),
+        ],
+    )
+
+    run = run_of(tmp_path)
+
+    assert run.waiting == ()
+
+
 def test_missing_projects_folder_is_reported_without_its_path(tmp_path):
     with pytest.raises(NumbersNotAvailable, match="^no transcripts in config$"):
         run_of(tmp_path / "config")

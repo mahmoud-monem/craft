@@ -1,3 +1,4 @@
+import pytest
 from run_report.dispatch import Role
 from run_report.prices import Tokens
 from run_report.run_numbers import Sizes, Tasks, measure
@@ -271,6 +272,64 @@ def test_fix_rounds_are_the_re_reviews_of_tasks_that_have_a_verdict():
         make_dispatch(Role.RE_REVIEW, task="1", verdict="approve"),
         make_dispatch(Role.RE_REVIEW, task="1", verdict=None),
         make_dispatch(Role.RE_REVIEW, task=None, verdict="approve"),
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks.fix_rounds == 2
+
+
+def test_second_reviewer_of_the_same_commits_is_not_another_fix_round():
+    run = make_run(
+        make_dispatch(
+            Role.RE_REVIEW, task="1", commit_range="aaaaaaa..bbbbbbb", verdict="approve"
+        ),
+        make_dispatch(
+            Role.RE_REVIEW, task="1", commit_range="aaaaaaa..bbbbbbb", verdict="approve"
+        ),
+        make_dispatch(Role.FIRST_BUILD, task="1"),
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks.fix_rounds == 1
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "passed"),
+    [
+        ("approve", "changes-required", 0),
+        ("approve", "approve", 1),
+        (None, "approve", 1),
+        (None, None, 0),
+    ],
+    ids=["second-wants-changes", "both-approve", "first-without-verdict", "no-verdict"],
+)
+def test_task_passed_when_every_verdict_on_its_first_commits_approves(first, second, passed):
+    commits = "aaaaaaa..bbbbbbb"
+    run = make_run(
+        make_dispatch(
+            Role.FIRST_REVIEW, task="1", span=hours(9, 10), commit_range=commits, verdict=first
+        ),
+        make_dispatch(
+            Role.FIRST_REVIEW, task="1", span=hours(10, 11), commit_range=commits, verdict=second
+        ),
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks.passed_first_review == passed
+
+
+def test_re_reviews_of_different_commits_are_fix_rounds_of_their_own():
+    run = make_run(
+        make_dispatch(
+            Role.RE_REVIEW, task="1", commit_range="aaaaaaa..bbbbbbb", verdict="approve"
+        ),
+        make_dispatch(
+            Role.RE_REVIEW, task="1", commit_range="bbbbbbb..ccccccc", verdict="approve"
+        ),
+        make_dispatch(Role.FIRST_BUILD, task="1"),
     )
 
     numbers = measure(run, NO_SLEEP, {})

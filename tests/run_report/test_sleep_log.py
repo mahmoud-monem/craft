@@ -96,6 +96,20 @@ def test_each_sleep_ends_at_its_own_wake():
     assert asleep.spans == (Span(at(10), at(10, 15)), Span(at(11), at(11, 15)))
 
 
+def test_new_start_of_the_power_daemon_ends_a_sleep():
+    power_log = log(
+        line(8, 0, "Assertions"),
+        line(9, 30, "Sleep"),
+        line(10, 0, "Start"),
+        line(11, 0, "Sleep"),
+        line(11, 15, "Wake"),
+    )
+
+    asleep = asleep_during(power_log, Span(at(9), at(12)))
+
+    assert asleep.spans == (Span(at(9, 30), at(10)), Span(at(11), at(11, 15)))
+
+
 def test_dark_wake_without_a_sleep_counts_nothing():
     power_log = log(
         line(8, 0, "Assertions"),

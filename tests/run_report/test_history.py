@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -142,3 +143,83 @@ def test_history_in_a_folder_that_cannot_be_written_is_refused(tmp_path):
         folder.chmod(0o700)
 
     assert path.read_bytes() == b"earlier\n"
+
+
+SLEEP_KNOWN = Hours(total=8.0, agents=2.0, asleep=1.0, waiting=3.0, other=2.0)
+SLEEP_UNKNOWN = Hours(total=8.0, agents=3.0, asleep=None, waiting=3.0, other=2.0)
+
+
+def measured_twice(tmp_path, earlier: RunNumbers, later: RunNumbers) -> dict:
+    """The one line that is left after the run was recorded with each of the two."""
+    history = HistoryFile(tmp_path / "runs.jsonl")
+    history.record(TITLE, earlier)
+    history.record(TITLE, later)
+    (entry,) = entries(history.path)
+    return entry
+
+
+def test_known_hours_stay_when_the_time_asleep_is_no_longer_known(tmp_path):
+    earlier = replace(make_numbers(), hours=SLEEP_KNOWN)
+    later = replace(make_numbers(fix_rounds=4), hours=SLEEP_UNKNOWN)
+
+    entry = measured_twice(tmp_path, earlier, later)
+
+    assert entry["hours"] == {
+        "total": 8.0,
+        "agents": 2.0,
+        "asleep": 1.0,
+        "waiting": 3.0,
+        "other": 2.0,
+    }
+    assert entry["tasks"]["fix_rounds"] == 4
+
+
+def test_known_sizes_stay_when_more_of_them_are_missing_later(tmp_path):
+    earlier = replace(make_numbers(), sizes=Sizes(median=150.0, above_cap=0, missing=0))
+    later = replace(make_numbers(), sizes=Sizes(median=90.0, above_cap=0, missing=1))
+
+    entry = measured_twice(tmp_path, earlier, later)
+
+    assert entry["sizes"] == {"median": 150.0, "above_cap": 0, "missing": 0}
+
+
+def test_run_that_has_grown_by_a_day_takes_the_later_numbers(tmp_path):
+    earlier = replace(
+        make_numbers(), hours=SLEEP_KNOWN, sizes=Sizes(median=150.0, above_cap=0, missing=0)
+    )
+    later = replace(
+        make_numbers(),
+        period=Span(datetime(2026, 12, 20, 9), datetime(2026, 12, 23, 17)),
+        hours=SLEEP_UNKNOWN,
+        sizes=Sizes(median=90.0, above_cap=0, missing=1),
+    )
+
+    entry = measured_twice(tmp_path, earlier, later)
+
+    assert entry["hours"]["asleep"] is None
+    assert entry["sizes"] == {"median": 90.0, "above_cap": 0, "missing": 1}
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        "",
+        ', "hours": null, "sizes": null',
+        ', "hours": {}, "sizes": {}',
+        ', "hours": {"asleep": null}, "sizes": {"missing": null}',
+    ],
+    ids=["no-fields", "empty-fields", "no-numbers", "unknown-numbers"],
+)
+def test_earlier_line_without_these_numbers_is_replaced_by_the_later_ones(tmp_path, fields):
+    path = tmp_path / "runs.jsonl"
+    path.write_text(
+        '{"repository": "shop", "plan": "checkout",'
+        f' "first_day": "2026-12-20", "last_day": "2026-12-22"{fields}}}\n',
+        encoding="utf-8",
+    )
+
+    HistoryFile(path).record(TITLE, make_numbers())
+
+    (entry,) = entries(path)
+    assert entry["hours"]["asleep"] is None
+    assert entry["sizes"] == {"median": None, "above_cap": None, "missing": 2}

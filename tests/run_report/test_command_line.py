@@ -1,6 +1,7 @@
 import json
 import os
 import runpy
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -166,6 +167,46 @@ def test_run_over_two_sessions_prints_exactly_its_numbers(environment, plan):
     assert done.returncode == 0
 
 
+def test_run_of_one_session_prints_exactly_its_numbers(environment, tmp_path):
+    shop = init_repository(tmp_path / "shop")
+    plan_file = shop / "docs" / "dev" / "search" / "plan.md"
+    base = commit(shop, {"docs/dev/search/plan.md": "# Plan\n"})
+    task = commit(shop, {"app.py": "line\n" * 40})
+    (tmp_path / "sleep.log").write_text(
+        "2026-12-24 08:00:00 +0000 Start               \tpmset log\n", encoding="utf-8"
+    )
+    block = {"plan": str(plan_file), "workdir": shop, "output": MILLION}
+    write_session(
+        tmp_path / "config",
+        "s1",
+        {
+            "build": dispatched(moment(9), moment(10), **block),
+            "review": dispatched(
+                moment(10),
+                moment(11),
+                role="reviewer",
+                diff=f"{base}..{task}",
+                reply="VERDICT: approve",
+                **block,
+            ),
+        },
+        records=[assistant(moment(9, 30), output=MILLION)],
+    )
+
+    done = run_report(str(plan_file), environment=environment)
+
+    assert done.stdout == (
+        "Run: search (shop), 2026-12-24 to 2026-12-24\n"
+        "Time: 2.0 h in all; agents 2.0, asleep 0.0, waiting 0.0, other 0.0\n"
+        "Cost: $30 at list prices of 2026-12-24; main 10, builds 10, fixes 0, reviews 10,"
+        " re-reviews 0, branch 0, other 0\n"
+        "Tasks: 1; 1 passed its first review; 0 fix rounds\n"
+        "Size: median 40 added lines; 0 tasks above 300\n"
+    )
+    assert done.stderr == ""
+    assert done.returncode == 0
+
+
 def history(config_folder: Path) -> list[dict]:
     path = config_folder / "craft" / "runs.jsonl"
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
@@ -256,6 +297,21 @@ def test_days_of_the_run_are_those_of_the_local_time(environment, plan):
     done = run_report(str(plan), environment=environment)
 
     assert done.stdout.splitlines()[0] == "Run: feature (shop), 2026-12-24 to 2026-12-25"
+
+
+def test_start_writes_no_bytecode_of_the_modules_into_the_plugin(environment, tmp_path):
+    installed = tmp_path / "plugin" / "run_report"
+    shutil.copytree(PACKAGE, installed, ignore=shutil.ignore_patterns("__pycache__"))
+    for setting in ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX"):
+        environment.pop(setting, None)
+
+    subprocess.run(
+        [sys.executable, str(installed)], check=False, capture_output=True, env=environment
+    )
+
+    # Python caches `__main__.py` itself before the first line of it can say otherwise.
+    written = [path.name.split(".")[0] for path in installed.rglob("*.pyc")]
+    assert [module for module in written if module != "__main__"] == []
 
 
 def test_old_python_is_told_what_it_needs(monkeypatch, capsys):

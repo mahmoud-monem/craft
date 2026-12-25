@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import re
 import subprocess
 from collections.abc import Iterator
 from fnmatch import fnmatchcase
 from pathlib import Path, PurePosixPath
 
+# A range between two commit hashes, which holds the same commits at any later time.
+_FIXED_RANGE = re.compile(r"[0-9a-f]{7,64}\.{2,3}[0-9a-f]{7,64}")
 _BINARY = "-"  # what --numstat shows in place of a line count
 _UNCOUNTED_FILES = (
     "*.lock",
@@ -35,6 +38,9 @@ class GitCheckout:
         return (checkout or self._folder).name
 
     def added_lines(self, commit_range: str) -> int | None:
+        """None also for a range with a name such as HEAD, which has moved on since."""
+        if not _FIXED_RANGE.fullmatch(commit_range):
+            return None
         numstat = self._git(
             "diff",
             "--numstat",

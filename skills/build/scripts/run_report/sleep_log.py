@@ -46,8 +46,9 @@ def _sleeps(lines: Iterable[tuple[datetime, str]], open_until: datetime) -> Iter
     for at, kind in lines:
         if kind == "Sleep":
             since = since or at
-        # A DarkWake does not end a sleep: agents do not work in it.
-        elif kind == "Wake" and since:
+        # A DarkWake does not end a sleep: agents do not work in it. A Start of the power
+        # daemon does: the Mac lost power or restarted, and no Wake follows.
+        elif kind in ("Wake", "Start") and since:
             yield Span(since, at)
             since = None
     if since and since < open_until:

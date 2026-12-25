@@ -12,6 +12,8 @@ def _run() -> int:
         return 1
     # Run as a folder, Python puts the package itself on the path, not its parent.
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    # The report changes nothing but the history file, so it leaves no cache in the plugin.
+    sys.dont_write_bytecode = True
     from run_report.cli import main
 
     return main(sys.argv[1:], os.environ)

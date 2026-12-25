@@ -181,6 +181,7 @@ def _waiting(records: Sequence[_Record], window: Span) -> Iterator[Span]:
         elif record.get("subtype") == "turn_duration":
             turn_ended = None if record.get("pendingBackgroundAgentCount") else _time(record)
         elif record["type"] == "assistant":
+            turn_ended = None  # the session works again
             for block in _blocks(record):
                 if block.get("type") == "tool_use" and block.get("name") == _ASK_TOOL:
                     asked[block["id"]] = _time(record)
@@ -188,9 +189,13 @@ def _waiting(records: Sequence[_Record], window: Span) -> Iterator[Span]:
             for block in _blocks(record):
                 if block.get("type") == "tool_result" and block.get("tool_use_id") in asked:
                     yield Span(asked.pop(block["tool_use_id"]), _time(record))
-            if turn_ended and (record.get("origin") or {}).get("kind") == "human":
+            # A record of neither kind, such as the summary of a compacted session, is
+            # not the user's and changes nothing.
+            origin = (record.get("origin") or {}).get("kind")
+            if turn_ended and origin == "human":
                 yield Span(turn_ended, _time(record))
-            turn_ended = None
+            if origin in ("human", "task-notification"):
+                turn_ended = None
 
 
 def _may_end_a_wait_of_the_run(

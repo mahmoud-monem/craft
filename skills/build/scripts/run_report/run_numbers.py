@@ -114,21 +114,40 @@ def first_reviews(dispatches: Iterable[Dispatch]) -> dict[str, Dispatch | None]:
 
 
 def _tasks(
-    dispatches: Iterable[Dispatch], reviews_by_task: Mapping[str, Dispatch | None]
+    dispatches: Collection[Dispatch], reviews_by_task: Mapping[str, Dispatch | None]
 ) -> Tasks:
+    fix_rounds = {
+        _review_of(dispatch)
+        for dispatch in dispatches
+        if dispatch.block.role is Role.RE_REVIEW
+        and dispatch.block.task in reviews_by_task
+        and dispatch.verdict is not None
+    }
     return Tasks(
         count=len(reviews_by_task),
         passed_first_review=sum(
-            review is not None and review.verdict == APPROVE
+            review is not None and _approved(review, dispatches)
             for review in reviews_by_task.values()
         ),
-        fix_rounds=sum(
-            dispatch.block.role is Role.RE_REVIEW
-            and dispatch.block.task in reviews_by_task
-            and dispatch.verdict is not None
-            for dispatch in dispatches
-        ),
+        fix_rounds=len(fix_rounds),
     )
+
+
+def _review_of(dispatch: Dispatch) -> tuple[str | None, Role, str | int]:
+    """Equal for the reviewers who share one review, because a second one completes the
+    first over the same commits. A dispatch without a commit range stands alone."""
+    block = dispatch.block
+    return block.task, block.role, block.commit_range or id(dispatch)
+
+
+def _approved(review: Dispatch, dispatches: Collection[Dispatch]) -> bool:
+    """Say whether every verdict of this review approves, and there is one."""
+    verdicts = {
+        dispatch.verdict
+        for dispatch in dispatches
+        if _review_of(dispatch) == _review_of(review)
+    }
+    return verdicts - {None} == {APPROVE}
 
 
 def _sizes(tasks: Collection[str], added_lines: Mapping[str, int | None]) -> Sizes:
