@@ -75,6 +75,8 @@ Standing answer: on, 2026-12-25
 
 | Id | Task | Question | Choice and reason | Other options |
 |---|---|---|---|---|
+| D1 | 2 | The workflow runs on `push` and on `pull_request`, so a pull request gets two runs named `check`. Only one of them can hold the version step, and the rule for `main` asks for the name. How is the result made certain? | `push` runs on `main` only. A pull request then has one `check`, the one with the version step, and CI runs half as often. A branch without a pull request is no longer checked. | A job of its own with another name, required by a second entry in the rule for `main` |
+| D2 | 2 | The version command and `ReleaseCheck` both read the manifest. Where does that code live? | `checker/manifest.py`, one small function. | A copy in each; a public helper in the module of the check |
 
 ## Tasks
 
@@ -96,7 +98,7 @@ Standing answer: on, 2026-12-25
 - Goal: CI refuses a change of the plugin that would not reach its users.
 - Spec: R3, AC2
 - Size: ~200 lines
-- Files: create `checker/version_raise.py`, `tests/checker/test_version_raise.py`; modify `.github/workflows/check.yml`
+- Files: create `checker/version_raise.py`, `checker/manifest.py`, `tests/checker/test_version_raise.py`; modify `checker/checks/release.py`, `.github/workflows/check.yml`
 - Design: as above, C1 and C4. CI step `Version raise`, only on `pull_request`, runs `uv run --locked python -m checker.version_raise "origin/$BASE"` with `BASE` from `github.base_ref` through the environment; checkout gets `fetch-depth: 0`.
 - Pattern: none needed
 - Test cases:
