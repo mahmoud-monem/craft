@@ -80,7 +80,7 @@ def _session_parts(projects: Path, plan: Path) -> list[_SessionPart]:
 def _session_part(
     session_file: Path, contents: Mapping[str, bytes], plan: Path
 ) -> _SessionPart | None:
-    """None when no dispatch of the session names the plan."""
+    """None when no dispatch of the session, plan reviews aside, names the plan."""
     subagents = _subagent_records(contents, plan)
     every_block = {
         name: _dispatch_block(contents[name], records, plan)
