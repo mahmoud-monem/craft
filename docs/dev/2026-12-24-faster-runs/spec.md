@@ -99,7 +99,7 @@ R20 The numbers are:
 
 R21 Cost uses list prices kept in the script with the date they were read. For a model without a price the script shows its tokens and says that its cost is missing.
 
-R22 The script adds one line per run to a history file in the user's Claude configuration folder, and replaces the line when the same run is measured again. The line holds the repository's name, the plan's name, dates and numbers. It holds no code, no conversation text and no path.
+R22 The script adds one line per run to a history file in the user's Claude configuration folder, and replaces the line when the same run is measured again. Hours and sizes that were known stay when a later measurement of the same days no longer knows them. The line holds the repository's name, the plan's name, dates and numbers. It holds no code, no conversation text and no path.
 
 R23 A number that cannot be determined is shown as unknown, never as zero. When no number can be determined, the script says why. The finish phase shows that reason and goes on.
 
