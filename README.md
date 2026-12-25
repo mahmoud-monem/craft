@@ -8,7 +8,7 @@ It takes a coding task through a gated flow: brainstorm, design, spec, plan, tes
 
 ```
 business brainstorm → design brainstorm → design report [gate]
-  → spec [gate] → plan + code-level decisions [gate]
+  → spec [gate] → plan + code-level decisions → plan review [gate]
   → choice of execution mode [gate]
   → execute (test first, one fresh reviewer per task)
   → whole-branch review → pull request
@@ -25,6 +25,12 @@ Every gate waits for an explicit approval. The workflow proposes a tier for each
 State lives in files on the feature branch: the spec, the plan and its ticked tasks. A new session resumes from them.
 
 The workflow never merges. It pushes and opens a pull request only after you confirm.
+
+### Plan review
+
+Before you are asked to approve a plan, a fresh reviewer compares it with the code: paths that write the data and are missing, statements about existing behavior that are wrong, combinations of cases that are left open, and tasks that a builder could not follow. craft checks each finding, corrects the plan and tells you what changed and what it left out. When a finding would change the spec or an option you chose, it asks you first. The review runs once per plan. In the small tier it runs only when a task is marked `complex`.
+
+In one trial, the review of a plan with 23 tasks took 7 minutes and $4 at list prices. It found 8 of the 67 blocker and major problems that the run had met later. It adds to the review of each task and does not replace it.
 
 ### Standing answer
 
@@ -61,7 +67,7 @@ python3 skills/build/scripts/run_report <plan file>
 
 `<plan file>` is the plan, or the combined file, in the checkout or worktree where the run happened. The script needs Python 3.11 or later and no package. It reads the transcripts of Claude Code, so it has no numbers for a run in Antigravity.
 
-A run lasts from its first subagent to the end of its last one in each session, so the planning phases are not counted. The numbers are:
+A run lasts from its first subagent to the end of its last one in each session, so the planning phases are not counted. The plan review is left out too. The numbers are:
 
 - hours: in all, agents at work, asleep, waiting for you, and the rest. Time asleep comes from the sleep log of macOS; without that log, or when it no longer reaches back to the start of the run, it is unknown, and the other times may include sleep;
 - cost at list prices, with the date they were read: main session, builds, fix rounds, reviews, re-reviews, branch review and other subagents;
@@ -138,7 +144,7 @@ When a subagent replies `NO BRIEF`, this permission is missing.
 
 #### Models behind a gateway
 
-In phase 5, craft proposes a model for the builder and one for the reviewer, from what each model alias (`haiku`, `sonnet`, `opus`, `fable`) points to on your machine. In inline mode it proposes only the reviewer's. You confirm or change the pick together with the choice of mode. craft's dispatch can name only an alias, so a model behind a gateway such as LiteLLM is reachable only through an alias that points to it. Map the alias in `~/.claude/settings.json`:
+In phase 5, craft proposes a model for the builder and one for the reviewer, from what each model alias (`haiku`, `sonnet`, `opus`, `fable`) points to on your machine. In inline mode it proposes only the reviewer's. The plan review of phase 4 runs on `opus` without a question, unless a variable maps `opus` to another model or forces one model on every subagent. You confirm or change the pick together with the choice of mode. craft's dispatch can name only an alias, so a model behind a gateway such as LiteLLM is reachable only through an alias that points to it. Map the alias in `~/.claude/settings.json`:
 
 ```json
 {

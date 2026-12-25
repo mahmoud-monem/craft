@@ -60,9 +60,11 @@ def test_builder_and_reviewer_files_must_run_at_high_effort(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "phase_file", ["standing-answer.md", "multi-repo.md"], ids=["standing-answer", "multi-repo"]
+    "build_file",
+    ["phases/standing-answer.md", "phases/multi-repo.md", "briefs/plan-reviewer.md"],
+    ids=["standing-answer", "multi-repo", "plan-reviewer"],
 )
-def test_plugin_without_a_phase_file_of_its_own_is_reported(tmp_path, phase_file):
+def test_plugin_without_a_file_of_the_build_skill_is_reported(tmp_path, build_file):
     write_tree(tmp_path, {"skills/build/phases/small.md": "# Small tier\n"})
 
     violations = run_checks(config.build_checks(), Repo(tmp_path))
@@ -70,5 +72,5 @@ def test_plugin_without_a_phase_file_of_its_own_is_reported(tmp_path, phase_file
     assert [
         violation.message
         for violation in violations
-        if violation.path == Path("skills/build/phases") / phase_file
+        if violation.path == Path("skills/build") / build_file
     ] == ["required file is missing"]
