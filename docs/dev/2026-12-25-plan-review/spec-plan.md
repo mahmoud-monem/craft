@@ -88,7 +88,7 @@ Standing answer: on, 2026-12-25
 
 ## Tasks
 
-### Task 1 — The run report leaves out a plan review  `[ ]`
+### Task 1 — The run report leaves out a plan review  `[x]`
 - Goal: a plan review does not change the numbers of a run.
 - Spec: R7, AC4, AC5
 - Size: ~90 lines
