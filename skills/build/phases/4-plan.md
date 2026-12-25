@@ -34,7 +34,7 @@ Turn the spec into ordered tasks, and settle the code-level design with the user
    - Correct the plan for each finding that holds. One that needs a change to the spec, or to an option the user chose, is a question instead.
    - Write `Plan review: <date>, <n> findings` into the header. Write each finding you left out, with your reason, and each open question into the section "Plan review". Commit all of it together, before you ask anything.
    A later change to the plan starts no new review.
-9. Ask each open question of the section "Plan review" first. The answer approves that change: write it into the spec and the plan, take the question out, and commit. The gate of the spec does not repeat. Then give the user the path, a short summary, how many findings the review had and what they changed, and each finding you left out. Ask them to read the plan and approve. **Gate.**
+9. Ask each open question of the section "Plan review" first. The answer approves that change: write it into the spec and the plan, take the question out, and commit. The gate of the spec does not repeat. When the user declines it, the spec stays as it is: write the question as a finding you left out, with the user's reason, and commit. Then give the user the path, a short summary, how many findings the review had and what they changed, and each finding you left out. Ask them to read the plan and approve. **Gate.**
 
 ## Plan review
 
@@ -50,8 +50,9 @@ SPEC: <the spec>
 PLAN: <the plan>
 ```
 
-- Model: `opus`. When `ANTHROPIC_DEFAULT_OPUS_MODEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set, choose as the paragraph "Models" of [phase 5](5-execute.md) says for a `complex` task. On Antigravity pass none.
-- `NO BRIEF`, or a model that does not exist: do what the skill file and section 4 of phase 5 say. Any other review without a verdict: dispatch it once more. When that fails too, write `Plan review: failed, <reason>` into the header, commit it, and say so at the gate.
+- Model: `opus`. First run the `printenv` command of the paragraph "Models" of [phase 5](5-execute.md). When it shows `ANTHROPIC_DEFAULT_OPUS_MODEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, choose as that paragraph says for a `complex` task. On Antigravity pass none.
+- `NO BRIEF`: do what the skill file says. A model that does not exist: tell the user and ask for another alias; when `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is `1`, say that `CLAUDE_CODE_SUBAGENT_MODEL` names it instead.
+- Any other review without a verdict: dispatch it once more. When that fails too, write `Plan review: failed, <reason>` into the header, commit it, and say so at the gate.
 
 ## Template
 
