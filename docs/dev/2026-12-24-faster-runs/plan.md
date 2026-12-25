@@ -317,7 +317,7 @@ Standing answer: on, 2026-12-25. The user also approved the push of `feat/faster
 - References: core.md, git-github.md.
 - Complexity: normal. Depends on: 9.
 
-### Task 10 — README  `[ ]`
+### Task 10 — README  `[x]`
 - Goal: the README says what changed for the user.
 - Spec: R7, R15, R21, R22, AC16.
 - Size: ~45 lines.
