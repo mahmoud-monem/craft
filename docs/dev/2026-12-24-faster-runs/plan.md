@@ -242,7 +242,7 @@ RunNumbers(period, hours, cost, tasks, sizes)
 - References: core.md.
 - Complexity: normal. Depends on: none.
 
-### Task 7 — Execute rules  `[ ]`
+### Task 7 — Execute rules  `[x]`
 - Goal: phase 5 asks for missing keys, runs real-service checks in time and splits a task that grows.
 - Spec: R2 (facts reach the builder), R6, R9, R10, AC4 (keys), AC6, AC10.
 - Size: ~50 lines.
