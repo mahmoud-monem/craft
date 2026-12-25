@@ -46,12 +46,12 @@ README.md                          changed  describes the review
 
 No class is added.
 
-- D1 A brief of its own, not a third scope of `reviewer.md`: it has no diff and no references to read, and it checks other things. The agent is the existing `reviewer`, which only follows its brief, so the always-on files stay as they are.
-- D2 The dispatch block says `ROLE: plan-reviewer`. `parse` sets `is_plan_review` and keeps the role `OTHER`. `_session_part` drops these files before anything else looks at them. `None` from `parse` is not enough: a prompt without a plan counts as `other` when it starts inside a run. A new `Role` is not wanted: the history file writes one entry per role, so every line would get an empty one.
-- D3 No second review of the corrections. The user reads the plan next, and every task still gets its own review.
-- D4 With several repositories there is one plan review. `WORKDIR` is the home, and a `REPOS` line names the other checkouts, as in a branch review. The reviewer reads the rule files of every checkout, and the paths of a task belong to its `Repo`. A checkout it cannot read is a blocker finding.
-- D5 The state is one line in the header of the plan: `Plan review: open`, `<date>, <n> findings`, `none` (small tier without a `complex` task) or `failed, <reason>`. State lives in files, as for the status.
-- D6 The model is `opus` without a question. Only when a variable maps `opus` to another model, or forces one model on every subagent, craft follows the paragraph "Models" of phase 5.
+- C1 A brief of its own, not a third scope of `reviewer.md`: it has no diff and no references to read, and it checks other things. The agent is the existing `reviewer`, which only follows its brief, so the always-on files stay as they are.
+- C2 The dispatch block says `ROLE: plan-reviewer`. `parse` sets `is_plan_review` and keeps the role `OTHER`. `_session_part` drops these files before anything else looks at them. `None` from `parse` is not enough: a prompt without a plan counts as `other` when it starts inside a run. A new `Role` is not wanted: the history file writes one entry per role, so every line would get an empty one.
+- C3 No second review of the corrections. The user reads the plan next, and every task still gets its own review.
+- C4 With several repositories there is one plan review. `WORKDIR` is the home, and a `REPOS` line names the other checkouts, as in a branch review. The reviewer reads the rule files of every checkout, and the paths of a task belong to its `Repo`. A checkout it cannot read is a blocker finding.
+- C5 The state is one line in the header of the plan: `Plan review: open`, `<date>, <n> findings`, `none` (small tier without a `complex` task) or `failed, <reason>`. State lives in files, as for the status.
+- C6 The model is `opus` without a question. Only when a variable maps `opus` to another model, or forces one model on every subagent, craft follows the paragraph "Models" of phase 5.
 
 ## Commands and conventions
 
@@ -77,7 +77,7 @@ No class is added.
 |---|---|---|---|---|---|
 | RC1 | In a scratch repository, commit a draft plan with `Plan review: open` that misses a second path which writes the data. Resume with `/craft:build plan` headless. Expect one plan review before the gate, a commit that adds the second path, and a gate message that names the finding (AC2, AC6). | 2 | nothing | craft | passed, 2026-12-25 |
 | RC3 | In a scratch repository with an approved spec and no plan, run `/craft:build plan` headless. Expect the commit of the draft, then the plan review, then the question for approval (AC1). | 2 | nothing | craft | passed, 2026-12-25 |
-| RC2 | In the small tier, write the combined file once with a `complex` task and once without. Expect a plan review only in the first (AC3). | 2 | nothing | craft | passed, 2026-12-25 |
+| RC2 | In the small tier, write the combined file once with a `complex` task and once without. Expect a plan review only in the first (AC3). | 2 | nothing | craft | open |
 
 ## Decisions taken
 
@@ -94,7 +94,7 @@ Standing answer: on, 2026-12-25
 - Spec: R7, AC4, AC5
 - Size: ~90 lines
 - Files: modify `skills/build/scripts/run_report/dispatch.py`, `skills/build/scripts/run_report/transcripts.py`, `tests/run_report/test_dispatch.py`, `tests/run_report/test_transcripts.py`, and `tests/run_report/session_files.py` when its helper cannot write another role
-- Design: as D2. `_session_part` leaves these files out of `blocks`, so they reach neither `naming`, nor the shape check, nor `without_plan`.
+- Design: as C2. `_session_part` leaves these files out of `blocks`, so they reach neither `naming`, nor the shape check, nor `without_plan`.
 - Pattern: none needed
 - Test cases:
   - unit: `ROLE: plan-reviewer` gives `is_plan_review`; every other role does not
@@ -200,4 +200,4 @@ The verdict is `changes-required` when any blocker or major finding exists.
 
 ## Plan review
 
-All 15 findings of 2026-12-25 hold and are corrected above (2 blockers, 8 major, 5 minor). One was solved in another way than the reviewer proposed: a flag on the dispatch block instead of a new `Role`, with the reason in D2.
+All 15 findings of 2026-12-25 hold and are corrected above (2 blockers, 8 major, 5 minor). One was solved in another way than the reviewer proposed: a flag on the dispatch block instead of a new `Role`, with the reason in C2.
