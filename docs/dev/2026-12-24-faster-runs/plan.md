@@ -268,7 +268,7 @@ Standing answer: on, 2026-12-25. The user also approved the push of `feat/faster
 - References: core.md.
 - Complexity: normal. Depends on: 6.
 
-### Task 8 — Standing answer  `[ ]`
+### Task 8 — Standing answer  `[x]`
 - Goal: with the standing answer on, craft decides inside its limits, logs each decision, and redesigns a stuck task once.
 - Spec: R7, R11, R12, R13, AC4 (offer), AC7, AC8, AC9.
 - Size: ~80 lines.
