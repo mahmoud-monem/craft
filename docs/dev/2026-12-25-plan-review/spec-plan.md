@@ -19,7 +19,7 @@ R4 The review runs once per plan. Neither the corrections nor a later change to 
 R5 The full tier always has this review. The small tier has it when a task is marked `complex`. When the first `complex` task appears through a change at the gate, the review runs then, because none has run. In phase 5 no plan review starts: every task gets its own review there.
 R6 The reviewer runs on the strongest Claude model that can be placed, normally `opus`.
 R7 A plan review belongs to planning, so the run report leaves it out: it does not start a run, and its time and cost are not counted.
-R8 The plan records the state of its review, each finding that craft left out with the reason, and each question that is still open. It does so before craft asks anything. A session that resumes a draft whose review is still open runs the review before the gate.
+R8 The plan records the state of its review, each finding that craft left out with the reason, and each question that is still open. It does so before craft asks anything. A session that resumes a draft whose review is still open runs the review before the gate. A missing line counts as open in a plan, and in a combined file with a `complex` task.
 
 AC1 In the full tier, the session dispatches the plan review after the commit of the draft and before it asks for approval (R1, R5).
 AC2 When the review names a writer that the plan missed, the plan that the user is asked to approve covers it, and the message at the gate says so (R2).
@@ -86,6 +86,7 @@ Standing answer: on, 2026-12-25
 | Id | Task | Question | Choice and reason | Other options |
 |---|---|---|---|---|
 | D1 | 2 | When does craft write the result of the review into the plan, when a finding needs an answer of the user? | Before it asks. In the first trial of RC1 the session asked first, and the file still said `Plan review: open`. A session that ends there loses the findings and pays for the review again (R4, R8). The question stays in the section "Plan review" until it is answered, and step 9 asks it, also in a later session | Ask first and record afterwards, as the plan said; keep a second file for the findings |
+| D2 | 2 | What does craft do with a draft that has no `Plan review` line, such as one of an earlier version? | It counts as open, so the review runs. R5 says that the full tier always has it, and nothing would tell the user that it was skipped | Go to the gate and say that the plan was not reviewed |
 
 ## Tasks
 
