@@ -7,7 +7,7 @@ Versions before 1.5.0 had no number when they were merged. Their numbers were gi
 ## 1.5.0 - 2026-12-25
 
 - **Plan review.** A fresh reviewer compares the plan with the code before you approve it: always in the full tier, and in the small tier when a task is complex. ([#7](https://github.com/mahmoud-monem/craft/pull/7))
-- The plugin has a version number. An installed craft updates when this number goes up, and no longer with every commit.
+- The plugin has a version number. On Claude Code an installed craft updates when this number goes up, and no longer with every commit.
 
 ## 1.4.0 - 2026-12-25
 

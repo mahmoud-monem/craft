@@ -110,7 +110,7 @@ claude plugin marketplace update craft
 claude plugin update craft@craft
 ```
 
-An update arrives when the version of craft goes up. The [changelog](CHANGELOG.md) says what changed.
+An update arrives only when the version of craft goes up. The [changelog](CHANGELOG.md) says what changed.
 
 Turn it off and on again without removing it:
 
@@ -214,7 +214,7 @@ skills/
   scout/                investigator dispatch rules and brief
 checker/, tests/        checks of the plugin's files and version; tests of them and of the run report
 pyproject.toml, uv.lock Python project of the checker
-.github/workflows/      CI: runs the tests and the checker
+.github/                CI, which runs the tests and the checker, and the pull-request template
 docs/ARCHITECTURE.md    how the plugin is built, and why
 docs/dev/               specs and plans for this repository
 CHANGELOG.md            what changed in each version

@@ -40,7 +40,7 @@ skills                skills/build    skills/debug    skills/scout
 Rules of this layout:
 
 - **A skill stands alone.** Every file it reads is in its own folder and linked relatively, so no path depends on the machine or the harness.
-- **One source for two harnesses.** Skills name actions ("dispatch a subagent"), and the always-on text says which tool that is. The agent files hold only tools, model and effort, and point to the brief that the dispatch names.
+- **One source for two harnesses.** Skills name actions ("dispatch a subagent"), and the always-on text says which tool that is. The agent files hold only settings, such as the tools, the model and a turn limit, and send the subagent to the brief that its dispatch names.
 - **One text exists twice:** the always-on text, because each harness loads it from another place. The checker fails when the two differ.
 
 ## How a run goes
@@ -69,14 +69,14 @@ task loop:  build one task, test first --> fresh review --> tick in the plan
 
 ## Subagents
 
-A dispatch is a fixed block of paths: brief, checkout, spec, plan, task, references. It holds no file content, so the main session does not pay for text that only the subagent needs. A subagent that cannot read its brief answers `NO BRIEF` and stops.
+A dispatch is a fixed block. In `build` it holds paths: brief, checkout, spec, plan, task, references. A fix round adds the findings to fix. In `scout` it holds the path of the brief, the goal, what is known, where to look and the questions. No block holds the content of a file, so the main session does not pay for text that only the subagent needs. A subagent that cannot read its brief answers `NO BRIEF` and stops.
 
 | Role | Changes files | Gets | Returns |
 |---|---|---|---|
 | scout | no | A question and what is known | Facts with file and line |
 | builder | yes | One task, or the findings to fix | A status and a commit |
 | reviewer | no | A diff, the plan and the references | Findings and a verdict |
-| plan reviewer | no | The spec, the plan and the code | Findings |
+| plan reviewer | no | The spec, the plan and the code | Findings and a verdict |
 
 A builder is never resumed, because its whole context would be paid for again. A fix round starts a new one.
 
@@ -126,5 +126,5 @@ transcripts.py --> run.py --> run_numbers.py --> summary.py   what the user sees
 | One fresh reviewer per task, and one for the whole branch | It costs less than one reviewer per principle, and in a trial it found the defects that were planted |
 | A new session after a full plan | The planning session is large, and each turn pays for all of it again |
 | The plan is reviewed before its approval | About half of the serious findings in measured runs came from gaps in the plan |
-| The user's own rules win over the references | The plugin serves projects that already have conventions |
-| A version number that every change of the plugin raises | People can say what they run, and a merged change reaches them without a separate release |
+| The rules and conventions of the project win over the references | The plugin serves projects that already have their own |
+| A version number that every change of the plugin raises | People can say what they run, and on Claude Code a merged change reaches them without a separate release |

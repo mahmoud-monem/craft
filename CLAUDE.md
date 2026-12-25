@@ -19,7 +19,7 @@ uvx ruff check checker tests skills/build/scripts
 ## Rules that are easy to break
 
 - **This repository is public.** No name of a private product, no path inside a home folder, no text from a transcript.
-- **A change of the plugin raises the version** in `.claude-plugin/plugin.json` and adds an entry to `CHANGELOG.md`. Otherwise it reaches no user.
+- **A change of the plugin raises the version** in `.claude-plugin/plugin.json` and adds an entry to `CHANGELOG.md`. Otherwise it does not reach an installed craft on Claude Code.
 - **The always-on text exists twice.** Change `rules/AGENTS.md` and `claude/output-styles/craft.md` together. The checker compares them.
 - **A skill reads only files in its own folder,** by relative links.
 - **Files have line budgets** in `checker/config.py`. Shorten the text before you raise a budget.

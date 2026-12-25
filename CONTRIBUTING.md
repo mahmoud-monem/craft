@@ -56,14 +56,14 @@ Run it on the old text and on the new one, and write both results into the commi
 
 ## Versions and changelog
 
-The version is in `.claude-plugin/plugin.json` and nowhere else. An installed craft updates only when it goes up, so a change that is merged under the old number reaches nobody.
+The version is in `.claude-plugin/plugin.json` and nowhere else. On Claude Code an installed craft updates only when it goes up, so a change that is merged under the old number reaches nobody there. On Antigravity an update is a `git pull`, which brings every change.
 
 A pull request that changes a file in `skills/`, `claude/`, `rules/`, `.claude-plugin/` or `.antigravity-plugin/` raises the version:
 
 | Part | Raise it when |
 |---|---|
 | major | A plan approved with the version before cannot be continued, or a skill is renamed or removed |
-| minor | craft does something new, or does something differently |
+| minor | New behavior |
 | patch | A fix, or clearer wording for the same behavior |
 
 Add an entry at the top of [CHANGELOG.md](CHANGELOG.md) in the same pull request:
