@@ -57,6 +57,18 @@ def test_builder_and_reviewer_files_must_run_at_high_effort(tmp_path):
     ]
 
 
+def test_plugin_without_the_standing_answer_phase_file_is_reported(tmp_path):
+    write_tree(tmp_path, {"skills/build/phases/small.md": "# Small tier\n"})
+
+    violations = run_checks(config.build_checks(), Repo(tmp_path))
+
+    assert [
+        violation.message
+        for violation in violations
+        if violation.path == Path("skills/build/phases/standing-answer.md")
+    ] == ["required file is missing"]
+
+
 def test_plugin_without_the_multi_repo_phase_file_is_reported(tmp_path):
     write_tree(tmp_path, {"skills/build/phases/small.md": "# Small tier\n"})
 
