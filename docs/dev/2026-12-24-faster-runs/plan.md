@@ -305,8 +305,8 @@ Standing answer: on, 2026-12-25. The user also approved the push of `feat/faster
 - Goal: a new session finds a draft pull request that still waits for a check, and finishes it.
 - Spec: R16.
 - Size: ~5 lines.
-- Files: modify `skills/build/SKILL.md` (section 1, the list of resume points).
-- Design: one more resume point after "every task ticked and no pull request": every task is ticked, the pull request of the branch is a draft or its title starts with `WIP`, and a check of the plan is still open. It leads to the real-service checks of phase 6 and to the rules there about a draft whose last check passes. The sentence names the step by its content or its number, as the file does elsewhere. No rule of phase 6 is repeated.
+- Files: modify `skills/build/SKILL.md` (section 1, the list of resume points), `skills/build/phases/multi-repo.md` (its own resume rule, which names only a repository without a pull request).
+- Design: one more resume point after "every task ticked and no pull request": every task is ticked, the pull request of the branch is a draft or its title starts with `WIP`, and a check of the plan is still open. It leads to the real-service checks of phase 6 and to the rules there about a draft whose last check passes. The sentence names the step by its content or its number, as the file does elsewhere. It does not repeat the branch review, and no rule of phase 6 is written twice. In `multi-repo.md` the same point holds for the drafts of all repositories of the plan.
 - Pattern: none needed.
 - Test cases:
   - unit: the checker passes (budget, links).
