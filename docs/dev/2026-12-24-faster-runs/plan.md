@@ -40,7 +40,7 @@ Spec: docs/dev/2026-12-24-faster-runs/spec.md. Status: approved.
 
 | Id | Do this, and expect this | After task | Needs | Who | Result |
 |---|---|---|---|---|---|
-| RC1 | Run the script on the longest measured run. Expect 23 tasks, 5 passed first reviews, and hours and cost that agree with the spec's Context, or a named reason for each difference. | 5b | The owner's transcripts | craft | passed, 2026-12-24, after Task 5b. 23 tasks, 5 passed first reviews, 48.9 h, $220; see below |
+| RC1 | Run the script on the longest measured run. Expect 23 tasks, 5 passed first reviews, and hours and cost that agree with the spec's Context, or a named reason for each difference. | 5b | The owner's transcripts | craft | passed, 2026-12-25, last run after the fixes of the branch review. 23 tasks, 5 passed first reviews, 48.9 h, $220; see below |
 
 RC1 failed at first, after Task 5, because dark wake counted as awake; Task 5b corrected it. The differences that are left, against the numbers in the spec:
 
