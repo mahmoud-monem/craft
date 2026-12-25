@@ -8,7 +8,7 @@ Spec: docs/dev/2026-12-24-faster-runs/spec.md. Status: approved.
 - Structure: `uv run python -m checker .`
 - Lint: `uvx ruff check checker tests skills/build/scripts`
 - Manifest: `claude plugin validate .`
-- Trials: headless `claude -p` sessions on Sonnet in scratch repositories, with this checkout loaded by `--plugin-dir` and the installed `craft@craft` disabled for the session through `--settings`. Independent trials run at the same time, at most three at once.
+- Trials: headless `claude -p` sessions on Sonnet in scratch repositories, with this checkout loaded by `--plugin-dir` and the installed `craft@craft` disabled for the session through `--settings`. Independent trials run at the same time, at most three at once. The commit message records the result of each trial before and after the change, by acceptance criterion.
 
 ## Conventions
 
@@ -225,7 +225,7 @@ RunNumbers(period, hours, cost, tasks, sizes)
 - References: core.md, testing.md, stacks/python.md.
 - Complexity: normal. Depends on: 5.
 
-### Task 6 — Planning rules  `[ ]`
+### Task 6 — Planning rules  `[x]`
 - Goal: a plan holds small tasks, measured facts, interaction cases, writers and real-service checks.
 - Spec: R1 to R5, AC1, AC2, AC3.
 - Size: ~50 lines.
