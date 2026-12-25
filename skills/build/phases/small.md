@@ -10,7 +10,7 @@ One component and at most three tasks. Three gates: the design report, the combi
 4. **Execute.** Read [5-execute.md](5-execute.md) and follow it, with the combined file as both `SPEC` and `PLAN`.
 5. **Finish.** When every task is ticked, and not earlier, read [6-finish.md](6-finish.md) and follow it.
 
-When a fourth task or a second component appears, stop and propose the full tier.
+When a fourth task or a second component appears, stop and propose the full tier. A part that phase 5 splits off a task, such as `Task 2b`, does not count as a fourth task.
 
 ## Design report, short form
 
