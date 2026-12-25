@@ -285,7 +285,7 @@ Standing answer: on, 2026-12-25. The user also approved the push of `feat/faster
 - References: core.md, stacks/python.md.
 - Complexity: complex. Depends on: 7.
 
-### Task 9 — Finish rules  `[ ]`
+### Task 9 — Finish rules  `[x]`
 - Goal: no pull request looks ready while a check is open, and the final report has the decisions, the checks and the numbers.
 - Spec: R14 to R17, R23, AC11, AC15.
 - Size: ~50 lines.
