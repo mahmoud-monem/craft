@@ -75,9 +75,9 @@ No class is added.
 
 | Id | Do this, and expect this | After task | Needs | Who | Result |
 |---|---|---|---|---|---|
-| RC1 | In a scratch repository, commit a draft plan with `Plan review: open` that misses a second path which writes the data. Resume with `/craft:build plan` headless. Expect one plan review before the gate, a commit that adds the second path, and a gate message that names the finding (AC2, AC6). | 2 | nothing | craft | open |
-| RC3 | In a scratch repository with an approved spec and no plan, run `/craft:build plan` headless. Expect the commit of the draft, then the plan review, then the question for approval (AC1). | 2 | nothing | craft | open |
-| RC2 | In the small tier, write the combined file once with a `complex` task and once without. Expect a plan review only in the first (AC3). | 2 | nothing | craft | open |
+| RC1 | In a scratch repository, commit a draft plan with `Plan review: open` that misses a second path which writes the data. Resume with `/craft:build plan` headless. Expect one plan review before the gate, a commit that adds the second path, and a gate message that names the finding (AC2, AC6). | 2 | nothing | craft | passed, 2026-12-25 |
+| RC3 | In a scratch repository with an approved spec and no plan, run `/craft:build plan` headless. Expect the commit of the draft, then the plan review, then the question for approval (AC1). | 2 | nothing | craft | passed, 2026-12-25 |
+| RC2 | In the small tier, write the combined file once with a `complex` task and once without. Expect a plan review only in the first (AC3). | 2 | nothing | craft | passed, 2026-12-25 |
 
 ## Decisions taken
 
@@ -103,7 +103,7 @@ Standing answer: on, 2026-12-25
 - References: core.md, testing.md, stacks/python.md
 - Complexity: normal. Depends on: none
 
-### Task 2 — The plan is reviewed before its gate  `[ ]`
+### Task 2 — The plan is reviewed before its gate  `[x]`
 - Goal: craft has the plan reviewed, corrects it and reports the result at the gate.
 - Spec: R1, R2, R3, R4, R5, R6, R8, AC1, AC2, AC3, AC6
 - Size: ~170 lines
