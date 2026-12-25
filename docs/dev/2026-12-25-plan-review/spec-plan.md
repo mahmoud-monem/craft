@@ -19,7 +19,7 @@ R4 The review runs once per plan. Neither the corrections nor a later change to 
 R5 The full tier always has this review. The small tier has it when a task is marked `complex`. When the first `complex` task appears through a change at the gate, the review runs then, because none has run. In phase 5 no plan review starts: every task gets its own review there.
 R6 The reviewer runs on the strongest Claude model that can be placed, normally `opus`.
 R7 A plan review belongs to planning, so the run report leaves it out: it does not start a run, and its time and cost are not counted.
-R8 The plan records the state of its review, and each finding that craft left out with the reason. A session that resumes a draft whose review is still open runs the review before the gate.
+R8 The plan records the state of its review, each finding that craft left out with the reason, and each question that is still open. It does so before craft asks anything. A session that resumes a draft whose review is still open runs the review before the gate.
 
 AC1 In the full tier, the session dispatches the plan review after the commit of the draft and before it asks for approval (R1, R5).
 AC2 When the review names a writer that the plan missed, the plan that the user is asked to approve covers it, and the message at the gate says so (R2).
@@ -31,7 +31,7 @@ AC6 A new session that resumes a draft with `Plan review: open` runs the review 
 ## Design
 
 ```
-phase 4    self-check → commit the draft → plan review → questions → correct, commit → gate
+phase 4    self-check → commit the draft → plan review → correct, record, commit → questions → gate
 small tier the same, only when a task is `complex`
 
 briefs/plan-reviewer.md            new      what the reviewer reads, checks and reports
@@ -85,6 +85,7 @@ Standing answer: on, 2026-12-25
 
 | Id | Task | Question | Choice and reason | Other options |
 |---|---|---|---|---|
+| D1 | 2 | When does craft write the result of the review into the plan, when a finding needs an answer of the user? | Before it asks. In the first trial of RC1 the session asked first, and the file still said `Plan review: open`. A session that ends there loses the findings and pays for the review again (R4, R8). The question stays in the section "Plan review" until it is answered, and step 9 asks it, also in a later session | Ask first and record afterwards, as the plan said; keep a second file for the findings |
 
 ## Tasks
 
@@ -108,7 +109,7 @@ Standing answer: on, 2026-12-25
 - Size: ~170 lines
 - Files: create `skills/build/briefs/plan-reviewer.md`; modify `skills/build/SKILL.md`, `skills/build/phases/4-plan.md`, `skills/build/phases/small.md`, `checker/config.py`, `tests/checker/test_integration.py`, `README.md`
 - Design:
-  - `4-plan.md`: step 7 commits the draft with `Plan review: open`, step 8 is the review, step 9 is the gate. The text of step 8 and the block are under Code. The template gets the header line and the section "Plan review" (`<each finding left out, with the reason, or "nothing left out">`).
+  - `4-plan.md`: step 7 commits the draft with `Plan review: open`, step 8 is the review, step 9 asks its open questions and is the gate. The text of both steps and the block are under Code. The template gets the header line and the section "Plan review" (`<each finding left out, with the reason, and each open question; or "nothing left out">`).
   - `small.md`: the header line in the template. In step 3, after the commit: when a task is `complex`, do step 8 of `4-plan.md`. The rule of R5 for a first `complex` task at the gate. When a correction adds a fourth task, the existing rule holds: propose the full tier.
   - `SKILL.md`, resume list: a draft whose header says `Plan review: open` gets the review first, then its gate.
   - `checker/config.py`: the brief joins `REQUIRED_FILES`. The test for a missing phase file takes a path, so that it also covers this brief.
@@ -122,15 +123,15 @@ Standing answer: on, 2026-12-25
 - Complexity: complex. Depends on: 1
 - Code:
 
-Step 8 of `4-plan.md`:
+Steps 8 and 9 of `4-plan.md`:
 
 ```
 8. Have the plan reviewed, once, before the user reads it: dispatch the plan reviewer as the section "Plan review" below says. Then:
    - Check each finding against the code yourself. Measure what is marked `(unverified)`, as step 2 says.
-   - Ask the user about each finding that needs a change to the spec, or to an option the user chose. The answer approves that change: write it into the spec and the plan. The gate of the spec does not repeat.
-   - Correct the plan for every other finding that holds.
-   - Write `Plan review: <date>, <n> findings` into the header, and each finding you left out, with your reason, into the section "Plan review". Commit all of it together.
+   - Correct the plan for each finding that holds. One that needs a change to the spec, or to an option the user chose, is a question instead.
+   - Write `Plan review: <date>, <n> findings` into the header. Write each finding you left out, with your reason, and each open question into the section "Plan review". Commit all of it together, before you ask anything.
    A later change to the plan starts no new review.
+9. Ask each open question of the section "Plan review" first. The answer approves that change: write it into the spec and the plan, take the question out, and commit. The gate of the spec does not repeat. Then give the user the path, a short summary, how many findings the review had and what they changed, and each finding you left out. Ask them to read the plan and approve. **Gate.**
 ```
 
 The section "Plan review" of `4-plan.md`:
