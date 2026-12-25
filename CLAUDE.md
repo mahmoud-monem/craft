@@ -24,5 +24,5 @@ Each line is a reminder. The linked section holds the rule.
 - A change of the plugin raises its version and adds an entry to the changelog: [Versions and changelog](CONTRIBUTING.md#versions-and-changelog).
 - A changed rule is tried before and after the change, because the tests cannot show what a model does with it: [Try a rule](CONTRIBUTING.md#try-a-rule).
 - A skill reads only its own folder, names actions and not tools, and the always-on text has two copies that change together: [Parts](docs/ARCHITECTURE.md#parts).
-- The run report uses the standard library only: [Run report](docs/ARCHITECTURE.md#run-report).
+- The run report uses the standard library only ([Run report](docs/ARCHITECTURE.md#run-report)). It sends nothing over the network and keeps no path and no conversation text ([Run numbers](README.md#run-numbers)).
 - Files have line budgets, in `checker/config.py`. Shorten the text before you raise a budget.
