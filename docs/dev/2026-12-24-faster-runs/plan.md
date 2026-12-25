@@ -89,6 +89,13 @@ RunNumbers(period, hours, cost, tasks, sizes)
 
 `Title(repository, plan)` names a run in the summary and the history file.
 
+## Decisions taken
+
+Standing answer: on, 2026-12-25. The user also approved the push of `feat/faster-runs` and its pull request, once every task is ticked and phase 6 is done.
+
+| Id | Task | Question | Choice and reason | Other options |
+|---|---|---|---|---|
+
 ## Tasks
 
 ### Task 1 — Time spans and dispatch blocks  `[x]`
