@@ -41,7 +41,7 @@ When it is not clear on which side a decision falls, craft asks.
 
 ### Real-service checks
 
-Behavior that the tests cover only with a fake service, a fake model or no real rendering gets a check in the plan: what to do, what must come out, what it needs and who runs it. Craft names each missing key before execution starts, without printing a value. While a check is open, the pull request opens as a draft that lists the open checks first, and you can waive a check. Where the repository has no draft pull requests, the title starts with `WIP`. Your approval of the draft also covers marking it ready once the last open check passes, also in a later session. A failed check is fixed, and craft asks before it pushes the fix.
+Behavior that the tests cover only with a fake service, a fake model or no real rendering gets a check in the plan: what to do, what must come out, what it needs and who runs it. Craft names each missing key before execution starts, without printing a value. While a check is open, the pull request opens as a draft that lists the open checks first, and you can waive a check. Where the repository has no draft pull requests, the title starts with `WIP`. Your approval of the draft also covers marking it ready once the last open check passes, also in a later session. A failed check is fixed, and craft asks before it pushes the fix; the pull request stays a draft until the fix is pushed. A check that passed is open again when a later commit changes what it tried, and the finish phase treats it like any other open check.
 
 ### Several repositories
 
@@ -70,7 +70,7 @@ A run lasts from its first subagent to the end of its last one in each session, 
 
 A number that cannot be determined shows as unknown, never as zero. For a model without a list price, the report shows its tokens and says that its cost is missing, and the total covers only the priced requests.
 
-Each report writes one line to `craft/runs.jsonl` in your Claude configuration folder (`CLAUDE_CONFIG_DIR`, otherwise `~/.claude`), and replaces the line of the same run. The line holds the repository's name, the plan's name, dates and numbers: no code, no conversation text and no path. Add `--no-history` to leave the file as it is. The script sends nothing over the network.
+Each report writes one line to `craft/runs.jsonl` in your Claude configuration folder (`CLAUDE_CONFIG_DIR`, otherwise `~/.claude`), and replaces the line of the same run. The line holds the repository's name, the plan's name, dates and numbers: no code, no conversation text and no path. A later measurement of the same days can know less: the sleep log goes back only some days, and a size needs the checkout of its task. The line then keeps the earlier hours when the time asleep is no longer known, and the earlier sizes when more tasks miss one; the report shows only what is known now. Add `--no-history` to leave the file as it is. The script sends nothing over the network.
 
 ## Skills
 

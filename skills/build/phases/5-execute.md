@@ -74,12 +74,12 @@ SPEC: <the spec>
 PLAN: <the plan>
 TASK: <task id>
 SCOPE: task
-DIFF: <commit before the task>..<last commit of the task>
+DIFF: <hash of the commit before the task>..<hash of the task's last commit>
 REFS: <the references the task names, core.md first>
 FINDINGS: <only in a re-review: the earlier finding lines, verbatim>
 ```
 
-The briefs are [builder.md](../briefs/builder.md) and [reviewer.md](../briefs/reviewer.md). With a combined `spec-plan.md`, SPEC and PLAN are the same file.
+The briefs are [builder.md](../briefs/builder.md) and [reviewer.md](../briefs/reviewer.md). With a combined `spec-plan.md`, SPEC and PLAN are the same file. Both ends of a task's `DIFF` are commit hashes, never `HEAD` or a branch name: the run report reads the size of the task from that range later.
 
 ## 4. Act on the reports
 

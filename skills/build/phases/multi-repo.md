@@ -63,7 +63,7 @@ REPOS: <name and absolute checkout path of every other repository of the plan>
 
 - Run the built-in code review once. Name every checkout and its range in that one call.
 - A real-service check belongs to the repositories of the tasks it covers: its `After task`, and each other task whose behavior it tries. Run it once, after the fixes in all of them.
-- While a check is open, only the pull requests of its repositories are drafts, and each lists the open checks of its own repository. Each one is marked ready when the last of them passes.
+- While a check is open, only the pull requests of its repositories are drafts, and each lists the open checks of its own repository. Each one is marked ready when the last of them passes and no repository that those checks cover has an unpushed commit that changes more than the plan.
 - Run the report script once, with the plan of the home.
 - A re-review goes to the repository that got the fix commits, with its `WORKDIR` and `DIFF`, also when the reviewer of another one reported the finding.
 - When a reviewer could not read a checkout, get access first (section 4). Then dispatch it again with the same block and the whole branch as `DIFF`.

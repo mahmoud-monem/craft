@@ -2,6 +2,8 @@
 
 Prove the whole branch is right, then hand it to the user as a pull request.
 
+When the plan says the standing answer is on and this session has not asked about it, ask again before you start, as the paragraph "Standing answer" in section 1 of [phase 5](5-execute.md) says; until the user turns it on, it is off.
+
 ## Steps
 
 1. Run the full test suite, the lint and the type check. All must pass. For a failure with an unexpected cause, use the debug skill.
@@ -12,7 +14,7 @@ Prove the whole branch is right, then hand it to the user as a pull request.
 4. Merge the results into one list without duplicates, most severe first.
 5. Fix the findings in severity order, one commit per fix or per group of related fixes. Where behavior changes, work test first as in phase 5: run the failing test and read its output before you write the fix. When you disagree with a finding, give the user the finding and your reasoning; never drop it silently.
 6. Run step 1 again after the fixes. When a fix closed a blocker or a major finding, dispatch the reviewer once more, in branch scope, with `FINDINGS` and a `DIFF` of the fix commits only.
-7. Run every open real-service check of the plan, except one that the user runs or that lacks something it needs. Look for a key only as section 1 of [phase 5](5-execute.md) says. When a check passes, write `passed, <date>` as its `Result` and commit the plan. A failed check is a major finding: fix it as step 5 says, do step 6, and run the check again. When it still fails after two fixes, stop, bring it to the user and leave it `open`.
+7. First set a passed check back to `open` when a commit made after its result was written changes the behavior that it tried, such as the text of a prompt, and commit the plan: the tests use a fake for that behavior and stay green. Do this again after each fix of this step. Then run every open real-service check of the plan, except one that the user runs or that lacks something it needs. Look for a key only as section 1 of [phase 5](5-execute.md) says. When a check passes, write `passed, <date>` as its `Result` and commit the plan. A failed check is a major finding: fix it as step 5 says, do step 6, and run the check again. When it still fails after two fixes, stop, bring it to the user and leave it `open`.
 8. Report to the user: what was built, the tasks, the review result, every finding left open with its reason, the recorded minor ones included, every row of `Decisions taken`, every open or waived check, and the run numbers. For the numbers, run `python3 <this skill's folder>/scripts/run_report "<plan file>"` and show its output as it is. When it gives no numbers, show its reason, or why it did not start, and go on. Never estimate a number.
 9. Ask before pushing, and ask before opening the pull request. One question may cover both. While a check is open, the question also names each open check, says that the pull request opens as a draft, offers to waive a check, and says that approving the draft covers marking it ready once the last open check passes. For a waived check, write `waived, <date>` as its `Result` and commit the plan. Never merge: the user merges.
 10. Open the pull request by the repository's own rules first: the pull-request template, CONTRIBUTING, the commit lint, the branch naming, and the project's rule files. Where they are silent, follow [git-github.md](../references/git-github.md).
@@ -44,7 +46,9 @@ The brief is [reviewer.md](../briefs/reviewer.md).
 - Description: what changed and why, a link to the spec, how it was tested with the commands that were run, and anything the reviewer should look at first.
 - Keep it to this branch's change. Unrelated fixes found on the way go into a separate branch or an issue.
 - While a check is open, open the pull request as a draft, and put the open checks first in the description, each with what to do, what must come out and what it needs. Where the repository has no draft pull requests, start the title with `WIP` instead.
-- Write the result of each check of a draft into the plan, and commit it, as soon as the check passes. After the last open one passes, write the results into the description, mark the pull request ready, tell the user, and only then ask for the push of the plan commits. When a check fails, fix the branch. The approval of the draft covers no push: ask before each one.
+- Write the result of each check of a draft into the plan, and commit it, as soon as the check passes. When a check fails, fix the branch. The approval of the draft covers no push: ask before each one.
+- A draft turns ready only when the remote branch has every fix. After the last open check passes, run `git fetch`, then `git log --stat <remote>/<branch>..HEAD`. When a commit there changes more than the plan, ask for the push first, and go on only once it is pushed. When the user declines, the pull request stays a draft and its description stays as it is.
+- Then write the results into the description, mark the pull request ready, tell the user, and only then ask for the push of the plan commits that are left.
 
 ## Rules
 
