@@ -244,13 +244,14 @@ RunNumbers(period, hours, cost, tasks, sizes)
 
 ### Task 7 — Execute rules  `[ ]`
 - Goal: phase 5 asks for missing keys, runs real-service checks in time and splits a task that grows.
-- Spec: R6, R9, R10, AC4 (keys), AC6, AC10.
+- Spec: R2 (facts reach the builder), R6, R9, R10, AC4 (keys), AC6, AC10.
 - Size: ~50 lines.
-- Files: modify `skills/build/phases/5-execute.md`, `phases/small.md`, `briefs/builder.md`.
+- Files: modify `skills/build/phases/5-execute.md`, `phases/small.md`, `briefs/builder.md`, `briefs/reviewer.md`.
 - Design:
   - `5-execute.md`, section 1: a paragraph on keys, before the mode question. Section 2: a step between Fix and Tick runs the checks of this task; a failed one is a fix round; one that lacks something stays open. Section 4: a row for `partial`. Section 5: the bullet on a larger task becomes the split of R9, and still asks when no working part can be cut off.
   - The order for a partial task: change the plan (the task keeps what is built, `Task 9b` gets the rest), commit it, then check, review and tick the first part.
   - `builder.md`: the 450-line rule, how to count, the `partial` status and the `REMAINING` line.
+  - `builder.md` and `reviewer.md`: the section Measured facts joins the plan sections that they read for a task, so that nobody guesses what was already measured.
   - `small.md`: a part of a split task is not a fourth task.
 - Pattern: none needed.
 - Test cases:
