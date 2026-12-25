@@ -303,7 +303,7 @@ Standing answer: on, 2026-12-25. The user also approved the push of `feat/faster
 - References: core.md, git-github.md.
 - Complexity: normal. Depends on: 5b, 8.
 
-### Task 9b — Resume a draft pull request  `[ ]`
+### Task 9b — Resume a draft pull request  `[x]`
 - Goal: a new session finds a draft pull request that still waits for a check, and finishes it.
 - Spec: R16.
 - Size: ~5 lines.
