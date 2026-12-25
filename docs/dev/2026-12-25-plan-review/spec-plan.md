@@ -1,6 +1,6 @@
 # Review the plan before it is approved
 
-Date: 2026-12-25. Branch: feat/plan-review. Status: draft. Plan review: 2026-12-25, 15 findings.
+Date: 2026-12-25. Branch: feat/plan-review. Status: approved. Plan review: 2026-12-25, 15 findings.
 
 ## Context and goal
 
