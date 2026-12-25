@@ -162,6 +162,14 @@ def test_command_reports_a_base_that_git_does_not_know(repository, capsys):
     assert "gone" in capsys.readouterr().err
 
 
+def test_command_names_a_base_that_shares_no_history(repository, capsys):
+    git("switch", "-q", "--orphan", "unrelated")
+    commit({"README.md": "other\n"})
+
+    assert main(["main"]) == 2
+    assert capsys.readouterr().err == "error: git merge-base main HEAD failed\n"
+
+
 @pytest.mark.parametrize("argv", [[], ["main", "extra"]], ids=["none", "two"])
 def test_command_without_exactly_one_base_shows_its_usage(argv, capsys):
     assert main(argv) == 2

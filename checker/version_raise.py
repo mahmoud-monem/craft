@@ -25,7 +25,8 @@ def main(argv: Sequence[str]) -> int:
     try:
         problem = _problem_since(argv[0])
     except subprocess.CalledProcessError as error:
-        print(f"error: {error.stderr.strip()}", file=sys.stderr)
+        reason = error.stderr.strip() or f"{' '.join(error.cmd)} failed"
+        print(f"error: {reason}", file=sys.stderr)
         return EXIT_FAILED
     if problem is None:
         return EXIT_CLEAN
