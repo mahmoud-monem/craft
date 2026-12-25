@@ -16,7 +16,8 @@ State lives in files. First run `git config --get "branch.$(git branch --show-cu
    - a file whose status is draft: the gate of that file, in the phase that wrote it;
    - a spec without a plan: phase 4;
    - a plan with unticked tasks: phase 5. Tell the user which task is next;
-   - every task ticked and no pull request for the branch: phase 6.
+   - every task ticked and no pull request for the branch: phase 6;
+   - every task ticked, a check of the plan still open, and the pull request of the branch is a draft or its title starts with `WIP`: phase 6, step 7, which runs the open real-service checks, then what it says about a draft whose last check passes. Do not repeat the branch review or open a new pull request.
 3. Otherwise, and always on the default branch: pick a tier.
 
 ## 2. Pick the tier

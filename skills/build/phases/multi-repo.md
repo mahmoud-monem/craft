@@ -69,4 +69,4 @@ REPOS: <name and absolute checkout path of every other repository of the plan>
 - When a reviewer could not read a checkout, get access first (section 4). Then dispatch it again with the same block and the whole branch as `DIFF`.
 - Ask once, for all pushes and all pull requests together. Name every branch and every pull request in the question.
 - Open one pull request per repository, in merge order. Each description states the merge order, and links the spec and the other pull requests. When the last one is open, update the earlier descriptions, so that each one links all the others.
-- On resume with every task ticked, the work is in phase 6 as long as a repository with commits has no pull request.
+- On resume with every task ticked, the work is in phase 6 as long as a repository with commits has no pull request. It is also there while a check is open and the pull request of any repository of the plan is a draft or its title starts with `WIP`: go on as the skill file says for a draft.
