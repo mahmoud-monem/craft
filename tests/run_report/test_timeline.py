@@ -1,11 +1,7 @@
-from datetime import datetime
-
 import pytest
 from run_report.timeline import Span, Timeline
 
-
-def at(hour: int, minute: int = 0) -> datetime:
-    return datetime(2026, 12, 24, hour, minute)
+from tests.run_report.builders import at
 
 
 def test_timeline_without_spans_is_empty():
@@ -73,13 +69,13 @@ def test_hours_of_a_timeline_add_up_its_spans():
     assert timeline.hours == 1.5
 
 
-def test_union_merges_the_spans_of_both_timelines():
-    morning = Timeline([Span(at(9), at(11))])
-    noon = Timeline([Span(at(10), at(12)), Span(at(14), at(15))])
+def test_overlap_keeps_only_the_time_that_both_timelines_hold():
+    working = Timeline([Span(at(9), at(11)), Span(at(12), at(14))])
+    meeting = Timeline([Span(at(10), at(13))])
 
-    union = morning.union(noon)
+    shared = working.overlap(meeting)
 
-    assert union.spans == (Span(at(9), at(12)), Span(at(14), at(15)))
+    assert shared.spans == (Span(at(10), at(11)), Span(at(12), at(13)))
 
 
 def test_minus_cuts_a_span_in_two():

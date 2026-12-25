@@ -69,6 +69,8 @@ skills/build/scripts/run_report/
 __main__.py ──> cli.main(argv) -> int
                   ├──> TranscriptStore(config_folder)
                   │       .run_of(plan: Path) -> Run              raises NumbersNotAvailable
+                  │       └──> records    has_known_shape is_from_the_user prompt_of time_of
+                  │                       blocks_of requests_of verdict_of; NumbersNotAvailable
                   ├──> sleep_log.asleep_during(log: str, span: Span) -> Timeline | None
                   ├──> GitCheckout(folder)
                   │       .name -> str
@@ -80,13 +82,14 @@ __main__.py ──> cli.main(argv) -> int
 core (imports nothing from the modules above)
 
 Span(start, end)               .hours
-Timeline(spans)                .union(other) .minus(other) .within(span) .hours
+Timeline(spans)                .overlap(other) .minus(other) .within(span) .hours
 Role (enum)                    FIRST_BUILD FIX_ROUND FIRST_REVIEW RE_REVIEW BRANCH_REVIEW OTHER
 DispatchBlock                  parse(prompt) -> DispatchBlock; .role .task .plan .workdir .commit_range
 Request(model, tokens)         one paid request
 Dispatch(block, span, requests, verdict)
 Run(windows, dispatches, main_requests, waiting)
 PriceList(read_on, prices)     .cost_of(request) -> float | None
+Cost(by_role, main, unpriced_tokens)    .total -> float | None
 RunNumbers(period, hours, cost, tasks, sizes)
 ```
 

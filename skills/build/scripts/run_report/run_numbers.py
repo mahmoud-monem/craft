@@ -36,6 +36,15 @@ class Cost:
     main: float | None
     unpriced_tokens: Mapping[str, Tokens]
 
+    @property
+    def total(self) -> float | None:
+        """Unknown when a part is unknown and the others hold no cost at all."""
+        parts = (self.main, *self.by_role.values())
+        known = [part for part in parts if part is not None]
+        if None in parts and not any(known):
+            return None
+        return sum(known, 0.0)
+
 
 @dataclass(frozen=True)
 class Tasks:
@@ -80,10 +89,10 @@ def measure(
 
 def _hours(run: Run, asleep: Timeline | None) -> Hours:
     run_time = Timeline(run.windows)
-    slept = _overlap(asleep if asleep is not None else Timeline(), run_time)
+    slept = run_time.overlap(asleep if asleep is not None else Timeline())
     dispatched = Timeline(dispatch.span for dispatch in run.dispatches)
-    agents = _overlap(dispatched, run_time).minus(slept)
-    waiting = _overlap(Timeline(run.waiting), run_time).minus(agents)
+    agents = run_time.overlap(dispatched).minus(slept)
+    waiting = run_time.overlap(Timeline(run.waiting)).minus(agents)
     slept_outside_waits = slept.minus(waiting)
     return Hours(
         total=run_time.hours,
@@ -92,10 +101,6 @@ def _hours(run: Run, asleep: Timeline | None) -> Hours:
         waiting=waiting.hours,
         other=run_time.minus(agents).minus(waiting).minus(slept_outside_waits).hours,
     )
-
-
-def _overlap(timeline: Timeline, other: Timeline) -> Timeline:
-    return timeline.minus(timeline.minus(other))
 
 
 def first_reviews(dispatches: Iterable[Dispatch]) -> dict[str, Dispatch | None]:

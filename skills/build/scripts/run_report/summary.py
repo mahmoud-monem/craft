@@ -42,8 +42,7 @@ def _cost_line(cost: Cost) -> str:
     parts += [
         f"{label} {_known(cost.by_role[role], '.0f')}" for role, label in _ROLE_LABELS.items()
     ]
-    total = _total_cost(cost)
-    amount = _UNKNOWN if total is None else f"${total:.0f}"
+    amount = _UNKNOWN if cost.total is None else f"${cost.total:.0f}"
     line = f"Cost: {amount} at list prices of {LIST_PRICES.read_on}; {', '.join(parts)}"
     if not cost.unpriced_tokens:
         return line
@@ -52,15 +51,6 @@ def _cost_line(cost: Cost) -> str:
         for model, tokens in sorted(cost.unpriced_tokens.items())
     )
     return f"{line}; cost missing for {missing}"
-
-
-def _total_cost(cost: Cost) -> float | None:
-    """Unknown when a part is unknown and the others hold no cost at all."""
-    parts = (cost.main, *cost.by_role.values())
-    known = [part for part in parts if part is not None]
-    if None in parts and not any(known):
-        return None
-    return sum(known, 0.0)
 
 
 def _tasks_line(tasks: Tasks) -> str:

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.run_report.repositories import GIT_SETTINGS, commit, init_repository
+from tests.run_report.repositories import commit, init_repository
 from tests.run_report.session_files import (
     PLAN,
     assistant,
@@ -20,6 +20,8 @@ from tests.run_report.session_files import (
 )
 
 PACKAGE = Path(__file__).parents[2] / "skills" / "build" / "scripts" / "run_report"
+
+pytestmark = pytest.mark.usefixtures("own_git_settings")
 
 
 def run_report(
@@ -33,12 +35,6 @@ def run_report(
         encoding="utf-8",
         env=environment,
     )
-
-
-@pytest.fixture(autouse=True)
-def _own_git_settings(monkeypatch):
-    for name, value in GIT_SETTINGS.items():
-        monkeypatch.setenv(name, value)
 
 
 @pytest.fixture

@@ -1,7 +1,7 @@
 import pytest
 from run_report.dispatch import Role
 from run_report.prices import Tokens
-from run_report.run_numbers import Sizes, Tasks, measure
+from run_report.run_numbers import Cost, Sizes, Tasks, measure
 from run_report.timeline import Span, Timeline
 
 from tests.run_report.builders import at, hours, make_dispatch, make_request, make_run
@@ -426,3 +426,22 @@ def test_number_of_tasks_above_the_cap_is_unknown_when_every_size_is_missing():
     numbers = measure(run, NO_SLEEP, {})
 
     assert numbers.sizes.above_cap is None
+
+
+def test_total_cost_adds_the_main_session_and_every_role():
+    by_role = {Role.FIRST_BUILD: 2.0, Role.FIRST_REVIEW: 1.5}
+    cost = Cost(by_role=by_role, main=4.0, unpriced_tokens={})
+
+    assert cost.total == 7.5
+
+
+def test_total_cost_adds_the_known_parts_when_another_is_unknown():
+    cost = Cost(by_role={Role.FIRST_BUILD: None}, main=4.0, unpriced_tokens={})
+
+    assert cost.total == 4.0
+
+
+def test_total_cost_is_unknown_when_a_part_is_unknown_and_the_rest_cost_nothing():
+    cost = Cost(by_role={Role.FIRST_BUILD: None}, main=0.0, unpriced_tokens={})
+
+    assert cost.total is None

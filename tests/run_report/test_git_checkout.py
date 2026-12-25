@@ -3,13 +3,9 @@ from pathlib import Path
 import pytest
 from run_report.git_checkout import GitCheckout
 
-from tests.run_report.repositories import GIT_SETTINGS, commit, git, init_repository
+from tests.run_report.repositories import commit, git, init_repository
 
-
-@pytest.fixture(autouse=True)
-def _own_git_settings(monkeypatch):
-    for name, value in GIT_SETTINGS.items():
-        monkeypatch.setenv(name, value)
+pytestmark = pytest.mark.usefixtures("own_git_settings")
 
 
 @pytest.fixture

@@ -5,9 +5,7 @@ import pytest
 from run_report.sleep_log import asleep_during, read_sleep_log
 from run_report.timeline import Span
 
-
-def at(hour: int, minute: int = 0) -> datetime:
-    return datetime(2026, 12, 24, hour, minute, tzinfo=UTC)
+from tests.run_report.session_files import moment
 
 
 def line(hour: int, minute: int, kind: str) -> str:
@@ -25,9 +23,9 @@ def test_one_sleep_lasts_from_its_sleep_line_to_its_wake_line():
         line(11, 0, "Wake"),
     )
 
-    asleep = asleep_during(power_log, Span(at(9), at(12)))
+    asleep = asleep_during(power_log, Span(moment(9), moment(12)))
 
-    assert asleep.spans == (Span(at(10), at(11)),)
+    assert asleep.spans == (Span(moment(10), moment(11)),)
 
 
 def test_dark_wake_between_two_sleep_lines_leaves_one_sleep():
@@ -39,9 +37,9 @@ def test_dark_wake_between_two_sleep_lines_leaves_one_sleep():
         line(11, 15, "Wake"),
     )
 
-    asleep = asleep_during(power_log, Span(at(9), at(12)))
+    asleep = asleep_during(power_log, Span(moment(9), moment(12)))
 
-    assert asleep.spans == (Span(at(10), at(11, 15)),)
+    assert asleep.spans == (Span(moment(10), moment(11, 15)),)
 
 
 def test_sleep_with_a_dark_wake_lasts_to_the_wake_line():
@@ -52,9 +50,9 @@ def test_sleep_with_a_dark_wake_lasts_to_the_wake_line():
         line(11, 0, "Wake"),
     )
 
-    asleep = asleep_during(power_log, Span(at(9), at(12)))
+    asleep = asleep_during(power_log, Span(moment(9), moment(12)))
 
-    assert asleep.spans == (Span(at(10), at(11)),)
+    assert asleep.spans == (Span(moment(10), moment(11)),)
 
 
 def test_sleep_log_that_ends_in_dark_wake_is_still_asleep():
@@ -64,9 +62,9 @@ def test_sleep_log_that_ends_in_dark_wake_is_still_asleep():
         line(10, 30, "DarkWake"),
     )
 
-    asleep = asleep_during(power_log, Span(at(9), at(12)))
+    asleep = asleep_during(power_log, Span(moment(9), moment(12)))
 
-    assert asleep.spans == (Span(at(10), at(12)),)
+    assert asleep.spans == (Span(moment(10), moment(12)),)
 
 
 def test_second_sleep_line_does_not_restart_a_sleep():
@@ -77,9 +75,9 @@ def test_second_sleep_line_does_not_restart_a_sleep():
         line(11, 0, "Wake"),
     )
 
-    asleep = asleep_during(power_log, Span(at(9), at(12)))
+    asleep = asleep_during(power_log, Span(moment(9), moment(12)))
 
-    assert asleep.spans == (Span(at(10), at(11)),)
+    assert asleep.spans == (Span(moment(10), moment(11)),)
 
 
 def test_each_sleep_ends_at_its_own_wake():
@@ -91,9 +89,9 @@ def test_each_sleep_ends_at_its_own_wake():
         line(11, 15, "Wake"),
     )
 
-    asleep = asleep_during(power_log, Span(at(9), at(12)))
+    asleep = asleep_during(power_log, Span(moment(9), moment(12)))
 
-    assert asleep.spans == (Span(at(10), at(10, 15)), Span(at(11), at(11, 15)))
+    assert asleep.spans == (Span(moment(10), moment(10, 15)), Span(moment(11), moment(11, 15)))
 
 
 def test_new_start_of_the_power_daemon_ends_a_sleep():
@@ -105,9 +103,9 @@ def test_new_start_of_the_power_daemon_ends_a_sleep():
         line(11, 15, "Wake"),
     )
 
-    asleep = asleep_during(power_log, Span(at(9), at(12)))
+    asleep = asleep_during(power_log, Span(moment(9), moment(12)))
 
-    assert asleep.spans == (Span(at(9, 30), at(10)), Span(at(11), at(11, 15)))
+    assert asleep.spans == (Span(moment(9, 30), moment(10)), Span(moment(11), moment(11, 15)))
 
 
 def test_dark_wake_without_a_sleep_counts_nothing():
@@ -116,7 +114,7 @@ def test_dark_wake_without_a_sleep_counts_nothing():
         line(10, 0, "DarkWake"),
     )
 
-    asleep = asleep_during(power_log, Span(at(9), at(12)))
+    asleep = asleep_during(power_log, Span(moment(9), moment(12)))
 
     assert asleep.spans == ()
 
@@ -132,16 +130,16 @@ def test_lines_of_other_kinds_neither_start_nor_end_a_sleep():
         line(11, 0, "Wake"),
     )
 
-    asleep = asleep_during(power_log, Span(at(9), at(12)))
+    asleep = asleep_during(power_log, Span(moment(9), moment(12)))
 
-    assert asleep.spans == (Span(at(10), at(11)),)
+    assert asleep.spans == (Span(moment(10), moment(11)),)
 
 
 @pytest.mark.parametrize(
     ("sleep", "wake", "slept"),
     [
-        ((8, 30), (9, 30), (Span(at(9), at(9, 30)),)),
-        ((11, 30), (12, 30), (Span(at(11, 30), at(12)),)),
+        ((8, 30), (9, 30), (Span(moment(9), moment(9, 30)),)),
+        ((11, 30), (12, 30), (Span(moment(11, 30), moment(12)),)),
         ((8, 0), (8, 30), ()),
         ((12, 30), (13, 0), ()),
     ],
@@ -154,7 +152,7 @@ def test_only_sleep_within_the_span_counts(sleep, wake, slept):
         line(*wake, "Wake"),
     )
 
-    asleep = asleep_during(power_log, Span(at(9), at(12)))
+    asleep = asleep_during(power_log, Span(moment(9), moment(12)))
 
     assert asleep.spans == slept
 
@@ -166,7 +164,7 @@ def test_log_that_starts_after_the_span_leaves_the_sleep_unknown():
         line(11, 0, "Wake"),
     )
 
-    asleep = asleep_during(power_log, Span(at(9), at(12)))
+    asleep = asleep_during(power_log, Span(moment(9), moment(12)))
 
     assert asleep is None
 
@@ -178,13 +176,13 @@ def test_log_that_starts_with_the_span_is_enough():
         line(11, 0, "Wake"),
     )
 
-    asleep = asleep_during(power_log, Span(at(9), at(12)))
+    asleep = asleep_during(power_log, Span(moment(9), moment(12)))
 
-    assert asleep.spans == (Span(at(10), at(11)),)
+    assert asleep.spans == (Span(moment(10), moment(11)),)
 
 
 def test_log_without_a_dated_line_leaves_the_sleep_unknown():
-    asleep = asleep_during("", Span(at(9), at(12)))
+    asleep = asleep_during("", Span(moment(9), moment(12)))
 
     assert asleep is None
 
@@ -195,9 +193,9 @@ def test_sleep_still_open_at_the_end_of_the_log_lasts_to_the_end_of_the_span():
         line(10, 0, "Sleep"),
     )
 
-    asleep = asleep_during(power_log, Span(at(9), at(12)))
+    asleep = asleep_during(power_log, Span(moment(9), moment(12)))
 
-    assert asleep.spans == (Span(at(10), at(12)),)
+    assert asleep.spans == (Span(moment(10), moment(12)),)
 
 
 def test_sleep_that_opens_after_the_span_counts_nothing():
@@ -206,7 +204,7 @@ def test_sleep_that_opens_after_the_span_counts_nothing():
         line(13, 0, "Sleep"),
     )
 
-    asleep = asleep_during(power_log, Span(at(9), at(12)))
+    asleep = asleep_during(power_log, Span(moment(9), moment(12)))
 
     assert asleep.spans == ()
 

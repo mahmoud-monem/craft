@@ -30,8 +30,8 @@ class Timeline:
     def hours(self) -> float:
         return sum((span.hours for span in self.spans), 0.0)
 
-    def union(self, other: Timeline) -> Timeline:
-        return Timeline((*self.spans, *other.spans))
+    def overlap(self, other: Timeline) -> Timeline:
+        return self.minus(self.minus(other))
 
     def minus(self, other: Timeline) -> Timeline:
         return Timeline(
