@@ -11,6 +11,7 @@ _FIELD_LINE = re.compile(r"^(ROLE|WORKDIR|PLAN|TASK|SCOPE|DIFF):(.*)$", re.MULTI
 # that look like fields.
 _FINDINGS_LINE = re.compile(r"^FINDINGS:", re.MULTILINE)
 _ONE_TASK = re.compile(r"(?:Task )?(\d+[a-z]?)")
+_PLAN_REVIEWER = "plan-reviewer"
 
 
 class Role(Enum):
@@ -37,6 +38,7 @@ class DispatchBlock:
     task: str | None
     workdir: Path | None
     commit_range: str | None
+    is_plan_review: bool = False
 
     @classmethod
     def parse(cls, prompt: str) -> DispatchBlock | None:
@@ -52,6 +54,7 @@ class DispatchBlock:
             task=named_task[1] if named_task else None,
             workdir=Path(workdir) if workdir else None,
             commit_range=fields.get("DIFF") or None,
+            is_plan_review=fields.get("ROLE") == _PLAN_REVIEWER,
         )
 
 

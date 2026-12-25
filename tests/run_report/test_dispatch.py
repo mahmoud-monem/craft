@@ -109,6 +109,16 @@ def test_role_follows_role_scope_and_findings_lines(lines, role):
     assert block.role is role
 
 
+@pytest.mark.parametrize(
+    ("role", "is_plan_review"),
+    [("plan-reviewer", True), ("reviewer", False), ("builder", False), ("explorer", False)],
+)
+def test_only_the_plan_reviewer_makes_a_plan_review(role, is_plan_review):
+    block = DispatchBlock.parse(f"ROLE: {role}\nPLAN: /work/plan.md\n")
+
+    assert block.is_plan_review is is_plan_review
+
+
 @pytest.mark.parametrize("findings", ["FINDINGS:\n", "FINDINGS:   \n\n"], ids=["bare", "blank"])
 def test_empty_findings_line_counts_as_none(findings):
     block = DispatchBlock.parse(f"ROLE: builder\nPLAN: /work/plan.md\n{findings}")
