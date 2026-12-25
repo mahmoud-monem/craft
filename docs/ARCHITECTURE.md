@@ -34,7 +34,7 @@ skills                skills/build    skills/debug    skills/scout
 | Always-on text: routes a request to a skill, sets the terse style, maps actions to tools | Every session |
 | `SKILL.md` of a skill | The skill starts |
 | A phase file | The run enters that phase |
-| A brief | A subagent starts, in its own context |
+| A brief | A subagent starts, in its own context. In inline mode the session reads the builder's brief itself |
 | A reference | A task or a decision names it |
 
 Rules of this layout:
@@ -105,7 +105,7 @@ transcripts.py --> run.py --> run_numbers.py --> summary.py   what the user sees
                                       prices.py               list prices
 ```
 
-`cli.py` connects them. `transcripts.py`, `sleep_log.py` and `git_checkout.py` read from the outside. `run_numbers.py` only calculates, from what `cli.py` gives it. A number that cannot be determined is unknown, never zero.
+`cli.py` connects them. `transcripts.py`, `sleep_log.py` and `git_checkout.py` read from the outside. `run_numbers.py` only calculates, from what `cli.py` gives it. `timeline.py` holds the arithmetic on spans of time that the others share. A number that cannot be determined is unknown, never zero.
 
 ## Checker
 

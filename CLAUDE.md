@@ -18,11 +18,11 @@ uvx ruff check checker tests skills/build/scripts
 
 ## Rules that are easy to break
 
-- **This repository is public.** No name of a private product, no path inside a home folder, no text from a transcript.
-- **A change of the plugin raises the version** in `.claude-plugin/plugin.json` and adds an entry to `CHANGELOG.md`. Otherwise it does not reach an installed craft on Claude Code.
-- **The always-on text exists twice.** Change `rules/AGENTS.md` and `claude/output-styles/craft.md` together. The checker compares them.
-- **A skill reads only files in its own folder,** by relative links.
-- **Files have line budgets** in `checker/config.py`. Shorten the text before you raise a budget.
-- **Skills name actions, not tools** ("ask the user"), because two harnesses read them. The always-on text maps the actions to tools.
-- **Try a changed rule** in a scratch repository, before and after the change. The tests cannot show what a model does with it.
-- **The run report uses the standard library only.** It sends nothing over the network, and its history holds no path and no text of a conversation.
+Each line is a reminder. The linked section holds the rule.
+
+- This repository is public, and some things never go into it: [the start of CONTRIBUTING.md](CONTRIBUTING.md#contributing-to-craft).
+- A change of the plugin raises its version and adds an entry to the changelog: [Versions and changelog](CONTRIBUTING.md#versions-and-changelog).
+- A changed rule is tried before and after the change, because the tests cannot show what a model does with it: [Try a rule](CONTRIBUTING.md#try-a-rule).
+- A skill reads only its own folder, names actions and not tools, and the always-on text has two copies that change together: [Parts](docs/ARCHITECTURE.md#parts).
+- The run report uses the standard library only: [Run report](docs/ARCHITECTURE.md#run-report).
+- Files have line budgets, in `checker/config.py`. Shorten the text before you raise a budget.

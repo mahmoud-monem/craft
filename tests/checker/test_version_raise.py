@@ -42,7 +42,10 @@ def test_change_of_the_plugin_without_a_valid_version_is_a_problem(now):
     ],
 )
 def test_each_folder_of_the_plugin_asks_for_a_raise(changed):
-    assert problem_with(paths(changed), before="1.5.0", now="1.5.0") is not None
+    assert problem_with(paths(changed), before="1.5.0", now="1.5.0") == (
+        f"{changed} changed, so the version has to go up: "
+        "the base has 1.5.0, this branch has 1.5.0"
+    )
 
 
 @pytest.mark.parametrize(

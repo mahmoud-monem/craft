@@ -29,7 +29,7 @@ claude --plugin-dir ./craft
 3. For a rule that a model follows, run the case without your change first. Keep the rule only when that run shows the problem. See [Try a rule](#try-a-rule).
 4. For Python code, write the failing test first.
 5. Raise the version when the plugin changes. See [Versions and changelog](#versions-and-changelog).
-6. Run the checks, and open a pull request.
+6. Commit, run the checks, and open a pull request.
 
 ## Run the checks
 
@@ -40,6 +40,8 @@ uv run python -m checker.version_raise origin/main   # the version went up, if i
 uvx ruff check checker tests skills/build/scripts    # lint
 claude plugin validate .                             # Claude Code's own check of the manifest
 ```
+
+The third one compares commits, so it does not see a change that is not committed yet.
 
 CI runs the first three. `claude plugin validate .` gives warnings about a missing icon and about `CLAUDE.md`, which is meant for this repository and not for users.
 

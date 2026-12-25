@@ -4,6 +4,8 @@ on:
   push:
     branches: [main] # so that a pull request has one run named "check", with the version step
   pull_request:
+    # edited: a new base branch changes what the version step compares with
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
