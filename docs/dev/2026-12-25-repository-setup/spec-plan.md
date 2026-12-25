@@ -108,7 +108,7 @@ Standing answer: on, 2026-12-25
 - References: core.md, testing.md, stacks/python.md
 - Complexity: normal. Depends on: 1
 
-### Task 3 — The documents  `[ ]`
+### Task 3 — The documents  `[x]`
 - Goal: a contributor finds setup, rules and architecture, each in one place.
 - Spec: R4, R6, AC4, AC5
 - Size: ~260 lines
