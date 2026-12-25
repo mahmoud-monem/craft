@@ -1,0 +1,34 @@
+# Changelog
+
+What changed for people who use craft. The newest version comes first.
+
+Versions before 1.5.0 had no number when they were merged. Their numbers were given afterwards, in the order of the pull requests.
+
+## 1.5.0 - 2026-12-25
+
+- **Plan review.** A fresh reviewer compares the plan with the code before you approve it: always in the full tier, and in the small tier when a task is complex. ([#7](https://github.com/mahmoud-monem/craft/pull/7))
+- The plugin has a version number. An installed craft updates when this number goes up, and no longer with every commit.
+
+## 1.4.0 - 2026-12-25
+
+- **Smaller, better informed tasks.** A plan holds measured facts, a size for each task, the cases where features meet, and every place that writes the data.
+- **Checks against real services** are listed in the plan. A pull request stays a draft while one of them is open.
+- **Standing answer.** You can let craft take the option it recommends on small decisions. It writes each one into the plan, and still asks before a push or a pull request.
+- **Run report.** A script prints the hours, the cost and the task sizes of a run, and keeps one line for each run on your machine. ([#6](https://github.com/mahmoud-monem/craft/pull/6))
+
+## 1.3.0 - 2026-12-22
+
+- **Changes over several repositories.** One repository holds the plan, each one gets its own branch and pull request, and the review compares both sides of an interface. ([#5](https://github.com/mahmoud-monem/craft/pull/5))
+
+## 1.2.0 - 2026-12-22
+
+- **Cheaper execution.** After a full plan, craft recommends a new session. Each fix round starts a new builder, and an approved task gets none.
+- **Stricter reviews.** Builders and reviewers work at high effort and say which references they read. ([#4](https://github.com/mahmoud-monem/craft/pull/4))
+
+## 1.1.0 - 2026-12-21
+
+- **Choice of models.** Before the first task, craft proposes a model for the builder and one for the reviewer, from the models your machine offers. ([#3](https://github.com/mahmoud-monem/craft/pull/3))
+
+## 1.0.0 - 2026-12-19
+
+- First version, for Claude Code and Google Antigravity: the `build` workflow with its three tiers and gates, `debug`, `scout`, and the reference files. ([#1](https://github.com/mahmoud-monem/craft/pull/1), [#2](https://github.com/mahmoud-monem/craft/pull/2))

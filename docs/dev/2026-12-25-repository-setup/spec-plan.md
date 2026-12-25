@@ -110,7 +110,7 @@ Standing answer: on, 2026-12-25
 - Goal: a contributor finds setup, rules and architecture, each in one place.
 - Spec: R4, R6, AC4, AC5
 - Size: ~260 lines
-- Files: create `CONTRIBUTING.md`, `CLAUDE.md`, `docs/ARCHITECTURE.md`, `.github/pull_request_template.md`; modify `README.md`
+- Files: create `CONTRIBUTING.md`, `CLAUDE.md`, `docs/ARCHITECTURE.md`, `.github/pull_request_template.md`; modify `README.md`, and `CHANGELOG.md`, which gets a link to the meaning of the numbers
 - Design:
   - `CONTRIBUTING.md`: setup, the checks, trying a checkout, headless trials, branch and commit names, the version rule with the meaning of the numbers, the changelog format, the rules for `main`, and what never goes into this public repository.
   - The section "Working on the plugin itself" of the README moves there; the README links to it. Its layout section gets the new files.

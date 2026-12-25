@@ -33,6 +33,7 @@ def test_each_rule_reports_on_the_file_that_breaks_it(tmp_path):
         (Path("skills/build/references/clean-code.md"), "rule-ids"),
         (Path("claude/output-styles/craft.md"), "always-on-parity"),
         (Path(".claude-plugin/plugin.json"), "manifest-paths"),
+        (Path(".claude-plugin/plugin.json"), "release"),
         (Path("claude/agents/scout.md"), "required-frontmatter"),
     }
 
