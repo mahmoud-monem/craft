@@ -80,7 +80,7 @@ R14 Craft runs every open check that it can run before it asks about the pull re
 
 R15 While a check is open, the pull request of every repository that the check covers is opened as a draft, and its description lists the open checks first. The question about the pull request says so. The user can waive a check in the answer, and the plan records the waiver.
 
-R16 The approval of a draft pull request also covers marking it ready. When the last open check passes, craft writes the results into the description, marks the pull request ready and tells the user. When a check fails, craft fixes the branch and asks before it pushes.
+R16 The approval of a draft pull request also covers marking it ready. When the last open check passes, craft writes the results into the description, marks the pull request ready and tells the user. When a check fails, craft fixes the branch and asks before it pushes, and the pull request stays a draft until the fix is pushed.
 
 R17 The final report lists every decision taken under the standing answer, every open or waived check, and the run numbers.
 
