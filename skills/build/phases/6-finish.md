@@ -12,10 +12,11 @@ Prove the whole branch is right, then hand it to the user as a pull request.
 4. Merge the results into one list without duplicates, most severe first.
 5. Fix the findings in severity order, one commit per fix or per group of related fixes. Where behavior changes, work test first as in phase 5: run the failing test and read its output before you write the fix. When you disagree with a finding, give the user the finding and your reasoning; never drop it silently.
 6. Run step 1 again after the fixes. When a fix closed a blocker or a major finding, dispatch the reviewer once more, in branch scope, with `FINDINGS` and a `DIFF` of the fix commits only.
-7. Report to the user: what was built, the tasks, the review result, and every finding left open with its reason, the recorded minor ones included.
-8. Ask before pushing, and ask before opening the pull request. One question may cover both. Never merge: the user merges.
-9. Open the pull request by the repository's own rules first: the pull-request template, CONTRIBUTING, the commit lint, the branch naming, and the project's rule files. Where they are silent, follow [git-github.md](../references/git-github.md).
-10. Give the user the pull-request link and stop.
+7. Run every open real-service check of the plan, except one that the user runs or that lacks something it needs. Look for a key only as section 1 of [phase 5](5-execute.md) says. When a check passes, write `passed, <date>` as its `Result` and commit the plan. A failed check is a major finding: fix it as step 5 says, do step 6, and run the check again.
+8. Report to the user: what was built, the tasks, the review result, every finding left open with its reason, the recorded minor ones included, every row of `Decisions taken`, every open or waived check, and the run numbers. For the numbers, run `python3 <this skill's folder>/scripts/run_report "<plan file>"` and show its output as it is. When it gives no numbers, show its reason, or why it did not start, and go on. Never estimate a number.
+9. Ask before pushing, and ask before opening the pull request. One question may cover both. While a check is open, the question also names each open check, says that the pull request opens as a draft, offers to waive a check, and says that approving the draft covers marking it ready once the last open check passes. For a waived check, write `waived, <date>` as its `Result` and commit the plan. Never merge: the user merges.
+10. Open the pull request by the repository's own rules first: the pull-request template, CONTRIBUTING, the commit lint, the branch naming, and the project's rule files. Where they are silent, follow [git-github.md](../references/git-github.md).
+11. Give the user the pull-request link and stop.
 
 ## Dispatch block
 
@@ -42,9 +43,11 @@ The brief is [reviewer.md](../briefs/reviewer.md).
 - Title: the repository's convention, otherwise the Conventional Commits form of the change.
 - Description: what changed and why, a link to the spec, how it was tested with the commands that were run, and anything the reviewer should look at first.
 - Keep it to this branch's change. Unrelated fixes found on the way go into a separate branch or an issue.
+- While a check is open, open the pull request as a draft, and put the open checks first in the description, each with what to do, what must come out and what it needs. Where the repository has no draft pull requests, start the title with `WIP` instead.
+- When the last open check of a draft passes, write the results into the description, mark the pull request ready and tell the user. Write each result into the plan too, and commit it. When a check fails, fix the branch. The approval of the draft covers no push: ask before each one.
 
 ## Rules
 
-- The approval of the plan does not cover a push or a pull request. Ask for each, as step 8 says.
+- The approval of the plan does not cover a push or a pull request. Ask for each, as step 9 says.
 - A red check is not finished work. Do not open the pull request with a failing test, lint or type check unless the user decides to.
 - Do not start new work in this phase. A new requirement is a new task: propose it and wait.
