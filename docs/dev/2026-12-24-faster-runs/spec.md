@@ -76,7 +76,7 @@ R13 After two failed fix rounds on a task, with the standing answer on, craft st
 
 ### Finish
 
-R14 Craft runs every open check that it can run before it asks about the pull request. A failed check is a finding, and is fixed and reviewed like one.
+R14 Craft runs every open check that it can run before it asks about the pull request. A failed check is a finding, and is fixed and reviewed like one. A check that passed is open again when a later commit changes the behavior it tried.
 
 R15 While a check is open, the pull request of every repository that the check covers is opened as a draft, and its description lists the open checks first. The question about the pull request says so. The user can waive a check in the answer, and the plan records the waiver.
 
