@@ -1,6 +1,6 @@
 # Versioning, changelog and contributor documents
 
-Date: 2026-12-25. Branch: chore/repository-setup. Status: draft. Plan review: none.
+Date: 2026-12-25. Branch: chore/repository-setup. Status: approved. Plan review: none.
 
 ## Context and goal
 
@@ -70,6 +70,11 @@ version_raise ──> Version <── ReleaseCheck
 | RC2 | After the merge, run `claude plugin marketplace update craft` and `claude plugin update craft@craft`. Expect version 1.5.0 (AC3). | 3 | the merge | the user | open |
 
 ## Decisions taken
+
+Standing answer: on, 2026-12-25
+
+| Id | Task | Question | Choice and reason | Other options |
+|---|---|---|---|---|
 
 ## Tasks
 
