@@ -2,6 +2,7 @@ name: check
 
 on:
   push:
+    branches: [main] # so that a pull request has one run named "check", with the version step
   pull_request:
 
 permissions:
@@ -12,8 +13,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the version step compares with the base branch
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Checker tests
         run: uv run --locked pytest
       - name: Plugin structure
         run: uv run --locked python -m checker .
+      - name: Version raise
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: uv run --locked python -m checker.version_raise "origin/$BASE"

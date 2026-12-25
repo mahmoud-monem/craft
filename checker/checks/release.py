@@ -1,14 +1,13 @@
-import json
 import re
 from pathlib import Path
 
 from checker.checks.per_file import inspect_each
+from checker.manifest import VERSION_KEY, parse_manifest
 from checker.markdown import Heading, MarkdownDoc
 from checker.model import Violation
 from checker.repo import Repo
 from checker.version import Version
 
-VERSION_KEY = "version"
 ENTRY_LEVEL = 2
 ENTRY_PATTERN = re.compile(r"(\S+) - \d{4}-\d{2}-\d{2}")
 
@@ -30,7 +29,7 @@ class ReleaseCheck:
         return inspect_each([self._manifest], self.name, inspect)
 
     def _violations_in(self, repo: Repo, path: Path, text: str) -> list[Violation]:
-        manifest = _json_object(text)
+        manifest = parse_manifest(text)
         if manifest is None:
             return []
         if VERSION_KEY not in manifest:
@@ -61,14 +60,6 @@ class ReleaseCheck:
             message = f"newest entry is {newest}, the manifest says {version}"
             return [Violation(path, heading.line, self.name, message)]
         return [Violation(path, None, self.name, "changelog has no entry")]
-
-
-def _json_object(text: str) -> dict[str, object] | None:
-    try:
-        value = json.loads(text)
-    except json.JSONDecodeError:
-        return None
-    return value if isinstance(value, dict) else None
 
 
 def _entry_version(heading: Heading) -> Version | None:
