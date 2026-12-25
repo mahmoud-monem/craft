@@ -28,14 +28,38 @@ Turn the spec into ordered tasks, and settle the code-level design with the user
    - behavior that the tests cover only with a fake service, a fake model or no real rendering has a real-service check;
    - tasks are ordered by dependency, and each one leaves the test suite green;
    - no placeholder is left.
-7. Commit the plan. Give the user the path and a short summary, and ask them to read it and approve. **Gate.**
+7. Commit the plan, with `Plan review: open` in its header.
+8. Have the plan reviewed, once, before the user reads it: dispatch the plan reviewer as the section "Plan review" below says. Then:
+   - Check each finding against the code yourself. Measure what is marked `(unverified)`, as step 2 says.
+   - Correct the plan for each finding that holds. One that needs a change to the spec, or to an option the user chose, is a question instead.
+   - Write `Plan review: <date>, <n> findings` into the header. Write each finding you left out, with your reason, and each open question into the section "Plan review". Commit all of it together, before you ask anything.
+   A later change to the plan starts no new review.
+9. Ask each open question of the section "Plan review" first. The answer approves that change: write it into the spec and the plan, take the question out, and commit. The gate of the spec does not repeat. When the user declines it, the spec stays as it is: write the question as a finding you left out, with the user's reason, and commit. Then give the user the path, a short summary, how many findings the review had and what they changed, and each finding you left out. Ask them to read the plan and approve. **Gate.**
+
+## Plan review
+
+Use the `reviewer` agent (`research` on Antigravity) with exactly this block. Every path is absolute.
+
+```
+Read the BRIEF file first, and follow it. If you cannot read the BRIEF, reply `NO BRIEF: <reason>` and stop.
+ROLE: plan-reviewer
+BRIEF: <briefs/plan-reviewer.md, in this skill's folder>
+WORKDIR: <the checkout that holds the plan>
+REPOS: <only with several repositories: name and path of every other checkout>
+SPEC: <the spec>
+PLAN: <the plan>
+```
+
+- Model: `opus`. First run the `printenv` command of the paragraph "Models" of [phase 5](5-execute.md). When it shows `ANTHROPIC_DEFAULT_OPUS_MODEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, choose as that paragraph says for a `complex` task. On Antigravity pass none.
+- `NO BRIEF`: do what the skill file says. A model that does not exist: tell the user and ask for another alias; when `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is `1`, say that `CLAUDE_CODE_SUBAGENT_MODEL` names it instead.
+- Any other review without a verdict: dispatch it once more. When that fails too, write `Plan review: failed, <reason>` into the header, commit it, and say so at the gate.
 
 ## Template
 
 ```
 # Plan: <title>
 
-Spec: <path>. Status: draft | approved.
+Spec: <path>. Status: draft | approved. Plan review: open | <date>, <n> findings | failed, <reason>.
 
 ## Commands
 <test, lint and type-check commands, as this project runs them>
@@ -77,6 +101,9 @@ C1 <decision, and the option the user chose>
 
 ## Coverage
 | Spec item | Task |
+
+## Plan review
+<each finding left out, with the reason, and each open question; or "nothing left out">
 ```
 
 ## Rules

@@ -80,11 +80,17 @@ def _session_parts(projects: Path, plan: Path) -> list[_SessionPart]:
 def _session_part(
     session_file: Path, contents: Mapping[str, bytes], plan: Path
 ) -> _SessionPart | None:
-    """None when no dispatch of the session names the plan."""
+    """None when no dispatch of the session, plan reviews aside, names the plan."""
     subagents = _subagent_records(contents, plan)
-    blocks = {
+    every_block = {
         name: _dispatch_block(contents[name], records, plan)
         for name, records in subagents.items()
+    }
+    # Reviewing a plan is part of planning, which a run does not include.
+    blocks = {
+        name: block
+        for name, block in every_block.items()
+        if not (block and block.is_plan_review)
     }
     naming = {
         name: block for name, block in blocks.items() if block and block.plan.resolve() == plan

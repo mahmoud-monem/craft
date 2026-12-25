@@ -141,6 +141,76 @@ def test_session_with_two_plans_keeps_only_its_own_dispatches(tmp_path):
     assert run.windows == (Span(moment(9), moment(10)),)
 
 
+def test_plan_review_before_a_run_is_not_part_of_it(tmp_path):
+    write_session(
+        tmp_path,
+        "s1",
+        {
+            "review": dispatched(moment(8), moment(8, 10), role="plan-reviewer"),
+            "build": dispatched(moment(11), moment(12)),
+        },
+    )
+
+    run = run_of(tmp_path)
+
+    assert run.windows == (Span(moment(11), moment(12)),)
+    assert [dispatch.block.role for dispatch in run.dispatches] == [Role.FIRST_BUILD]
+
+
+def test_session_with_only_a_plan_review_adds_nothing_to_the_run(tmp_path):
+    write_session(
+        tmp_path, "s1", {"a": dispatched(moment(8), moment(8, 10), role="plan-reviewer")}
+    )
+    write_session(tmp_path, "s2", {"b": dispatched(moment(11), moment(12))})
+
+    run = run_of(tmp_path)
+
+    assert run.windows == (Span(moment(11), moment(12)),)
+    assert [dispatch.block.role for dispatch in run.dispatches] == [Role.FIRST_BUILD]
+
+
+def test_plan_that_only_a_plan_review_names_has_no_run(tmp_path):
+    write_session(
+        tmp_path, "s1", {"a": dispatched(moment(8), moment(8, 10), role="plan-reviewer")}
+    )
+
+    with pytest.raises(NumbersNotAvailable, match="^no dispatch names this plan$"):
+        run_of(tmp_path)
+
+
+def test_review_of_another_plan_inside_a_run_is_not_part_of_it(tmp_path):
+    other = "/work/docs/dev/other/plan.md"
+    write_session(
+        tmp_path,
+        "s1",
+        {
+            "a": dispatched(moment(9), moment(10)),
+            "review": dispatched(moment(10), moment(11), role="plan-reviewer", plan=other),
+            "b": dispatched(moment(11), moment(12), task="2"),
+        },
+    )
+
+    run = run_of(tmp_path)
+
+    assert [dispatch.block.task for dispatch in run.dispatches] == ["1", "2"]
+
+
+def test_record_of_another_shape_in_a_plan_review_leaves_the_numbers_of_the_run(tmp_path):
+    prompt, reply = dispatched(moment(8), moment(8, 10), role="plan-reviewer")
+    write_session(
+        tmp_path,
+        "s1",
+        {
+            "review": [prompt, lacking(reply, "message.usage")],
+            "build": dispatched(moment(11), moment(12)),
+        },
+    )
+
+    run = run_of(tmp_path)
+
+    assert run.windows == (Span(moment(11), moment(12)),)
+
+
 def test_dispatch_without_a_plan_belongs_to_the_run_only_when_it_starts_inside_it(tmp_path):
     write_session(
         tmp_path,

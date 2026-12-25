@@ -37,6 +37,7 @@ In merge order: a repository comes after the ones it depends on. Checkouts are r
 - Write the commands and the conventions once per repository. Read that repository's own rule files for them: the harness may have loaded only those of the home.
 - A task belongs to one repository. Give it the line `- Repo: <name>` after its goal, and write its paths relative to that repository's root.
 - Put the task that provides a contract before the tasks that read it.
+- One plan review covers all repositories: `WORKDIR` is the home, and `REPOS` names every other checkout. When the reviewer could not read one, get access first (section 4) and dispatch the same block again. Until every checkout was read, the header says `Plan review: open`. When the user gives no access, write `Plan review: failed, <reason>` into the header, commit it, and say so at the gate.
 
 ## 4. Execute
 

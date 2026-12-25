@@ -87,6 +87,7 @@ REQUIRED_FILES = [
     Path("skills/build/phases/multi-repo.md"),
     Path("skills/build/phases/standing-answer.md"),
     Path("skills/build/briefs/builder.md"),
+    Path("skills/build/briefs/plan-reviewer.md"),
     Path("skills/build/briefs/reviewer.md"),
     Path("skills/debug/SKILL.md"),
     Path("skills/debug/references/techniques.md"),

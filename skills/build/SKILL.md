@@ -13,7 +13,7 @@ State lives in files. First run `git config --get "branch.$(git branch --show-cu
 
 1. The request names a phase (`discovery`, `design`, `spec`, `plan`, `execute`, `finish`): enter at that phase and read its file. Find the spec and the plan it needs as step 2 says.
 2. The current branch adds a spec, a plan or a combined file that the default branch does not have. Find them by content, whatever their names are: `git diff --name-only --diff-filter=A -G'[Ss]tatus.*([Dd]raft|[Aa]pproved)' <default branch>...HEAD -- '*.md'`, and keep the files whose header holds that status, as text, a table row or front matter. A file with `### Task` headings is the plan when its header names its spec, and otherwise a combined file, both spec and plan. A file without `### Task` headings is the spec. When the request is not about that work, ask whether to resume it or to start the new request. Otherwise resume at the first line that fits:
-   - a file whose status is draft: the gate of that file, in the phase that wrote it;
+   - a file whose status is draft: the gate of that file, in the phase that wrote it. When its header says `Plan review: open`, do step 8 of [phases/4-plan.md](phases/4-plan.md) before that gate. A missing line counts as `open` in a plan, and in a combined file with a `complex` task;
    - a spec without a plan: phase 4;
    - a plan with unticked tasks: phase 5. Tell the user which task is next;
    - every task ticked and no pull request for the branch: phase 6;
