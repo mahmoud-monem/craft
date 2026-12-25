@@ -80,7 +80,7 @@ Standing answer: on, 2026-12-25
 
 ## Tasks
 
-### Task 1 — A version that matches the changelog  `[ ]`
+### Task 1 — A version that matches the changelog  `[x]`
 - Goal: the plugin has a version, the changelog explains it, and the structure check keeps both in step.
 - Spec: R1, R2, R4, R5, AC1
 - Size: ~230 lines
@@ -94,7 +94,7 @@ Standing answer: on, 2026-12-25
 - References: core.md, testing.md, stacks/python.md
 - Complexity: normal. Depends on: none
 
-### Task 2 — A pull request raises the version  `[ ]`
+### Task 2 — A pull request raises the version  `[x]`
 - Goal: CI refuses a change of the plugin that would not reach its users.
 - Spec: R3, AC2
 - Size: ~200 lines
