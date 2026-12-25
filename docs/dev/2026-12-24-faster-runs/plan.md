@@ -97,6 +97,7 @@ Standing answer: on, 2026-12-25. The user also approved the push of `feat/faster
 |---|---|---|---|---|
 | D1 | 9b | A new session enters phase 6 only while the branch has no pull request, so nobody marks a draft ready once its last check passes (R16). Who does? | A new Task 9b adds a resume point to `SKILL.md`. Checks that wait for a key or a device usually pass in a later session, so without it R16 holds only inside one session. | Leave it to the user to name the phase `finish`; describe it in the README only |
 | D2 | 9b | What does a new session do with a draft whose checks have all passed or been waived? The plan expected that it does not resume there. | It resumes there too, writes the results into the description and marks the pull request ready. R16 asks for that, and a session can end between the last check and that step. Both trials did it without a rule. A draft of a plan with no real-service check stays as it is, because craft did not open it as one | Keep the expectation, which leaves such a draft unfinished; ask the user each time |
+| D3 | 9b | How does a new session know that craft opened the draft for its checks, and not the user for another reason? | The description of the pull request lists the real-service checks, which phase 6 puts there only for such a draft. Without that, a draft that the user made would be marked ready with no approval behind it. With several repositories, only the drafts of repositories that a check covers count | The plan has real-service checks (D2 at first), which also fits a draft of the user; a mark in the plan, which is one more state to keep |
 
 ## Tasks
 
@@ -307,12 +308,12 @@ Standing answer: on, 2026-12-25. The user also approved the push of `feat/faster
 - Spec: R16.
 - Size: ~5 lines.
 - Files: modify `skills/build/SKILL.md` (section 1, the list of resume points), `skills/build/phases/multi-repo.md` (its own resume rule, which names only a repository without a pull request).
-- Design: one more resume point after "every task ticked and no pull request": every task is ticked, the plan has real-service checks, and the pull request of the branch is still a draft or its title starts with `WIP`. It holds also when every check has passed or been waived (D2): then no check runs, and the draft is finished. It leads to the real-service checks of phase 6 and to the rules there about a draft whose last check passes. The sentence names the step by its content or its number, as the file does elsewhere. It does not repeat the branch review, and no rule of phase 6 is written twice. In `multi-repo.md` the same point holds for the drafts of all repositories of the plan.
+- Design: one more resume point after "every task ticked and no pull request": every task is ticked, the pull request of the branch is still a draft or its title starts with `WIP`, and its description lists real-service checks of the plan (D3). It holds also when every check has passed or been waived (D2): then no check runs, and the draft is finished. It leads to the real-service checks of phase 6 and to the rules there about a draft whose last check passes. The sentence names the step by its content or its number, as the file does elsewhere. It does not repeat the branch review, and no rule of phase 6 is written twice. In `multi-repo.md` the same point holds for the draft of each repository that a check covers.
 - Pattern: none needed.
 - Test cases:
   - unit: the checker passes (budget, links).
   - integration, trials before and after, with a stand-in `gh` on the path that reports a draft pull request and logs its calls: one open check that can run and passes. Expect that the check runs, its result is in the plan and in the description, and the pull request is marked ready.
-  - interactions: the same branch with every check passed or waived: no check runs again, the description gets the results, and the pull request is marked ready. A plan with no real-service check does not resume there.
+  - interactions: the same branch with every check passed or waived: no check runs again, the description gets the results, and the pull request is marked ready. A draft whose description lists no check does not resume there, also when the plan has checks or has none: it is neither edited nor marked ready.
 - References: core.md, git-github.md.
 - Complexity: normal. Depends on: 9.
 
