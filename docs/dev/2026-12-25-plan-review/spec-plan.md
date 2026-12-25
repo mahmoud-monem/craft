@@ -79,6 +79,13 @@ No class is added.
 | RC3 | In a scratch repository with an approved spec and no plan, run `/craft:build plan` headless. Expect the commit of the draft, then the plan review, then the question for approval (AC1). | 2 | nothing | craft | open |
 | RC2 | In the small tier, write the combined file once with a `complex` task and once without. Expect a plan review only in the first (AC3). | 2 | nothing | craft | open |
 
+## Decisions taken
+
+Standing answer: on, 2026-12-25
+
+| Id | Task | Question | Choice and reason | Other options |
+|---|---|---|---|---|
+
 ## Tasks
 
 ### Task 1 — The run report leaves out a plan review  `[ ]`
