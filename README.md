@@ -26,6 +26,23 @@ State lives in files on the feature branch: the spec, the plan and its ticked ta
 
 The workflow never merges. It pushes and opens a pull request only after you confirm.
 
+### Standing answer
+
+With the question about the execution mode, craft offers the standing answer. With it on, craft takes the option it recommends and goes on. Each decision is one commit with an entry in the plan, and the final report lists them all. A spec or a plan changed this way does not pass its gate again. A task that fails two fix rounds gets one simpler design and two more rounds; without the standing answer, craft stops and asks. A session that resumes the plan offers it again.
+
+With it on, craft still asks before it:
+
+- adds, drops or changes a goal or a non-goal, or weakens an acceptance criterion;
+- changes how money moves, or who may do or see what;
+- touches live data, or does something that cannot be undone;
+- pushes, or opens a pull request.
+
+When it is not clear on which side a decision falls, craft asks.
+
+### Real-service checks
+
+Behavior that the tests cover only with a fake service, a fake model or no real rendering gets a check in the plan: what to do, what must come out, what it needs and who runs it. Craft names each missing key before execution starts, without printing a value. While a check is open, the pull request opens as a draft that lists the open checks first, and you can waive a check. Where the repository has no draft pull requests, the title starts with `WIP`. Your approval of the draft also covers marking it ready once the last open check passes, also in a later session. A failed check is fixed, and craft asks before it pushes the fix; the pull request stays a draft until the fix is pushed. A check that passed is open again when a later commit changes what it tried, and the finish phase treats it like any other open check.
+
 ### Several repositories
 
 A change can span several git repositories, such as a backend and its frontend. The repository where you start is the home: it holds the spec, the plan and the ticks. Every repository gets a branch with the same name, its own branch review and its own pull request. The pull requests link each other and state the merge order. Each branch reviewer also compares the contracts between the repositories.
@@ -33,6 +50,27 @@ A change can span several git repositories, such as a backend and its frontend. 
 You can resume from any of the checkouts. The branch in every other repository remembers the home in its git config (`branch.<name>.craft-home`), on this machine only.
 
 Claude Code asks before it works outside the folder it started in. To allow the other checkouts, run `/add-dir <checkout>`, or start with `claude --add-dir <checkout>`.
+
+## Run numbers
+
+The final report of a run shows what the run took. To get the numbers yourself, run this in the root of a clone of this repository. With an installed plugin, put the plugin's folder in front of `skills/`.
+
+```bash
+python3 skills/build/scripts/run_report <plan file>
+```
+
+`<plan file>` is the plan, or the combined file, in the checkout or worktree where the run happened. The script needs Python 3.11 or later and no package. It reads the transcripts of Claude Code, so it has no numbers for a run in Antigravity.
+
+A run lasts from its first subagent to the end of its last one in each session, so the planning phases are not counted. The numbers are:
+
+- hours: in all, agents at work, asleep, waiting for you, and the rest. Time asleep comes from the sleep log of macOS; without that log, or when it no longer reaches back to the start of the run, it is unknown, and the other times may include sleep;
+- cost at list prices, with the date they were read: main session, builds, fix rounds, reviews, re-reviews, branch review and other subagents;
+- tasks: how many, how many passed their first review, and how many fix rounds they took;
+- size: the median of the added lines per task, and the tasks above 300. Lock files, snapshots, generated files, fixtures, and JSON, CSV and SVG files do not count.
+
+A number that cannot be determined shows as unknown, never as zero. For a model without a list price, the report shows its tokens and says that its cost is missing, and the total covers only the priced requests.
+
+Each report writes one line to `craft/runs.jsonl` in your Claude configuration folder (`CLAUDE_CONFIG_DIR`, otherwise `~/.claude`), and replaces the line of the same run. The line holds the repository's name, the plan's name, dates and numbers: no code, no conversation text and no path. A later measurement of a run that has not grown can know less: the sleep log goes back only some days, and a size needs the checkout of its task. The line then keeps the earlier hours when the time asleep is no longer known, and the earlier sizes when more tasks miss one; the report shows only what is known now. Add `--no-history` to leave the file as it is. The script sends nothing over the network.
 
 ## Skills
 
@@ -186,10 +224,11 @@ claude plugin validate .      # Claude Code's own manifest check
 rules/AGENTS.md         always-on text: router and concise rules (Antigravity loads it)
 claude/                 files only Claude Code reads: output style, agent files
 skills/
-  build/                workflow, phase files, role briefs, principle references
+  build/                workflow, phase files, role briefs, principle references,
+                        and the run report script (scripts/run_report/)
   debug/                debugging process and technique catalog
   scout/                investigator dispatch rules and brief
-checker/, tests/        structural check of the plugin, and its tests
+checker/, tests/        structural check of the plugin; tests of it and of the run report
 pyproject.toml, uv.lock Python project of the checker
 .github/workflows/      CI: runs the tests and the checker
 docs/dev/               specs and plans for this repository

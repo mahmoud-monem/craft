@@ -11,6 +11,10 @@ Before the first task, recommend one mode with a one-line reason and wait for th
 
 In both modes the reviewer is a fresh subagent.
 
+**Keys.** Before you ask, look for every key that a real-service check of the plan needs, by name, in the place where the project reads it. Use a command that only says whether the name has a value, such as `grep -qE "^(export )?NAME=[\"']?[^\"'#[:space:]]" .env` or `test -n "$(printenv NAME)"`. Never read or print the file or a value, and never ask the user to paste one into the chat. The question names each missing key and the file it belongs in.
+
+**Standing answer.** The same question offers it, in both modes and both tiers, and recommends to turn it on: you take the option you recommend, log it and go on. Say that you still ask before a change to a goal or a non-goal, a weaker acceptance criterion, a change to money or access, live data, a step that cannot be undone, a push and a pull request. When the user turns it on, read [standing-answer.md](standing-answer.md) and follow it. When the user turns it off and the plan says it is on, write `Standing answer: off, <date>` there and commit.
+
 **New session, full tier only.** In the session that wrote the plan, put "continue in a new session" first in this question and recommend it: everything this session has read is paid for again on every turn, and the files hold all that this phase needs. When the user picks it, give this command with the absolute path filled in, and stop:
 
 ```
@@ -34,13 +38,14 @@ Antigravity offers no model choice: skip the models there.
 
 Take the first unticked task of the plan. Tasks run one at a time, in plan order.
 
-1. **Build.** Subagent-driven: dispatch a builder with the block in section 3. Inline: read [builder.md](../briefs/builder.md) and the references the task names, then follow that brief's loop and rules yourself, without its report. Either way the result is one commit for the task.
+1. **Build.** Subagent-driven: dispatch a builder with the block in section 3. Inline: read [builder.md](../briefs/builder.md) and the references the task names, then follow that brief's loop, size limit and rules yourself, without its report. Either way the result is one commit for the task.
 2. **Check.** Subagent-driven: run the task's test command yourself and read the output. If it fails, start a fix round with the output.
 3. **Review.** Dispatch a fresh reviewer on the task's commits.
-4. **Fix.** Only when the review says `changes-required` or the check failed. The fix round carries every finding of that review, the minor ones too: a new builder dispatch with `FINDINGS`, or you in inline mode. Never resume or message an earlier builder: its whole context is paid for again on every turn. The fix is a follow-up commit. After it, go back to step 2. A task that has had no review yet then gets its first one, on all of its commits. Any other gets a re-review, which carries `FINDINGS` and whose `DIFF` covers only the fix commits. A fix round that a failed check or the debug skill starts counts too. After two fix rounds, stop and bring the open findings to the user.
-5. **Tick.** Tick the task in the plan file and commit the tick. List each minor finding still open in the body of that commit, one line each, as the reviewer wrote it.
+4. **Fix.** Only when the review says `changes-required` or the check failed. The fix round carries every finding of that review, the minor ones too: a new builder dispatch with `FINDINGS`, or you in inline mode. Never resume or message an earlier builder: its whole context is paid for again on every turn. The fix is a follow-up commit. After it, go back to step 2. A task that has had no review yet then gets its first one, on all of its commits. Any other gets a re-review, which carries `FINDINGS` and whose `DIFF` covers only the fix commits. A fix round that a failed check or the debug skill starts counts too. After two fix rounds, stop and bring the open findings to the user. With the standing answer on, redesign the task first, as [standing-answer.md](standing-answer.md) says.
+5. **Real-service checks.** Run each open check of the plan whose `After task` is this task, unless the user runs it or something it needs is missing. When it passes, write `passed, <date>` as its `Result`. When it fails, start a fix round as step 4 says, with its output as `FINDINGS`. A check that you do not run stays open: tell the user why, and go on.
+6. **Tick.** Tick the task in the plan file and commit the tick. List each minor finding still open in the body of that commit, one line each, as the reviewer wrote it.
 
-A task passes when the reviewer reports no blocker and no major finding. An approved task gets no fix round: its minor findings wait for phase 6, however cheap they are.
+A task passes when the reviewer reports no blocker and no major finding. The minor findings of an approval start no fix round: they wait for phase 6, however cheap they are.
 
 On resume, first find out whether the task is already built. Read the commits of the branch with `git log --stat <merge base with the base branch>..HEAD`, set aside those of ticked tasks, and compare the rest with the goal and the files of the task. When one of them does the task, go on at step 2. For uncommitted changes that an interrupted task left behind, ask the user whether to keep them.
 
@@ -69,12 +74,12 @@ SPEC: <the spec>
 PLAN: <the plan>
 TASK: <task id>
 SCOPE: task
-DIFF: <commit before the task>..<last commit of the task>
+DIFF: <hash of the commit before the task>..<hash of the task's last commit>
 REFS: <the references the task names, core.md first>
 FINDINGS: <only in a re-review: the earlier finding lines, verbatim>
 ```
 
-The briefs are [builder.md](../briefs/builder.md) and [reviewer.md](../briefs/reviewer.md). With a combined `spec-plan.md`, SPEC and PLAN are the same file.
+The briefs are [builder.md](../briefs/builder.md) and [reviewer.md](../briefs/reviewer.md). With a combined `spec-plan.md`, SPEC and PLAN are the same file. Both ends of a task's `DIFF` are commit hashes, never `HEAD` or a branch name: the run report reads the size of the task from that range later.
 
 ## 4. Act on the reports
 
@@ -83,21 +88,22 @@ Builder report:
 | `STATUS` | Do this |
 |---|---|
 | `done` | Go on with step 2 of the loop. |
+| `partial` | A working part is committed. Split the task as section 5 says, with `REMAINING` as the new task. |
 | `blocked` | Read the reason. For a test that fails for an unexpected reason, use the debug skill, then give its root cause and regression test to a new builder as a fix round. For a plan that is wrong, follow section 5. |
-| `needs-decision` | Ask the user. Write the decision into the task in the plan, commit it, and dispatch a new builder. |
+| `needs-decision` | Ask the user. Write the decision into the task in the plan, commit it, and dispatch a new builder. With the standing answer on, decide and log it as [standing-answer.md](standing-answer.md) says. |
 
 Reviewer report: one line per finding, then `REFS READ:`, then `VERDICT: approve` or `VERDICT: changes-required`.
 
 - When `REFS READ` misses a file of `REFS`, the review is incomplete: dispatch one new reviewer with the same block, and join the findings of both. A blocker or a major finding in either means `changes-required`. When the second one misses a file too, go on and tell the user which file was skipped. This is not a fix round. A file that a builder skipped stops nothing, because the reviewer checks the same rules.
-- The findings of a `changes-required` review go into step 4 of the loop, and the minor findings of an approval into step 5.
+- The findings of a `changes-required` review go into step 4 of the loop, and the minor findings of an approval into step 6.
 - When you disagree with a finding, or the builder disputes one in `DEVIATIONS`, tell the user the finding and both reasons. Never drop a finding silently.
 
 A dispatch that fails because its model does not exist: tell the user and ask for another alias. When the gate proposed no models, ask for no alias: tell the user that `CLAUDE_CODE_SUBAGENT_MODEL` names that model. Do not retry on another model.
 
 ## 5. Stop conditions
 
-- **The plan is wrong.** Stop, tell the user what does not hold, and propose the change to the plan. The changed plan passes its gate again. Do not improvise a design change.
-- **The task is larger than planned.** Stop and propose how to split it.
+- **The plan is wrong.** Stop, tell the user what does not hold, and propose the change to the plan. The changed plan passes its gate again. Do not improvise a design change. With the standing answer on, [standing-answer.md](standing-answer.md) says which changes you make yourself, without the gate.
+- **The task is larger than planned**: a builder says so, or in inline mode the Size section of [builder.md](../briefs/builder.md) calls for a split. Commit the part that works, with the test suite green. In the plan, the task keeps what is built, and the rest becomes a new task directly after it, with the same number and the next letter (`Task 9b`) and every line a task has. Give a check that needs the rest the new task as its `After task`. Commit the plan, then take the first part through steps 2 to 6. This needs no approval. When no working part can be cut off, stop and propose how to split the task, and write what the user chooses into the plan. With the standing answer on, decide the split and log it as [standing-answer.md](standing-answer.md) says.
 - **The work outgrew its tier.** Stop and propose the higher tier.
 
 When every task is ticked, go to phase 6.

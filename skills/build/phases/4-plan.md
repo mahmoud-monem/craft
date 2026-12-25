@@ -5,26 +5,30 @@ Turn the spec into ordered tasks, and settle the code-level design with the user
 ## Steps
 
 1. Read the spec, the code to change and the project's rule files. Use the scout skill when you need facts from many files.
-2. Read the references that the decisions need, and only those:
+2. Measure every fact that a rule or a design relies on and the code under change does not state: what another program draws, what a model or a service accepts, what applies when nothing was saved. Use a throwaway script, a browser or a real call, outside the repository, before the gate. Record each fact under Measured facts, with how and when you measured it. A fact that you cannot measure yet becomes a real-service check, and the task that relies on it names that check.
+3. Read the references that the decisions need, and only those:
    - [design-patterns.md](../references/design-patterns.md), [solid-oop.md](../references/solid-oop.md) and [clean-architecture.md](../references/clean-architecture.md) for structure;
    - [clean-code.md](../references/clean-code.md) for naming, and [testing.md](../references/testing.md) for the test-case lists;
    - [rest-api.md](../references/rest-api.md) or [backend.md](../references/backend.md) when the change touches an API or a service;
    - the files under `../references/stacks/` and `../references/agents/` that match the project's dependency manifest, and [agent-principles.md](../references/agents/agent-principles.md) when the change builds an LLM agent.
    For a stack with no bundled file, look up its official documentation once and record the conventions in the plan header.
-3. Ask the code-level design decisions. Each batch comes with a plain-text class diagram that marks what is new and what changes:
+4. Ask the code-level design decisions. Each batch comes with a plain-text class diagram that marks what is new and what changes:
    - class and module structure;
    - interfaces and abstractions;
    - naming;
    - design patterns, each with the problem it solves today, or "none needed";
    - data structures;
    - error-handling strategy.
-4. Write `plan.md` next to the spec, with the template below.
-5. Self-check the plan:
+5. Write `plan.md` next to the spec, with the template below.
+6. Self-check the plan:
    - every goal, rule and acceptance criterion of the spec maps to a task;
    - every task has its test cases;
+   - no task is above 300 lines without a reason;
+   - every fact that a rule or a design relies on is measured, or is behind a real-service check;
+   - behavior that the tests cover only with a fake service, a fake model or no real rendering has a real-service check;
    - tasks are ordered by dependency, and each one leaves the test suite green;
    - no placeholder is left.
-6. Commit the plan. Give the user the path and a short summary, and ask them to read it and approve. **Gate.**
+7. Commit the plan. Give the user the path and a short summary, and ask them to read it and approve. **Gate.**
 
 ## Template
 
@@ -39,6 +43,14 @@ Spec: <path>. Status: draft | approved.
 ## Conventions
 <what the project's rule files and the stack documentation require>
 
+## Measured facts
+| Fact | How it was measured | Date |
+<"None" when there is no fact>
+
+## Real-service checks
+| Id | Do this, and expect this | After task | Needs | Who | Result |
+<Needs: the name of a key, a login or a device. Who: craft or the user. Result: open, passed or waived, with the date. "None" when there is no check>
+
 ## Code-level decisions
 C1 <decision, and the option the user chose>
 
@@ -50,12 +62,15 @@ C1 <decision, and the option the user chose>
 ### Task 1 — <goal>  `[ ]`
 - Goal: <one sentence>
 - Spec: <ids of the goals, rules and acceptance criteria this task implements>
+- Size: ~<n> lines
 - Files: create <paths>; modify <paths>
+- Writers: <every path that writes the data, and why one is left out; only for a task that stores or derives data>
 - Design: <class diagram and method signatures for this task>
 - Pattern: <pattern and the problem it solves today> | none needed
 - Test cases:
   - unit: <happy path; boundaries; invalid input; error paths>
   - integration: <each real collaboration across a boundary>
+  - interactions: <of two changes in one request, their order, a value already saved, a value never set and the same request twice, the cases that apply; or "none", with the reason>
 - References: core.md, <other files the builder and the reviewer must load>
 - Complexity: normal | complex. Depends on: <task ids, or "none">
 - Code: <real code only for a part that is hard to get right>
@@ -67,6 +82,8 @@ C1 <decision, and the option the user chose>
 ## Rules
 
 - One task is one reviewable commit with one responsibility. Split a task that touches two.
+- `Size` estimates the added lines, code and tests together. Generated files, lock files, snapshots and data fixtures do not count. Split a task above 300 lines before the gate. Keep it whole only when a split would leave the test suite red, and say why.
+- Find the writers of a task's data by a search of the code, not from memory. The task covers each path, or leaves it out with a reason.
 - Name exact paths, class names and signatures. A builder with no other context must be able to do the task.
 - A pattern with no problem behind it today is a finding. "None needed" is a valid answer. A reason about the future ("so that a database can replace it later") is not a problem of today.
 - Mark a task `complex` when it carries concurrency, a migration, security, or a design the builder could plausibly get wrong.

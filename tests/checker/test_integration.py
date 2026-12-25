@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from checker import config
 from checker.repo import Repo
 from checker.runner import run_checks
@@ -57,7 +59,10 @@ def test_builder_and_reviewer_files_must_run_at_high_effort(tmp_path):
     ]
 
 
-def test_plugin_without_the_multi_repo_phase_file_is_reported(tmp_path):
+@pytest.mark.parametrize(
+    "phase_file", ["standing-answer.md", "multi-repo.md"], ids=["standing-answer", "multi-repo"]
+)
+def test_plugin_without_a_phase_file_of_its_own_is_reported(tmp_path, phase_file):
     write_tree(tmp_path, {"skills/build/phases/small.md": "# Small tier\n"})
 
     violations = run_checks(config.build_checks(), Repo(tmp_path))
@@ -65,5 +70,5 @@ def test_plugin_without_the_multi_repo_phase_file_is_reported(tmp_path):
     assert [
         violation.message
         for violation in violations
-        if violation.path == Path("skills/build/phases/multi-repo.md")
+        if violation.path == Path("skills/build/phases") / phase_file
     ] == ["required file is missing"]

@@ -62,8 +62,11 @@ REPOS: <name and absolute checkout path of every other repository of the plan>
 ```
 
 - Run the built-in code review once. Name every checkout and its range in that one call.
+- A real-service check belongs to the repositories of the tasks it covers: its `After task`, and each other task whose behavior it tries. Run it once, after the fixes in all of them.
+- While a check is open, only the pull requests of its repositories are drafts, and each lists the open checks of its own repository. Each one is marked ready when the last of them passes and no repository that those checks cover has an unpushed commit that changes more than the plan.
+- Run the report script once, with the plan of the home.
 - A re-review goes to the repository that got the fix commits, with its `WORKDIR` and `DIFF`, also when the reviewer of another one reported the finding.
 - When a reviewer could not read a checkout, get access first (section 4). Then dispatch it again with the same block and the whole branch as `DIFF`.
 - Ask once, for all pushes and all pull requests together. Name every branch and every pull request in the question.
 - Open one pull request per repository, in merge order. Each description states the merge order, and links the spec and the other pull requests. When the last one is open, update the earlier descriptions, so that each one links all the others.
-- On resume with every task ticked, the work is in phase 6 as long as a repository with commits has no pull request.
+- On resume with every task ticked, the work is in phase 6 as long as a repository with commits has no pull request. It is also there while the draft pull request of a repository that a check covers holds in its description the list of checks that the skill file names for a draft. A title that starts with `WIP` counts as a draft. Go on as the skill file says for a draft.
