@@ -51,7 +51,7 @@ PLAN: <the plan>
 ```
 
 - Model: `opus`. When `ANTHROPIC_DEFAULT_OPUS_MODEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set, choose as the paragraph "Models" of [phase 5](5-execute.md) says for a `complex` task. On Antigravity pass none.
-- `NO BRIEF`, or a model that does not exist: do what the skill file and section 4 of phase 5 say. Any other review without a verdict: dispatch it once more. When that fails too, write `Plan review: failed, <reason>` and say so at the gate.
+- `NO BRIEF`, or a model that does not exist: do what the skill file and section 4 of phase 5 say. Any other review without a verdict: dispatch it once more. When that fails too, write `Plan review: failed, <reason>` into the header, commit it, and say so at the gate.
 
 ## Template
 
