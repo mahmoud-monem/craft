@@ -1,5 +1,6 @@
 {
   "name": "craft",
+  "version": "1.5.0",
   "description": "A gated development workflow: brainstorm, design, spec, plan, test-driven execution and review, with terse output.",
   "author": {
     "name": "mahmoud-monem",

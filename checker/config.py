@@ -6,6 +6,7 @@ from checker.checks.links import LinkCheck
 from checker.checks.manifest_paths import ManifestPathsCheck
 from checker.checks.portable_paths import PortablePathCheck
 from checker.checks.reference_shape import ReferenceShapeCheck
+from checker.checks.release import ReleaseCheck
 from checker.checks.required_files import RequiredFilesCheck
 from checker.checks.required_frontmatter import RequiredFrontmatterCheck
 from checker.checks.rule_ids import RuleIdCheck
@@ -16,6 +17,7 @@ RULES_PATH = Path("rules/AGENTS.md")
 OUTPUT_STYLE_PATH = Path("claude/output-styles/craft.md")
 CLAUDE_MANIFEST_PATH = Path(".claude-plugin/plugin.json")
 CLAUDE_MANIFEST_PATH_KEYS = ("agents", "outputStyles")
+CHANGELOG_PATH = Path("CHANGELOG.md")
 
 REFERENCES_FOLDER = Path("skills/build/references")
 
@@ -129,4 +131,5 @@ def build_checks() -> list[Check]:
         AlwaysOnParityCheck(RULES_PATH, OUTPUT_STYLE_PATH),
         ManifestPathsCheck(CLAUDE_MANIFEST_PATH, CLAUDE_MANIFEST_PATH_KEYS),
         RequiredFrontmatterCheck(REQUIRED_FRONTMATTER),
+        ReleaseCheck(CLAUDE_MANIFEST_PATH, CHANGELOG_PATH),
     ]
