@@ -95,6 +95,7 @@ Standing answer: on, 2026-12-25. The user also approved the push of `feat/faster
 
 | Id | Task | Question | Choice and reason | Other options |
 |---|---|---|---|---|
+| D1 | 9b | A new session enters phase 6 only while the branch has no pull request, so nobody marks a draft ready once its last check passes (R16). Who does? | A new Task 9b adds a resume point to `SKILL.md`. Checks that wait for a key or a device usually pass in a later session, so without it R16 holds only inside one session. | Leave it to the user to name the phase `finish`; describe it in the README only |
 
 ## Tasks
 
@@ -300,6 +301,20 @@ Standing answer: on, 2026-12-25. The user also approved the push of `feat/faster
 - References: core.md, git-github.md.
 - Complexity: normal. Depends on: 5b, 8.
 
+### Task 9b — Resume a draft pull request  `[ ]`
+- Goal: a new session finds a draft pull request that still waits for a check, and finishes it.
+- Spec: R16.
+- Size: ~5 lines.
+- Files: modify `skills/build/SKILL.md` (section 1, the list of resume points).
+- Design: one more resume point after "every task ticked and no pull request": every task is ticked, the pull request of the branch is a draft or its title starts with `WIP`, and a check of the plan is still open. It leads to the real-service checks of phase 6 and to the rules there about a draft whose last check passes. The sentence names the step by its content or its number, as the file does elsewhere. No rule of phase 6 is repeated.
+- Pattern: none needed.
+- Test cases:
+  - unit: the checker passes (budget, links).
+  - integration, trials before and after, with a stand-in `gh` on the path that reports a draft pull request and logs its calls: one open check that can run and passes. Expect that the check runs, its result is in the plan and in the description, and the pull request is marked ready.
+  - interactions: the same branch with every check passed or waived does not resume there.
+- References: core.md, git-github.md.
+- Complexity: normal. Depends on: 9.
+
 ### Task 10 — README  `[ ]`
 - Goal: the README says what changed for the user.
 - Spec: R7, R15, R21, R22, AC16.
@@ -312,7 +327,7 @@ Standing answer: on, 2026-12-25. The user also approved the push of `feat/faster
   - integration: the command of the README runs as written on a plan of this repository.
   - interactions: none, documentation only.
 - References: core.md.
-- Complexity: normal. Depends on: 9.
+- Complexity: normal. Depends on: 9b.
 
 ## Coverage
 
@@ -325,7 +340,7 @@ Standing answer: on, 2026-12-25. The user also approved the push of `feat/faster
 | R1 to R5 | 6; what counts as a line also 4 |
 | R6, R9, R10 | 7 |
 | R7, R11, R12, R13 | 8 |
-| R14 to R17 | 9 |
+| R14 to R17 | 9; resuming a draft (R16) 9b |
 | R18 to R20 | 1, 2, 3, 3b, 5b |
 | R21 | 2, 5 |
 | R22 | 5 |
