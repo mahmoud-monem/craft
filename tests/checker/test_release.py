@@ -93,3 +93,13 @@ def test_manifest_that_the_path_check_reports_is_left_to_it(tmp_path, manifest):
 
 def test_repository_without_a_manifest_is_left_to_the_required_files_check(tmp_path):
     assert ReleaseCheck(Path(MANIFEST), Path(CHANGELOG)).run(Repo(tmp_path)) == []
+
+
+@pytest.mark.parametrize("unreadable", [MANIFEST, CHANGELOG])
+def test_file_that_is_not_utf8_is_reported(tmp_path, unreadable):
+    write_tree(tmp_path, {MANIFEST: manifest_with("1.5.0"), CHANGELOG: "## 1.5.0 - 2026-12-25\n"})
+    (tmp_path / unreadable).write_bytes(b"\xff\xfe")
+
+    assert ReleaseCheck(Path(MANIFEST), Path(CHANGELOG)).run(Repo(tmp_path)) == [
+        Violation(Path(unreadable), None, "release", "file is not valid UTF-8")
+    ]
