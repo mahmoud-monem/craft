@@ -37,6 +37,7 @@ small tier the same, only when a task is `complex`
 briefs/plan-reviewer.md            new      what the reviewer reads, checks and reports
 phases/4-plan.md                   changed  steps 7 to 9, the dispatch block, the header line and the section "Plan review"
 phases/small.md                    changed  step 3 and the header line
+phases/multi-repo.md               changed  one review for all repositories, and a checkout that cannot be read
 SKILL.md                           changed  resume of a draft whose review is open
 scripts/run_report/dispatch.py     changed  DispatchBlock gets is_plan_review: bool = False
 scripts/run_report/transcripts.py  changed  _session_part leaves out the dispatches of plan reviews
@@ -49,7 +50,7 @@ No class is added.
 - C1 A brief of its own, not a third scope of `reviewer.md`: it has no diff and no references to read, and it checks other things. The agent is the existing `reviewer`, which only follows its brief, so the always-on files stay as they are.
 - C2 The dispatch block says `ROLE: plan-reviewer`. `parse` sets `is_plan_review` and keeps the role `OTHER`. `_session_part` drops these files before anything else looks at them. `None` from `parse` is not enough: a prompt without a plan counts as `other` when it starts inside a run. A new `Role` is not wanted: the history file writes one entry per role, so every line would get an empty one.
 - C3 No second review of the corrections. The user reads the plan next, and every task still gets its own review.
-- C4 With several repositories there is one plan review. `WORKDIR` is the home, and a `REPOS` line names the other checkouts, as in a branch review. The reviewer reads the rule files of every checkout, and the paths of a task belong to its `Repo`. A checkout it cannot read is a blocker finding.
+- C4 With several repositories there is one plan review. `WORKDIR` is the home, and a `REPOS` line names the other checkouts, as in a branch review. The reviewer reads the rule files of every checkout, and the paths of a task belong to its `Repo`. A checkout it cannot read is a blocker finding: craft gets access and dispatches the review again, or records it as failed when the user gives no access.
 - C5 The state is one line in the header of the plan: `Plan review: open`, `<date>, <n> findings`, `none` (small tier without a `complex` task) or `failed, <reason>`. State lives in files, as for the status.
 - C6 The model is `opus` without a question. Only when a variable maps `opus` to another model, or forces one model on every subagent, craft follows the paragraph "Models" of phase 5.
 
@@ -109,7 +110,7 @@ Standing answer: on, 2026-12-25
 - Goal: craft has the plan reviewed, corrects it and reports the result at the gate.
 - Spec: R1, R2, R3, R4, R5, R6, R8, AC1, AC2, AC3, AC6
 - Size: ~170 lines
-- Files: create `skills/build/briefs/plan-reviewer.md`; modify `skills/build/SKILL.md`, `skills/build/phases/4-plan.md`, `skills/build/phases/small.md`, `checker/config.py`, `tests/checker/test_integration.py`, `README.md`
+- Files: create `skills/build/briefs/plan-reviewer.md`; modify `skills/build/SKILL.md`, `skills/build/phases/4-plan.md`, `skills/build/phases/small.md`, `skills/build/phases/multi-repo.md`, `checker/config.py`, `tests/checker/test_integration.py`, `README.md`
 - Design:
   - `4-plan.md`: step 7 commits the draft with `Plan review: open`, step 8 is the review, step 9 asks its open questions and is the gate. The text of both steps and the block are under Code. The template gets the header line and the section "Plan review" (`<each finding left out, with the reason, and each open question; or "nothing left out">`).
   - `small.md`: the header line in the template. In step 3, after the commit: when a task is `complex`, do step 8 of `4-plan.md`. The rule of R5 for a first `complex` task at the gate. When a correction adds a fourth task, the existing rule holds: propose the full tier.
@@ -133,7 +134,7 @@ Steps 8 and 9 of `4-plan.md`:
    - Correct the plan for each finding that holds. One that needs a change to the spec, or to an option the user chose, is a question instead.
    - Write `Plan review: <date>, <n> findings` into the header. Write each finding you left out, with your reason, and each open question into the section "Plan review". Commit all of it together, before you ask anything.
    A later change to the plan starts no new review.
-9. Ask each open question of the section "Plan review" first. The answer approves that change: write it into the spec and the plan, take the question out, and commit. The gate of the spec does not repeat. Then give the user the path, a short summary, how many findings the review had and what they changed, and each finding you left out. Ask them to read the plan and approve. **Gate.**
+9. Ask each open question of the section "Plan review" first. The answer approves that change: write it into the spec and the plan, take the question out, and commit. The gate of the spec does not repeat. When the user declines it, the spec stays as it is: write the question as a finding you left out, with the user's reason, and commit. Then give the user the path, a short summary, how many findings the review had and what they changed, and each finding you left out. Ask them to read the plan and approve. **Gate.**
 ```
 
 The section "Plan review" of `4-plan.md`:
@@ -153,8 +154,9 @@ SPEC: <the spec>
 PLAN: <the plan>
 ```
 
-- Model: `opus`. When `ANTHROPIC_DEFAULT_OPUS_MODEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set, choose as the paragraph "Models" of [phase 5](5-execute.md) says for a `complex` task. On Antigravity pass none.
-- `NO BRIEF`, or a model that does not exist: do what the skill file and section 4 of phase 5 say. Any other review without a verdict: dispatch it once more. When that fails too, write `Plan review: failed, <reason>` and say so at the gate.
+- Model: `opus`. First run the `printenv` command of the paragraph "Models" of [phase 5](5-execute.md). When it shows `ANTHROPIC_DEFAULT_OPUS_MODEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, choose as that paragraph says for a `complex` task. On Antigravity pass none.
+- `NO BRIEF`: do what the skill file says. A model that does not exist: tell the user and ask for another alias; when `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is `1`, say that `CLAUDE_CODE_SUBAGENT_MODEL` names it instead.
+- Any other review without a verdict: dispatch it once more. When that fails too, write `Plan review: failed, <reason>` into the header, commit it, and say so at the gate.
 ````
 
 The brief `plan-reviewer.md`:
