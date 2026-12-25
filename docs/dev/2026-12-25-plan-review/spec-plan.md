@@ -14,7 +14,7 @@ Not in this change: marking plan gaps in task reviews, and a question about one 
 
 R1 After the plan is committed as a draft, and before its gate, one fresh reviewer compares it with the code.
 R2 Craft checks each finding against the code, corrects the plan for those that hold, and commits the corrections. It never drops a finding silently.
-R3 A finding that needs a change to the spec, or to an option the user chose, goes to the user as a question before craft asks for approval. The answer approves that change: craft writes it into the spec and the plan, and the gate of the spec does not repeat.
+R3 A finding that needs a change to the spec, or to an option the user chose, goes to the user as a question before craft asks for approval. The answer approves that change: craft writes it into the spec and the plan, and the gate of the spec does not repeat. When the user declines it, the spec stays as it is and the plan keeps the finding as left out, with the user's reason.
 R4 The review runs once per plan. Neither the corrections nor a later change to the plan start another one.
 R5 The full tier always has this review. The small tier has it when a task is marked `complex`. When the first `complex` task appears through a change at the gate, the review runs then, because none has run. In phase 5 no plan review starts: every task gets its own review there.
 R6 The reviewer runs on the strongest Claude model that can be placed, normally `opus`.
@@ -87,6 +87,7 @@ Standing answer: on, 2026-12-25
 |---|---|---|---|---|
 | D1 | 2 | When does craft write the result of the review into the plan, when a finding needs an answer of the user? | Before it asks. In the first trial of RC1 the session asked first, and the file still said `Plan review: open`. A session that ends there loses the findings and pays for the review again (R4, R8). The question stays in the section "Plan review" until it is answered, and step 9 asks it, also in a later session | Ask first and record afterwards, as the plan said; keep a second file for the findings |
 | D2 | 2 | What does craft do with a draft that has no `Plan review` line, such as one of an earlier version? | It counts as open, so the review runs. R5 says that the full tier always has it, and nothing would tell the user that it was skipped | Go to the gate and say that the plan was not reviewed |
+| D3 | 2 | What happens to a question of the review when the user declines the change? | It becomes a finding that was left out, with the user's reason. R2 says that no finding is dropped silently, and the next reader sees why the plan differs from the review | Take the question out without a trace |
 
 ## Tasks
 
