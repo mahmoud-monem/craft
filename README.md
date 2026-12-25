@@ -110,6 +110,8 @@ claude plugin marketplace update craft
 claude plugin update craft@craft
 ```
 
+An update arrives when the version of craft goes up. The [changelog](CHANGELOG.md) says what changed.
+
 Turn it off and on again without removing it:
 
 ```bash
@@ -198,30 +200,6 @@ Remove:
 rm -rf ~/.gemini/config/plugins/craft
 ```
 
-### Working on the plugin itself
-
-Add the marketplace from a local clone. Claude Code then loads the plugin from that folder, so an edit applies on the next session or after `/reload-plugins`.
-
-```bash
-git clone https://github.com/mahmoud-monem/craft.git
-claude plugin marketplace add ./craft
-claude plugin install craft@craft
-```
-
-To try a checkout in one session without installing it:
-
-```bash
-claude --plugin-dir ./craft
-```
-
-Check a change before you commit it. The checks need [uv](https://docs.astral.sh/uv/).
-
-```bash
-uv run pytest                 # tests of the checker
-uv run python -m checker .    # structural checks of the plugin's files
-claude plugin validate .      # Claude Code's own manifest check
-```
-
 ## Repository layout
 
 ```
@@ -234,16 +212,20 @@ skills/
                         and the run report script (scripts/run_report/)
   debug/                debugging process and technique catalog
   scout/                investigator dispatch rules and brief
-checker/, tests/        structural check of the plugin; tests of it and of the run report
+checker/, tests/        checks of the plugin's files and version; tests of them and of the run report
 pyproject.toml, uv.lock Python project of the checker
 .github/workflows/      CI: runs the tests and the checker
+docs/ARCHITECTURE.md    how the plugin is built, and why
 docs/dev/               specs and plans for this repository
+CHANGELOG.md            what changed in each version
+CONTRIBUTING.md         how to change the plugin
+CLAUDE.md               the short rules for a model that works on this repository
 LICENSE                 MIT license
 ```
 
-## Design documents
+## Contributing
 
-The spec and the plan of this plugin are in `docs/dev/2026-12-18-craft-plugin/`.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to try, check and bring in a change. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts fit together. What changed in each version is in the [changelog](CHANGELOG.md).
 
 ## License
 

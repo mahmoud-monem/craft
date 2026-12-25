@@ -1,6 +1,6 @@
 # Changelog
 
-What changed for people who use craft. The newest version comes first.
+What changed for people who use craft. The newest version comes first. [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-changelog) says when a number goes up.
 
 Versions before 1.5.0 had no number when they were merged. Their numbers were given afterwards, in the order of the pull requests.
 
