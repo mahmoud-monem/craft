@@ -123,8 +123,9 @@ def test_manifest_without_a_version_to_raise_changes_no_file(plugin, capsys, tex
     assert contents(plugin) == before
 
 
-def test_version_set_by_hand_replaces_a_malformed_one(plugin):
-    write_tree(plugin, {MANIFEST: manifest("0.7")})
+@pytest.mark.parametrize("text", [manifest("0.7"), '{"name": "craft"}'], ids=["malformed", "none"])
+def test_version_set_by_hand_needs_no_valid_one_before_it(plugin, text):
+    write_tree(plugin, {MANIFEST: text})
 
     assert main(["1.0.0"], plugin, TODAY) == 0
     assert contents(plugin)[MANIFEST] == manifest("1.0.0")

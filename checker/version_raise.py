@@ -13,6 +13,7 @@ from pathlib import Path
 from checker.changelog import SET_BY_HAND_LINE, Changelog
 from checker.config import CHANGELOG_PATH, CLAUDE_MANIFEST_PATH
 from checker.manifest import parse_manifest, written_version
+from checker.markdown import MarkdownParseError
 from checker.version import Version
 
 PLUGIN_FOLDERS = frozenset({"skills", "claude", "rules", ".claude-plugin", ".antigravity-plugin"})
@@ -30,6 +31,9 @@ def main(argv: Sequence[str]) -> int:
     except subprocess.CalledProcessError as error:
         reason = error.stderr.strip() or f"{' '.join(error.cmd)} failed"
         print(f"error: {reason}", file=sys.stderr)
+        return EXIT_FAILED
+    except MarkdownParseError as error:
+        print(f"error: {CHANGELOG_PATH.as_posix()}: {error}", file=sys.stderr)
         return EXIT_FAILED
     if problem is None:
         return EXIT_CLEAN
@@ -61,8 +65,8 @@ def _advice(current: Version | None, base: Version) -> str:
     if current is None:
         return f"Use {base.next_patch()}."
     return (
-        f'Use {base.next_patch()}, or add the line "{SET_BY_HAND_LINE}" '
-        "to the changelog entry of your version."
+        f"Use {base.next_patch()}. Only when the owner asked for this version, "
+        f'add the line "{SET_BY_HAND_LINE}" to its changelog entry.'
     )
 
 

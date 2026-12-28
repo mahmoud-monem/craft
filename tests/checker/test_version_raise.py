@@ -13,7 +13,8 @@ CHANGELOG = "CHANGELOG.md"
 EXPECTED = f"{SKILL} changed, so the version has to be 1.5.1: the base has 1.5.0, this branch has "
 RAISE_IT = "Run `uv run python -m checker.set_version`."
 USE_IT_OR_SAY_SO = (
-    'Use 1.5.1, or add the line "Version set by hand." to the changelog entry of your version.'
+    "Use 1.5.1. Only when the owner asked for this version, "
+    'add the line "Version set by hand." to its changelog entry.'
 )
 
 
@@ -228,6 +229,13 @@ def test_command_accepts_a_base_without_a_manifest(repository):
 def test_command_reports_a_base_that_git_does_not_know(repository, capsys):
     assert main(["gone"]) == 2
     assert "gone" in capsys.readouterr().err
+
+
+def test_command_reports_a_changelog_that_it_cannot_read(repository, capsys):
+    commit({CHANGELOG: "---\n## 1.5.0 - 2026-12-25\n"})
+
+    assert main(["main"]) == 2
+    assert capsys.readouterr().err == "error: CHANGELOG.md: frontmatter block is not terminated\n"
 
 
 def test_command_names_a_base_that_shares_no_history(repository, capsys):
