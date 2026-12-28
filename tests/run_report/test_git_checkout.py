@@ -83,6 +83,42 @@ def test_renamed_file_adds_only_its_new_lines(repository):
     assert added == 1
 
 
+def test_lines_of_the_folder_to_leave_out_are_not_counted(repository):
+    commit(repository, {"app.py": "one\n", "docs/dev/feature/plan.md": "one\ntwo\n"})
+
+    added = GitCheckout(repository).added_lines(
+        last_commits(repository), without=repository / "docs" / "dev" / "feature"
+    )
+
+    assert added == 1
+
+
+def test_folder_to_leave_out_that_is_outside_the_checkout_is_ignored(repository, tmp_path):
+    commit(repository, {"app.py": "one\n"})
+
+    added = GitCheckout(repository).added_lines(last_commits(repository), without=tmp_path)
+
+    assert added == 1
+
+
+def test_root_of_the_checkout_is_not_left_out(repository):
+    commit(repository, {"app.py": "one\n"})
+
+    added = GitCheckout(repository).added_lines(last_commits(repository), without=repository)
+
+    assert added == 1
+
+
+def test_folder_to_leave_out_without_a_change_in_the_range_takes_nothing_away(repository):
+    commit(repository, {"app.py": "one\n", "docs/dev/feature-2/plan.md": "one\n"})
+
+    added = GitCheckout(repository).added_lines(
+        last_commits(repository), without=repository / "docs" / "dev" / "feature"
+    )
+
+    assert added == 2
+
+
 def test_range_that_does_not_exist_gives_no_count(repository):
     added = GitCheckout(repository).added_lines("0000000..1111111")
 

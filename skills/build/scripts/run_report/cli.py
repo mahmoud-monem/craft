@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .git_checkout import GitCheckout
 from .history import HistoryFile
+from .plan_file import PlanFile
 from .run import Dispatch, Run
 from .run_numbers import RunNumbers, Title, measure, reviews_by_unit
 from .sleep_log import asleep_during, read_sleep_log
@@ -29,13 +30,21 @@ def main(argv: Sequence[str], environ: Mapping[str, str]) -> int:
         return EXIT_USAGE
     plan = Path(plan_files[0]).resolve()
     config_folder = _config_folder(environ)
+    checkout = GitCheckout(plan.parent)
     try:
-        run = TranscriptStore(config_folder).run_of(plan)
+        plan_file = PlanFile.of(plan)
+        ticks = checkout.tick_times(plan)
+        run = TranscriptStore(config_folder).run_of(plan, plan_file.native_starts, ticks)
     except NumbersNotAvailable as exc:
         print(f"numbers not available: {exc}", file=sys.stderr)
         return EXIT_NOT_AVAILABLE
-    numbers = measure(run, _time_asleep(run.period), _added_lines_by_unit(run))
-    title = Title(GitCheckout(plan.parent).name, _plan_name(plan))
+    numbers = measure(
+        run,
+        _time_asleep(run.period),
+        _added_lines_by_unit(run, plan.parent),
+        plan_file.ticked_tasks,
+    )
+    title = Title(checkout.name, _plan_name(plan))
     # Before anything goes to standard error, so that the report comes first.
     print(render(title, numbers), flush=True)
     if _NO_HISTORY not in argv:
@@ -61,20 +70,22 @@ def _time_asleep(period: Span) -> Timeline | None:
     return None if log is None else asleep_during(log, period)
 
 
-def _added_lines_by_unit(run: Run) -> dict[str, int | None]:
+def _added_lines_by_unit(run: Run, plan_folder: Path) -> dict[str, int | None]:
     """Count what each first review looked at; fix rounds are not part of the size."""
     return {
-        unit: _added_lines(review)
+        unit: _added_lines(review, plan_folder)
         for unit, review in reviews_by_unit(run).items()
         if review
     }
 
 
-def _added_lines(review: Dispatch) -> int | None:
+def _added_lines(review: Dispatch, plan_folder: Path) -> int | None:
     workdir, commit_range = review.block.workdir, review.block.commit_range
     if workdir is None or commit_range is None:
         return None
-    return GitCheckout(workdir).added_lines(commit_range)
+    # The range of a part also holds the ticks, and may hold the spec and the plan.
+    without = plan_folder if review.block.part else None
+    return GitCheckout(workdir).added_lines(commit_range, without)
 
 
 def _plan_name(plan: Path) -> str:

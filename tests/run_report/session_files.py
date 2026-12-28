@@ -61,10 +61,12 @@ def dispatched(
     workdir: Path | None = None,
     diff: str | None = None,
     part: str | None = None,
+    scope: str | None = None,
     output: int = 1,
 ) -> list[dict]:
     lines = [f"ROLE: {role}", f"TASK: {task}"]
     lines += ["SCOPE: part", f"PART: {part}"] if part else []
+    lines += [f"SCOPE: {scope}"] if scope else []
     lines += [f"PLAN: {plan}"] if plan else []
     lines += [f"WORKDIR: {workdir}"] if workdir else []
     lines += [f"DIFF: {diff}"] if diff else []

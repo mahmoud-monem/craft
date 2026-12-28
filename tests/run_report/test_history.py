@@ -12,6 +12,13 @@ from run_report.run_numbers import Cost, Hours, RunNumbers, Sizes, Tasks, Title
 from run_report.timeline import Span
 
 TITLE = Title(repository="shop", plan="checkout")
+# A line as the version before wrote it, with no mode and no total of the added lines.
+EARLIER_VERSION_LINE = (
+    b'{"repository": "shop", "plan": "checkout", "first_day": "2026-12-20",'
+    b' "last_day": "2026-12-22", "hours": {"total": 8.0, "agents": 2.0, "asleep": null,'
+    b' "waiting": 3.0, "other": 3.0},'
+    b' "sizes": {"median": 150.0, "above_cap": 0, "missing": 0}}\n'
+)
 
 
 def make_numbers(fix_rounds: int = 1) -> RunNumbers:
@@ -46,6 +53,7 @@ def test_first_run_creates_the_folder_and_holds_its_names_dates_and_numbers(tmp_
             "plan": "checkout",
             "first_day": "2026-12-20",
             "last_day": "2026-12-22",
+            "mode": "subagents",
             "hours": {
                 "total": 8.0,
                 "agents": 2.0,
@@ -84,8 +92,9 @@ def test_first_run_creates_the_folder_and_holds_its_names_dates_and_numbers(tmp_
     [
         b'{"repository":"shop",  "plan":"caf\\u00e9", "extra": 1.50}\r\n',
         b'{"repository":"blog",  "plan":"checkout", "extra": 1.50}\r\n',
+        EARLIER_VERSION_LINE.replace(b'"shop"', b'"blog"'),
     ],
-    ids=["other-plan", "other-repository"],
+    ids=["other-plan", "other-repository", "earlier-version"],
 )
 def test_line_of_another_run_stays_the_same_byte_for_byte(tmp_path, other):
     path = tmp_path / "runs.jsonl"
@@ -103,6 +112,15 @@ def test_same_run_measured_again_leaves_one_line_with_the_later_numbers(tmp_path
     HistoryFile(path).record(TITLE, make_numbers(fix_rounds=4))
 
     assert [entry["tasks"]["fix_rounds"] for entry in entries(path)] == [4]
+
+
+def test_line_of_the_same_run_without_a_mode_is_replaced(tmp_path):
+    path = tmp_path / "runs.jsonl"
+    path.write_bytes(EARLIER_VERSION_LINE)
+
+    HistoryFile(path).record(TITLE, make_numbers())
+
+    assert [entry["mode"] for entry in entries(path)] == ["subagents"]
 
 
 @pytest.mark.parametrize(
@@ -191,6 +209,17 @@ def test_known_sizes_stay_when_more_of_them_are_missing_later(tmp_path):
     entry = measured_twice(tmp_path, earlier, later)
 
     assert entry["sizes"] == {"total": 300, "median": 150.0, "above_cap": 0, "missing": 0}
+
+
+def test_kept_sizes_of_an_earlier_version_have_an_unknown_total(tmp_path):
+    path = tmp_path / "runs.jsonl"
+    path.write_bytes(EARLIER_VERSION_LINE)
+    later = replace(make_numbers(), sizes=Sizes(total=None, median=90.0, above_cap=0, missing=1))
+
+    HistoryFile(path).record(TITLE, later)
+
+    (entry,) = entries(path)
+    assert entry["sizes"] == {"total": None, "median": 150.0, "above_cap": 0, "missing": 0}
 
 
 def test_run_that_has_grown_within_its_last_day_takes_the_later_numbers(tmp_path):
