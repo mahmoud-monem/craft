@@ -1,6 +1,6 @@
 # Plan: Native mode and faster finishing
 
-Spec: [spec.md](spec.md). Status: draft. Plan review: 2026-12-28, 22 findings.
+Spec: [spec.md](spec.md). Status: approved. Plan review: 2026-12-28, 22 findings.
 
 ## Commands
 
