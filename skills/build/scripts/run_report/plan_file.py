@@ -1,0 +1,65 @@
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+from .records import NumbersNotAvailable
+
+_NATIVE_MODE = "Mode: native"
+# Written so that `git log -G` reads it as Python does.
+TICKED_HEADING = "^### Task ([0-9]+[a-z]?) .*`\\[x]`[ \t]*$"
+_TICKED = re.compile(TICKED_HEADING)
+_FENCE = re.compile(r"\s*(`{3,}|~{3,})")
+
+
+@dataclass(frozen=True)
+class PlanFile:
+    """What a plan says about its run."""
+
+    native_starts: tuple[datetime, ...]
+    ticked_tasks: frozenset[str]
+
+    @classmethod
+    def of(cls, path: Path) -> PlanFile:
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            # Safe: a report of a run in subagent mode needs only the path of the plan.
+            return cls(native_starts=(), ticked_tasks=frozenset())
+        lines = tuple(_lines_outside_code(text))
+        starts = tuple(_start_time(line) for line in lines if line.startswith(_NATIVE_MODE))
+        ticked = frozenset(match[1] for match in map(_TICKED.match, lines) if match)
+        return cls(native_starts=starts, ticked_tasks=ticked)
+
+
+def _lines_outside_code(text: str) -> Iterator[str]:
+    """Yield the lines that no fenced code block holds, which may quote a plan."""
+    fence = ""
+    for line in text.splitlines():
+        marker = _FENCE.match(line)
+        if not fence:
+            if marker:
+                fence = marker[1]
+            else:
+                yield line
+        # Closed by the same character, at least as often, with nothing behind it.
+        elif marker and marker[1].startswith(fence) and not line[marker.end() :].strip():
+            fence = ""
+
+
+def _start_time(line: str) -> datetime:
+    try:
+        at = datetime.fromisoformat(line.removeprefix(f"{_NATIVE_MODE} since ").rstrip())
+    except ValueError as exc:
+        raise _unreadable_start(line) from exc
+    # A time without a zone cannot be compared with those of the transcripts.
+    if at.tzinfo is None:
+        raise _unreadable_start(line)
+    return at
+
+
+def _unreadable_start(line: str) -> NumbersNotAvailable:
+    return NumbersNotAvailable(f"cannot read the time in the plan line: {line}")

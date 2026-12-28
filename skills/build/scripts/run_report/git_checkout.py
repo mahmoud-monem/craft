@@ -3,8 +3,11 @@ from __future__ import annotations
 import re
 import subprocess
 from collections.abc import Iterator
+from datetime import datetime
 from fnmatch import fnmatchcase
 from pathlib import Path, PurePosixPath
+
+from .plan_file import TICKED_HEADING
 
 # A range between two commit hashes, which holds the same commits at any later time.
 _FIXED_RANGE = re.compile(r"[0-9a-f]{7,64}\.{2,3}[0-9a-f]{7,64}")
@@ -54,6 +57,19 @@ class GitCheckout:
             return None
         changes = _changes(numstat)
         return sum(int(added) for added, path in changes if added != _BINARY and _counts(path))
+
+    def tick_times(self, plan: Path) -> tuple[datetime, ...]:
+        """When the commits that change a ticked heading were written; a rebase keeps that."""
+        printed = self._git(
+            "log",
+            f"-G{TICKED_HEADING}",
+            "--format=%aI",
+            # A user's setting would print the signature among the times.
+            "--no-show-signature",
+            "--",
+            str(plan),
+        )
+        return tuple(sorted(map(datetime.fromisoformat, (printed or "").splitlines())))
 
     def _path_from_git(self, option: str) -> Path | None:
         printed = self._git("rev-parse", "--path-format=absolute", option)
