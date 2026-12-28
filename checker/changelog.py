@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import date
 
 from checker.markdown import Heading, MarkdownDoc
 from checker.version import Version
@@ -21,11 +22,12 @@ class Entry:
 
 @dataclass(frozen=True)
 class Changelog:
+    text: str
     entries: tuple[Entry, ...]
 
     @classmethod
     def parse(cls, text: str) -> Changelog:
-        return cls(tuple(_entries_in(MarkdownDoc.parse(text))))
+        return cls(text, tuple(_entries_in(MarkdownDoc.parse(text))))
 
     @property
     def newest(self) -> Entry | None:
@@ -33,6 +35,15 @@ class Changelog:
 
     def has(self, version: Version) -> bool:
         return any(entry.version == version for entry in self.entries)
+
+    def with_entry(self, version: Version, day: date, set_by_hand: bool) -> str:
+        lines = self.text.split("\n")
+        place = self.newest.line - 1 if self.newest else len(lines)
+        entry = [f"## {version} - {day.isoformat()}"]
+        if set_by_hand:
+            entry.append(SET_BY_HAND_LINE)
+        parts = ["\n".join(lines[:place]), *entry, "\n".join(lines[place:])]
+        return "\n\n".join(part.strip("\n") for part in parts if part.strip("\n")) + "\n"
 
 
 def _entries_in(doc: MarkdownDoc) -> Iterator[Entry]:

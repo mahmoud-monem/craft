@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from checker.changelog import Changelog, Entry
@@ -50,3 +52,37 @@ def test_entry_without_the_line_of_its_own_is_not_set_by_hand(body):
 
     assert newest is not None
     assert not newest.set_by_hand
+
+
+def test_new_entry_goes_above_the_newest_one():
+    changelog = Changelog.parse("# Changelog\n\nNote.\n\n## 0.7.0 - 2026-12-28\n\n- Old.\n")
+
+    assert changelog.with_entry(Version(0, 7, 1), date(2027, 1, 2), set_by_hand=False) == (
+        "# Changelog\n\nNote.\n\n## 0.7.1 - 2027-01-02\n\n## 0.7.0 - 2026-12-28\n\n- Old.\n"
+    )
+
+
+def test_new_entry_set_by_hand_holds_the_line():
+    changelog = Changelog.parse("# Changelog\n\n## 0.7.0 - 2026-12-28\n\n- Old.\n")
+
+    assert changelog.with_entry(Version(0, 8, 0), date(2027, 1, 2), set_by_hand=True) == (
+        "# Changelog\n\n## 0.8.0 - 2027-01-02\n\nVersion set by hand.\n\n"
+        "## 0.7.0 - 2026-12-28\n\n- Old.\n"
+    )
+
+
+def test_first_entry_goes_to_the_end():
+    changelog = Changelog.parse("# Changelog\n\nNote.\n")
+
+    assert changelog.with_entry(Version(0, 7, 1), date(2027, 1, 2), set_by_hand=False) == (
+        "# Changelog\n\nNote.\n\n## 0.7.1 - 2027-01-02\n"
+    )
+
+
+def test_new_entry_goes_below_an_example_in_a_code_block():
+    example = "```\n## 0.9.0 - 2026-12-31\n```\n\n"
+    changelog = Changelog.parse(f"{example}## 0.7.0 - 2026-12-28\n")
+
+    assert changelog.with_entry(Version(0, 7, 1), date(2027, 1, 2), set_by_hand=False) == (
+        f"{example}## 0.7.1 - 2027-01-02\n\n## 0.7.0 - 2026-12-28\n"
+    )
