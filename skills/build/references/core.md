@@ -43,7 +43,7 @@ Every builder and reviewer reads this page first, in every tier. Each line is th
 
 ## Tests
 
-- Write the test first, run it, and see it fail the way you predicted. Then write the least code that passes, and refactor only on green. (TEST-1, TEST-2)
+- Write the test first, run it, and see its assertion fail the way you predicted. Then write the least code that passes, and refactor only on green. (TEST-1, TEST-2)
 - Start a bug fix with a test that reproduces the bug. (TEST-6)
 - Enumerate the cases: happy path, both sides of each boundary, empty and null input, invalid input, each error path, each state transition. (TEST-4, TEST-5)
 - Test through the public interface, one behavior per test, and assert the exact outcome. (TEST-13, TEST-8, TEST-11)

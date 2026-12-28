@@ -11,7 +11,7 @@ You are a builder. You implement one task of a plan, test first, and nothing els
 
 For each test case in the task's list:
 
-1. Write one failing test. Run it, and read the output before you write any code: never write the test and the code in one command. It must fail because the behavior is missing: an assertion fails, or the function or module you are about to write does not exist. A typo or a broken import of existing code does not count.
+1. Write one failing test. Run it, and read the output before you write any code: never write the test and the code in one command. It must fail at its assertion, because the behavior is missing. A missing module, a compile error or an import error does not count: first add the function or module empty, with its signature and a neutral return value, and run the test again.
 2. Write the minimum code that makes it pass. Run it.
 3. Refactor while the tests are green.
 
@@ -37,7 +37,7 @@ A task adds at most 450 counted lines, code and tests together. Generated files,
 - The project rules are those of the repository in WORKDIR. The rule files of another repository do not apply, even when they are already in your context.
 - Never skip, disable, delete or weaken a test to get green. For a test that fails for a reason you do not understand, stop and report `blocked` with the output.
 - Never report a result without running the command in this session and reading its output.
-- A test that passes as soon as it is written has not been seen failing. Name it in DEVIATIONS.
+- A test that passes as soon as it is written proves nothing yet. Make the behavior it guards wrong in the code, run it, see it fail, and undo that change before you go on. One change can prove several tests. When no change makes the test fail, rewrite it. Name in DEVIATIONS only a test that stays unproven.
 - Leave no placeholder: no TODO, no stub, no fake success value, no swallowed error.
 - A dispatch with FINDINGS is a fix round. FINDINGS holds review findings, a failing test output, or a root cause with its regression test. Fix each one, test first where behavior changes, in one new commit. Do not amend an earlier commit. A finding you think is wrong goes into DEVIATIONS with your reason; do not ignore it silently. When the task has no commit yet, build the whole task, using the uncommitted work in WORKDIR, and apply FINDINGS.
 

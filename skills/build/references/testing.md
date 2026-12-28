@@ -6,7 +6,7 @@ Framework-independent testing practice: the TDD cycle, choosing cases, the shape
 
 ### Test first
 
-- **TEST-1** Write the test before the production code, run it, and see it fail the way you predicted; a test never seen failing may be unable to fail.
+- **TEST-1** Write the test before the production code, run it, and see its assertion fail the way you predicted; a test never seen failing may be unable to fail. When a test passes at once, make the code wrong for a moment to see it fail.
 - **TEST-2** Write the least code that makes the new test and all earlier tests pass; refactor only while everything is green, and add no behavior during a refactor. Make it run, then make it right.
 - **TEST-3** Start each behavior from a written test list, and turn one item at a time into a test. Add cases to the list as you find them instead of writing all the tests up front.
 
