@@ -15,7 +15,7 @@ Framework-independent testing practice: the TDD cycle, choosing cases, the shape
 - **TEST-4** Enumerate the cases of each behavior: happy path, boundaries, empty and null input, invalid input, each error path, each state transition (forbidden ones included), and concurrent calls when state is shared.
 - **TEST-5** Test both sides of every boundary: the limit and its neighbours (49.99, 50.00 and 50.01 for a threshold of 50). Developers are more likely to make errors at boundary values, and a mid-range value misses a misplaced boundary.
 - **TEST-6** For every fixed bug, first write a test that reproduces it and fails, then fix the code, and keep the test. When a broad test found the bug, reproduce it at the lowest level that shows it.
-- **TEST-23** Write a test only when a mistake in your code can make it fail. Leave out code that only forwards a call, what the framework or a library does, a constant's value, and exact wording: such a test fails only when somebody changes the code on purpose. Test the behavior that depends on the constant, and the type of an error instead of its text.
+- **TEST-23** Write a test only when a mistake in your code can make it fail. Leave out code that only forwards a call, what the framework or a library does, a constant's value, and exact wording: such a test fails only when somebody changes the code on purpose. Test the behavior that depends on the constant, and an error's type and the values it names, not its sentence.
 
 ### Shape of a test
 
@@ -32,7 +32,7 @@ Framework-independent testing practice: the TDD cycle, choosing cases, the shape
 - **TEST-14** Use the real dependency when it is fast, deterministic and simple to build; otherwise a fake; stub or mock only when neither fits. More than one or two mocks in one test signals over-mocking.
 - **TEST-15** Pick the double the test needs: dummy fills a parameter, stub returns canned answers, spy records calls, mock checks expected calls, fake is a light working implementation.
 - **TEST-16** Do not mock a type you do not own: use the real implementation or the vendor's fake. When neither works, wrap the type in an adapter you own, double the adapter, and test the adapter against the real service.
-- **TEST-24** Give a double every field of the real data, not only the ones this test reads: code that starts to read another field then meets a real value, not `undefined`. Build it with one helper that fills in the defaults.
+- **TEST-24** Give a double every field of the real data, not only the ones this test reads: code that starts to read another field then meets a real value, not `undefined`. A helper that fills in the defaults keeps this short.
 
 ### Determinism and independence
 
