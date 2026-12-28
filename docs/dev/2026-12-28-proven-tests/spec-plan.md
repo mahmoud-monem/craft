@@ -58,6 +58,12 @@ R1 to R3 are steps of the builder, so they go into the brief. R4 to R6 are princ
 
 None. The trials call a real model, and they are the tests of the tasks.
 
+## Decisions taken
+Standing answer: on, 2026-12-28
+
+| Id | Task | Question | Choice and reason | Other options |
+|---|---|---|---|---|
+
 ## Tasks
 
 ### Task 1 — A failing test proves something  `[ ]`
