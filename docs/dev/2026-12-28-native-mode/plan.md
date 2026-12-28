@@ -27,6 +27,7 @@ Spec: [spec.md](spec.md). Status: approved. Plan review: 2026-12-28, 22 findings
 | No environment variable names the model of the session | `printenv` in a running session | 2026-12-28 |
 | `5-execute.md` has 109 of 120 lines, `6-finish.md` 57, `4-plan.md` 117, `small.md` 81, `multi-repo.md` 73, `standing-answer.md` 55, `reviewer.md` 51 of 60 | `wc -l` | 2026-12-28 |
 | After a squash merge, `git log -G` finds only the squash commit for the ticked headings, with the time of the merge | A scratch repository | 2026-12-28 |
+| A copy of a session (a fork, or a session that was resumed as a new one) keeps the times of the records it shares. In all 3 pairs among 340 sessions, only one copy went on after the split | A script over all transcripts, by the ids of the replies | 2026-12-28 |
 | The branch reviewer's `DIFF` ends in `HEAD`, for which `GitCheckout.added_lines` returns `None` | Reading `6-finish.md` and `git_checkout.py` | 2026-12-28 |
 
 ## Real-service checks
@@ -43,7 +44,7 @@ C5 Sections of the plan: `## Parts` with the columns Part, Tasks, What works aft
 C6 The size check is one command that prints the heading and the size of each task above 300: `awk '/^### Task/{t=$0} /^- Size:/{match($0,/[0-9]+/); if (substr($0,RSTART,RLENGTH)+0>300) print t " | " $0}' <plan>`.
 C7 Phase 6 gives the branch reviewer two commit hashes, not `HEAD`, so that the size of a run with one part can be counted.
 C8 The size of a part leaves out the folder of the plan when that folder is in the checkout of the review, because the range also holds ticks, the spec and the plan. The size of a task stays as it is.
-C9 The window of a native session begins at its start in the plan, or at its first dispatch when that is earlier. It ends at the latest of these: the end of its last dispatch for the plan, and its last tick. A tick belongs to it when it lies between the start and the first of these: the next start, the first dispatch of another session of the run, the last record of the session. Ticks have the author's date, which a rebase keeps. A start without a dispatch and without a tick has no window; when the run has no window at all, the report gives the reason.
+C9 The window of a native session begins at its start in the plan, or at its first dispatch when that is earlier. It ends at the latest of these: the end of its last dispatch for the plan, and its last tick. A tick belongs to it when it lies between the start and the first of these: the next start, the first dispatch of another session of the run, the last record of the session. Ticks have the author's date, which a rebase keeps. When several sessions hold the start at the same earliest time, they are copies, and the start belongs to the one whose last reply is the latest. The others get no window from it, and their waits do not count. A start without a dispatch and without a tick has no window; when the run has no window at all, the report gives the reason.
 C10 The mode question is asked again in a new session, also when the plan has a mode line, and then recommends the mode of that line. When the request names the mode, the question leaves the mode out and still covers the reviewer's model, missing keys and the standing answer. After a compaction in the same session nothing is asked.
 C11 A change of the mode inside a part: before a change to subagents, the tasks built so far get the review of the part. After a change to native, the part review covers only the tasks that the session builds, and a part without such tasks gets `none`.
 C12 The `DIFF` of a part is `<hash before its first task built in native mode>..<hash of its last commit>`, found with `git log`, never `HEAD`. A re-review covers the fix commits only.
@@ -76,6 +77,7 @@ Standing answer: on, 2026-12-28
 
 | Id | Task | Question | Choice and reason | Other options |
 |---|---|---|---|---|
+| D1 | 3 | Redesign: how does the report treat copies of a native session, after two fix rounds on merging them? | A start belongs to the copy with the latest reply, and nothing is merged. In every real pair only one copy went on, and that one holds the whole history. Two copies that both build at the same time lose the hours of one | Go on merging windows and waits of all copies, which needed a new rule in each round |
 
 ## Tasks
 
@@ -112,11 +114,11 @@ Standing answer: on, 2026-12-28
 - Spec: R24, R26, R30, AC10
 - Size: ~290 lines
 - Files: modify `run.py`, `transcripts.py`; modify `tests/run_report/builders.py`, `session_files.py`, `test_transcripts.py`
-- Design: `Mode` in `run.py`, and `Run.mode`. `TranscriptStore.run_of(plan, native_starts=(), tick_times=())`. A start belongs to the session whose main transcript holds its text in the record with the earliest time. The window follows C9. `_session_part` no longer returns `None` for a session that a start belongs to, and `run_of` asks for a dispatch with a request only when no start belongs to a session; for a native session the shape of its main records is checked instead. `mode` is `NATIVE` with a start and no builder dispatch, `BOTH` with both, else `SUBAGENTS`.
+- Design: `Mode` in `run.py`, and `Run.mode`. `TranscriptStore.run_of(plan, native_starts=(), tick_times=())`. A start belongs to the session whose main transcript holds its text in the record with the earliest time; among copies, to the one with the latest reply, that is the last record of the type `assistant` (D1). The code that merges the windows and the waits of copies goes. The window follows C9. `_session_part` no longer returns `None` for a session that a start belongs to, and `run_of` asks for a dispatch with a request only when no start belongs to a session; for a native session the shape of its main records is checked instead. `mode` is `NATIVE` with a start and no builder dispatch, `BOTH` with both, else `SUBAGENTS`.
 - Pattern: none needed
 - Test cases:
   - unit: none; the module reads files
-  - integration: a native session with two part reviews; one without any dispatch; two sessions, one start each; a start whose text a later session only reads; a start that no transcript holds, which gives a reason; a start without a dispatch and without a tick, alone and beside another session; a subagent run, whose windows stay the same; native on one day and subagents in another session on the next, where the time between them is not counted; the wait for a user inside a native window
+  - integration: a native session with two part reviews; one without any dispatch; two sessions, one start each; a start whose text a later session only reads; a copy that stopped early, sorted before and after the original; a copy whose last record is late but whose last reply is not; a start that no transcript holds, which gives a reason; a start without a dispatch and without a tick, alone and beside another session; a subagent run, whose windows stay the same; native on one day and subagents in another session on the next, where the time between them is not counted; the wait for a user inside a native window
   - interactions: a tick after the last review; a second start before the first session's last tick; a tick later than the last record of the session, as after a squash merge
 - References: core.md, testing.md, stacks/python.md
 - Complexity: complex. Depends on: Task 1, Task 2
