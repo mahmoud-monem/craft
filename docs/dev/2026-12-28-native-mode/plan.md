@@ -138,7 +138,7 @@ Standing answer: on, 2026-12-28
 - References: core.md, testing.md, stacks/python.md
 - Complexity: normal. Depends on: Task 2, Task 3
 
-### Task 4b — The report's text for a native run  `[ ]`
+### Task 4b — The report's text for a native run  `[x]`
 - Goal: the report says the mode, the parts and the added lines in all.
 - Spec: R25, R26, R27, R28, AC8, AC9
 - Size: ~175 lines
