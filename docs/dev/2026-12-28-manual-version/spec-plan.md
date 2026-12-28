@@ -86,7 +86,7 @@ None before the merge. After it, `claude plugin marketplace update craft` and `c
 
 ## Tasks
 
-### Task 1 — The check accepts one step or a version set by hand  `[ ]`
+### Task 1 — The check accepts one step or a version set by hand  `[x]`
 - Goal: `version_raise` follows R1 to R4.
 - Spec: G2, R1, R2, R3, R4, AC1, AC2, AC3, AC4
 - Size: ~200 lines
