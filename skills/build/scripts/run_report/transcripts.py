@@ -21,7 +21,7 @@ from .records import (
     verdict_of,
 )
 from .run import Dispatch, Mode, Run
-from .timeline import Span
+from .timeline import Span, Timeline
 
 _ASK_TOOL = "AskUserQuestion"
 
@@ -40,6 +40,7 @@ class _Session:
 class _SessionPart:
     """What a session of the run adds to it."""
 
+    starts: Sequence[datetime]  # the native starts that belong to it
     window: Span
     dispatches: Mapping[str, Dispatch]  # by file name, which a copy in another session keeps
     main_records: Sequence[Record]
@@ -71,7 +72,7 @@ class TranscriptStore:
             windows=tuple(part.window for part in parts),
             dispatches=tuple(dispatches.values()),
             main_requests=requests_of([record for part in parts for record in part.main_records]),
-            waiting=tuple(span for part in parts for span in part.waiting),
+            waiting=tuple(_waits_of_run(parts)),
             mode=_mode_of(native_starts, dispatches.values()),
         )
 
@@ -125,6 +126,21 @@ def _session_parts(
     if not parts:
         raise NumbersNotAvailable("no dispatch and no tick follows the native start")
     return parts
+
+
+def _waits_of_run(parts: Sequence[_SessionPart]) -> Iterator[Span]:
+    """Yield the waits of the sessions, without the time in which a copy of one worked.
+
+    Sessions that share a start are forks of one another, with one user for all of them.
+    """
+    for part in parts:
+        worked_in_copies = Timeline(
+            span
+            for other in parts
+            if other is not part and not set(part.starts).isdisjoint(other.starts)
+            for span in Timeline((other.window,)).minus(Timeline(other.waiting)).spans
+        )
+        yield from Timeline(part.waiting).minus(worked_in_copies).spans
 
 
 def _starts_by_session(
@@ -237,6 +253,7 @@ def _session_part(
     }
     _check_shape([record for record in records if not _is_stamped_outside(record, window)])
     return _SessionPart(
+        session.starts,
         window,
         {**session.named, **inside},
         [record for record in records if _is_stamped_within(record, window)],

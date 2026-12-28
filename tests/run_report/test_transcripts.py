@@ -5,7 +5,7 @@ import pytest
 from run_report.dispatch import Role
 from run_report.prices import Request, Tokens
 from run_report.run import Mode
-from run_report.timeline import Span
+from run_report.timeline import Span, Timeline
 from run_report.transcripts import NumbersNotAvailable, TranscriptStore
 
 from tests.run_report.session_files import (
@@ -1005,6 +1005,55 @@ def test_fork_that_stopped_early_and_sorts_first_does_not_cut_the_ticks(tmp_path
     run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(9, 45), moment(16)])
 
     assert run.windows == (Span(moment(9), moment(9, 45)), Span(moment(9), moment(16)))
+
+
+@pytest.mark.parametrize(
+    ("original", "fork"),
+    [("s1", "s2"), ("s2", "s1")],
+    ids=["original-sorts-first", "fork-sorts-first"],
+)
+def test_wait_in_one_copy_of_a_session_does_not_hide_the_work_of_the_other(
+    tmp_path, original, fork
+):
+    begun = [wrote_start(moment(9)), turn_ended(moment(10, 30))]
+    returned = user(moment(15), "go", origin={"kind": "human"})
+    went_on = user(moment(10, 31), "go", origin={"kind": "human"})
+    write_session(tmp_path, original, {}, records=[*begun, returned])
+    write_session(tmp_path, fork, {}, records=[*begun, went_on, assistant(moment(16))])
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(9, 45), moment(14), moment(16)])
+
+    assert Timeline(run.waiting).spans == (Span(moment(10, 30), moment(10, 31)),)
+
+
+def test_wait_counts_again_once_a_copy_of_the_session_has_stopped(tmp_path):
+    begun = [wrote_start(moment(9)), turn_ended(moment(10, 30))]
+    returned = user(moment(15), "go", origin={"kind": "human"})
+    went_on = user(moment(10, 31), "go", origin={"kind": "human"})
+    write_session(tmp_path, "s1", {}, records=[*begun, returned, assistant(moment(16))])
+    write_session(tmp_path, "s2", {}, records=[*begun, went_on, assistant(moment(12))])
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(9, 45), moment(12), moment(16)])
+
+    assert Timeline(run.waiting).spans == (
+        Span(moment(10, 30), moment(10, 31)),
+        Span(moment(12), moment(15)),
+    )
+
+
+def test_wait_of_a_subagent_session_stays_while_another_session_works(tmp_path):
+    returned = user(moment(11), "go", origin={"kind": "human"})
+    write_session(
+        tmp_path,
+        "s1",
+        {"a": dispatched(moment(9), moment(12))},
+        records=[turn_ended(moment(10)), returned],
+    )
+    write_session(tmp_path, "s2", {"b": dispatched(moment(9), moment(12))})
+
+    run = run_of(tmp_path)
+
+    assert run.waiting == (Span(moment(10), moment(11)),)
 
 
 def test_run_with_a_native_start_and_no_builder_is_native(tmp_path):
