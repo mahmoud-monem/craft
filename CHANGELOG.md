@@ -8,7 +8,7 @@ The versions 0.0.0 to 0.7.0 were published as 1.0.0 to 1.7.0. Those before 0.5.0
 
 Version set by hand.
 
-- **The numbers restart below 1.0.0.** What was 1.7.0 is now 0.7.0, and each change of craft raises the last number by one. `claude plugin update` installs 0.7.0 over a 1.x version.
+- **The numbers restart below 1.0.0.** What was 1.7.0 is now 0.7.0, and each change of craft raises the last number by one. `claude plugin update` installs 0.7.0 over a 1.x version. ([#11](https://github.com/mahmoud-monem/craft/pull/11))
 - **Native mode.** Your session can build a long plan itself, with a fresh review of each part and of the whole branch. It replaces the mode that built up to three tasks in your session, and craft recommends it or the subagent mode from your plan.
 - **Parts and task sizes.** A plan groups its tasks into parts of at most eight. A task estimated above 300 lines is split, or named with its reason before you approve the plan.
 - **An end to fixing.** The review of the whole branch gets one fix round and one re-review. When a blocker or a major finding is still there, craft stops and asks, also with the standing answer on.
