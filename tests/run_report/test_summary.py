@@ -9,8 +9,13 @@ from run_report.summary import render
 from run_report.timeline import Span
 
 TITLE = Title(repository="shop", plan="checkout")
-# The tasks of a native run or of a run in both modes, which have parts.
+# Only a native run and a run in both modes have parts.
 PART_TASKS = Tasks(count=2, reviewed=2, parts=1, passed_first_review=1, fix_rounds=0)
+TASKS_OF_MODE = {
+    Mode.SUBAGENTS: Tasks(count=2, reviewed=2, parts=None, passed_first_review=1, fix_rounds=0),
+    Mode.NATIVE: PART_TASKS,
+    Mode.BOTH: PART_TASKS,
+}
 
 
 def make_numbers(**changes: object) -> RunNumbers:
@@ -156,7 +161,7 @@ def test_sizes_that_are_all_missing_read_unknown_and_not_zero():
     ids=["subagents", "native", "both"],
 )
 def test_first_line_names_the_mode_of_the_run(mode, name):
-    summary = render(TITLE, make_numbers(mode=mode, tasks=PART_TASKS))
+    summary = render(TITLE, make_numbers(mode=mode, tasks=TASKS_OF_MODE[mode]))
 
     assert summary.splitlines()[0] == f"Run: checkout (shop), 2026-12-20 to 2026-12-22, {name}"
 
@@ -242,6 +247,6 @@ def test_tasks_line_of_a_run_in_both_modes_names_parts_and_tasks_reviewed(tasks,
     ],
 )
 def test_size_line_of_each_mode(mode, sizes, line):
-    summary = render(TITLE, make_numbers(mode=mode, tasks=PART_TASKS, sizes=sizes))
+    summary = render(TITLE, make_numbers(mode=mode, tasks=TASKS_OF_MODE[mode], sizes=sizes))
 
     assert summary.splitlines()[4] == line

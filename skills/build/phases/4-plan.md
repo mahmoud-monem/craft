@@ -18,7 +18,7 @@ Turn the spec into ordered tasks, and settle the code-level design with the user
    - every goal, rule and acceptance criterion of the spec maps to a task;
    - every task has its test cases and stands in one part;
    - no task is above 300 lines without a reason. List those tasks with this command, not by reading, then split each one it prints, or write the reason behind its size:
-     `awk '/^### Task/{t=$0} /^- Size:/{match($0,/[0-9]+/); if (substr($0,RSTART,RLENGTH)+0>300) print t " | " $0}' <plan>`
+     `awk '/^### Task/{t=$0} /^- Size:/{n=$0; gsub(/,/,"",n); match(n,/[0-9]+/); if (substr(n,RSTART,RLENGTH)+0>300) print t " | " $0}' <plan>`
    - every fact that a rule or a design relies on is measured, or is behind a real-service check;
    - behavior that the tests cover only with a fake service, a fake model or no real rendering has a real-service check;
    - tasks are ordered by dependency, and each one leaves the test suite green;

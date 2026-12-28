@@ -62,8 +62,8 @@ class GitCheckout:
         return sum(int(added) for added, path in changes if added != _BINARY and _counts(path))
 
     def _pathspecs_without(self, folder: Path | None) -> tuple[str, ...]:
-        """None for a folder that is not below the root of this checkout: git refuses one
-        outside, and without the root itself nothing would be left to count."""
+        """No pathspec for a folder that is not below the root of this checkout: git refuses
+        one outside, and without the root itself nothing would be left to count."""
         root = None if folder is None else self._path_from_git("--show-toplevel")
         if root is None or root not in folder.resolve().parents:
             return ()

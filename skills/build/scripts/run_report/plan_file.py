@@ -9,10 +9,12 @@ from pathlib import Path
 from .records import NumbersNotAvailable
 
 _NATIVE_MODE = "Mode: native"
-# Written so that `git log -G` reads it as Python does.
-TICKED_HEADING = "^### Task ([0-9]+[a-z]?) .*`\\[x]`[ \t]*$"
+# Written so that `git log -G` reads it as Python does. Git also sees the carriage return of a
+# Windows line ending, which Python drops when it reads the file.
+TICKED_HEADING = "^### Task ([0-9]+[a-z]?) .*`\\[x]`[ \t\r]*$"
 _TICKED = re.compile(TICKED_HEADING)
-_FENCE = re.compile(r"\s*(`{3,}|~{3,})")
+# A further backtick on the line makes the backticks inline code, not a fence.
+_FENCE = re.compile(r"\s*(`{3,}(?!.*`)|~{3,})")
 
 
 @dataclass(frozen=True)
@@ -21,14 +23,17 @@ class PlanFile:
 
     native_starts: tuple[datetime, ...]
     ticked_tasks: frozenset[str]
+    read_failure: str | None = None  # why the file says nothing about the run
 
     @classmethod
     def of(cls, path: Path) -> PlanFile:
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            # Safe: a report of a run in subagent mode needs only the path of the plan.
-            return cls(native_starts=(), ticked_tasks=frozenset())
+        except OSError as exc:
+            # Safe: a report of a run in subagent mode needs only the path of the plan, and
+            # the caller refuses a native run with this reason.
+            reason = f"cannot read {path.name}: {exc.strerror}"
+            return cls(native_starts=(), ticked_tasks=frozenset(), read_failure=reason)
         lines = tuple(_lines_outside_code(text))
         starts = tuple(_start_time(line) for line in lines if line.startswith(_NATIVE_MODE))
         ticked = frozenset(match[1] for match in map(_TICKED.match, lines) if match)

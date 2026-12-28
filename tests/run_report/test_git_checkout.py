@@ -257,6 +257,16 @@ def test_each_tick_gives_the_time_its_author_made_it(repository, monkeypatch):
     )
 
 
+def test_tick_in_another_plan_is_not_a_tick_time_of_this_one(repository, monkeypatch):
+    commit(repository, {"plan.md": "### Task 1 — One  `[ ]`\n"})
+    monkeypatch.setenv("GIT_AUTHOR_DATE", "2026-12-28T10:00:00+00:00")
+    commit(repository, {"other.md": "### Task 1 — One  `[x]`\n"})
+
+    times = GitCheckout(repository).tick_times(repository / "plan.md")
+
+    assert times == ()
+
+
 def test_ticks_squashed_into_one_commit_leave_the_time_of_that_commit(repository, monkeypatch):
     plan = repository / "plan.md"
     commit(repository, {"plan.md": "### Task 1 — One  `[ ]`\n### Task 2 — Two  `[ ]`\n"})
@@ -273,6 +283,16 @@ def test_ticks_squashed_into_one_commit_leave_the_time_of_that_commit(repository
     times = GitCheckout(repository).tick_times(plan)
 
     assert times == (datetime(2026, 12, 28, 15, tzinfo=UTC),)
+
+
+def test_tick_in_a_plan_with_windows_line_endings_has_its_time(repository, monkeypatch):
+    commit(repository, {"plan.md": "### Task 1 — One  `[ ]`\r\n"})
+    monkeypatch.setenv("GIT_AUTHOR_DATE", "2026-12-28T10:00:00+00:00")
+    commit(repository, {"plan.md": "### Task 1 — One  `[x]`\r\n"})
+
+    times = GitCheckout(repository).tick_times(repository / "plan.md")
+
+    assert times == (datetime(2026, 12, 28, 10, tzinfo=UTC),)
 
 
 def test_plan_outside_a_repository_has_no_tick_time(tmp_path):

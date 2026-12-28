@@ -21,7 +21,7 @@ from .records import (
     time_of,
     verdict_of,
 )
-from .run import Dispatch, Mode, Run
+from .run import Dispatch, Mode, Run, has_builder
 from .timeline import Span, Timeline
 
 _ASK_TOOL = "AskUserQuestion"
@@ -81,9 +81,7 @@ class TranscriptStore:
 def _mode_of(native_starts: Sequence[datetime], dispatches: Iterable[Dispatch]) -> Mode:
     if not native_starts:
         return Mode.SUBAGENTS
-    builders = (Role.FIRST_BUILD, Role.FIX_ROUND)
-    built = any(dispatch.block.role in builders for dispatch in dispatches)
-    return Mode.BOTH if built else Mode.NATIVE
+    return Mode.BOTH if has_builder(dispatches) else Mode.NATIVE
 
 
 def _sessions_of_run(

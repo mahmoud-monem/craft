@@ -39,7 +39,7 @@ A plan groups its tasks into parts: at most eight tasks in a row, after which so
 
 Fixing has limits:
 
-- A task, or a part in native mode, gets two fix rounds. Then craft stops and asks.
+- A task, or a part in native mode, gets two fix rounds. Then craft stops and asks. With the standing answer on, it first redesigns the task or the part once and gives it two more.
 - The findings of the whole-branch review that are worth fixing get one fix round. When a blocker or a major finding was among them, one re-review follows. If that still reports a blocker or a major finding, craft stops and offers one more round, to accept the findings, or to stop.
 - A failed real-service check may be fixed twice.
 
@@ -91,7 +91,7 @@ A run counts from its first subagent to the end of its last one in each session,
 - hours: in all, agents at work, asleep, waiting for you, and the rest. Time asleep comes from the sleep log of macOS; without that log, or when it no longer reaches back to the start of the run, it is unknown, and the other times may include sleep;
 - cost at list prices, with the date they were read: main session, builds, fix rounds, reviews, re-reviews, branch review and other subagents;
 - tasks: how many, how many passed their first review, and how many fix rounds they took. In a native run the ticks count the tasks, and reviews and fix rounds are counted by part; when the plan has one part, the branch review counts as its review;
-- size: the added lines in all, their median per task and the tasks above 300. A native run, or one with both modes, shows the median per review and no count above 300. Lock files, snapshots, generated files, fixtures, and JSON, CSV and SVG files do not count.
+- size: the added lines in all, their median per task and the tasks above 300. A native run, or one with both modes, shows the median per review and no count above 300. In those two the total covers what the first reviews looked at: lines that fix rounds added are not in it, and neither are tasks that no review covers, such as those of a last part before its review. Lock files, snapshots, generated files, fixtures, and JSON, CSV and SVG files do not count.
 
 A number that cannot be determined shows as unknown, never as zero. For a model without a list price, the report shows its tokens and says that its cost is missing, and the total covers only the priced requests.
 

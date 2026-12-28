@@ -59,7 +59,7 @@ AC1 <observable, testable statement>
 
 ## Parts
 | Part | Tasks | What works after it | Review |
-<Part 1, with `Review` `none`; more parts only with several repositories>
+<One part, with `Review` `none`; with several repositories, more parts, each with `Review` `open`>
 
 ## Tasks
 

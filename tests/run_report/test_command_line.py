@@ -493,3 +493,32 @@ def test_run_whose_plan_file_is_gone_prints_the_same_numbers(environment, plan):
 
     assert done.stdout == REPORT
     assert done.returncode == 0
+
+
+@pytest.mark.parametrize(
+    ("dispatches", "block"),
+    [
+        (["build"], {"part": "1"}),
+        ([], {"scope": "branch"}),
+    ],
+    ids=["a-part-reviewed-beside-a-builder", "no-builder"],
+)
+def test_native_run_whose_plan_file_is_gone_gives_the_reason_and_records_nothing(
+    environment, native_shop, tmp_path, dispatches, block
+):
+    plan_file, commits = native_shop(10, 20)
+    build = dispatched(moment(9), moment(10), plan=str(plan_file), workdir=plan_file.parents[3])
+    reviews = {name: build for name in dispatches}
+    reviews["review"] = review(moment(10), plan_file, f"{commits[0]}..{commits[2]}", **block)
+    write_native_session(tmp_path / "config", reviews)
+    plan_file.unlink()
+
+    done = run_report(str(plan_file), environment=environment)
+
+    assert done.returncode == 1
+    assert done.stdout == ""
+    assert done.stderr == (
+        "numbers not available: a native run needs its plan file:"
+        " cannot read plan.md: No such file or directory\n"
+    )
+    assert not (tmp_path / "config" / "craft").exists()

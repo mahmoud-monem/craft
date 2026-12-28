@@ -108,7 +108,33 @@ def test_mode_line_and_heading_inside_a_code_block_do_not_count(tmp_path):
     assert plan.ticked_tasks == {"2"}
 
 
-def test_plan_file_that_does_not_exist_has_no_start_and_no_tick(tmp_path):
+def test_triple_backticks_used_as_inline_code_open_no_code_block(tmp_path):
+    path = plan_of(
+        tmp_path,
+        "```Mode: native``` starts a native run.\n"
+        "Mode: native since 2026-12-28T09:00:00Z\n"
+        "### Task 1 — One  `[x]`\n",
+    )
+
+    plan = PlanFile.of(path)
+
+    assert plan.native_starts == (datetime(2026, 12, 28, 9, tzinfo=UTC),)
+    assert plan.ticked_tasks == {"1"}
+
+
+def test_backtick_behind_tildes_still_opens_a_code_block(tmp_path):
+    path = plan_of(tmp_path, "~~~ `markdown`\n### Task 1 — Example  `[x]`\n~~~\n")
+
+    plan = PlanFile.of(path)
+
+    assert plan.ticked_tasks == frozenset()
+
+
+def test_plan_file_that_does_not_exist_has_no_start_no_tick_and_says_why(tmp_path):
     plan = PlanFile.of(tmp_path / "gone.md")
 
-    assert plan == PlanFile(native_starts=(), ticked_tasks=frozenset())
+    assert plan == PlanFile(
+        native_starts=(),
+        ticked_tasks=frozenset(),
+        read_failure="cannot read gone.md: No such file or directory",
+    )

@@ -35,6 +35,10 @@ def main(argv: Sequence[str], environ: Mapping[str, str]) -> int:
         plan_file = PlanFile.of(plan)
         ticks = checkout.tick_times(plan)
         run = TranscriptStore(config_folder).run_of(plan, plan_file.native_starts, ticks)
+        # Without the plan it would be reported as built by subagents, with wrong tasks.
+        if plan_file.read_failure and run.shows_native_work:
+            reason = f"a native run needs its plan file: {plan_file.read_failure}"
+            raise NumbersNotAvailable(reason)
     except NumbersNotAvailable as exc:
         print(f"numbers not available: {exc}", file=sys.stderr)
         return EXIT_NOT_AVAILABLE
