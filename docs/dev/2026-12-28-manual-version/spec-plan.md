@@ -114,7 +114,7 @@ None before the merge. After it, `claude plugin marketplace update craft` and `c
 - References: core.md, testing.md, stacks/python.md
 - Complexity: normal. Depends on: Task 1
 
-### Task 3 — craft is 0.7.0 and the rule is written  `[ ]`
+### Task 3 — craft is 0.7.0 and the rule is written  `[x]`
 - Goal: the repository follows its new rule and says so.
 - Spec: G1, R7, R8, AC7, AC8
 - Size: ~60 lines
