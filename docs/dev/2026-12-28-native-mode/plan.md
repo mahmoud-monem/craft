@@ -110,7 +110,7 @@ Standing answer: on, 2026-12-28
 - References: core.md, testing.md, stacks/python.md
 - Complexity: normal. Depends on: none
 
-### Task 3 — Find the sessions of a native run  `[ ]`
+### Task 3 — Find the sessions of a native run  `[x]`
 - Goal: the building time and the cost of a native run belong to the run.
 - Spec: R24, R26, R30, AC10
 - Size: ~290 lines
