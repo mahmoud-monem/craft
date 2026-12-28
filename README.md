@@ -87,11 +87,11 @@ python3 skills/build/scripts/run_report <plan file>
 
 A run counts from its first subagent to the end of its last one in each session, so the planning phases are not counted. The plan review is left out too. A session that builds in native mode counts from the start time it wrote into the plan, or from its first subagent when that is earlier, to the end of its last subagent or its last tick, whichever is later. A squash merge drops the times of the ticks, so get the numbers of a native run before it. The numbers are:
 
-- mode: subagents, native, or both;
+- mode: subagents, native, or both; unknown when the run has neither a native start nor a builder, as some runs of earlier versions;
 - hours: in all, agents at work, asleep, waiting for you, and the rest. Time asleep comes from the sleep log of macOS; without that log, or when it no longer reaches back to the start of the run, it is unknown, and the other times may include sleep;
 - cost at list prices, with the date they were read: main session, builds, fix rounds, reviews, re-reviews, branch review and other subagents;
-- tasks: how many, how many passed their first review, and how many fix rounds they took. In a native run the ticks count the tasks, and reviews and fix rounds are counted by part; when the plan has one part, the branch review counts as its review;
-- size: the added lines in all, their median per task and the tasks above 300. A native run, or one with both modes, shows the median per review and no count above 300. In those two the total covers what the first reviews looked at: lines that fix rounds added are not in it, and neither are tasks that no review covers, such as those of a last part before its review. Lock files, snapshots, generated files, fixtures, and JSON, CSV and SVG files do not count.
+- tasks: how many, how many passed their first review, and how many fix rounds they took. In a native run the ticks count the tasks, and reviews and fix rounds are counted by part: the report says how many parts were reviewed and how many passed their first review. When the plan has one part, the branch review counts as its review;
+- size: the added lines in all, their median per task and the tasks above 300. A native run, or one with both modes, shows the median per review and no count above 300. In every mode the total covers what the first reviews looked at, so lines that fix rounds added are not in it. In a native run, or one with both modes, tasks that no review covers are not in it either, such as those of a last part before its review. Lock files, snapshots, generated files, fixtures, and JSON, CSV and SVG files do not count.
 
 A number that cannot be determined shows as unknown, never as zero. For a model without a list price, the report shows its tokens and says that its cost is missing, and the total covers only the priced requests.
 

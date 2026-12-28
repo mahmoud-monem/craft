@@ -20,6 +20,7 @@ EXIT_USAGE = 2
 
 _NO_HISTORY = "--no-history"
 _PLAN_FILES_NAMED_BY_THEIR_FOLDER = ("plan.md", "spec-plan.md")
+_SPEC_FILE_BESIDE_THE_PLAN = "spec.md"
 _USAGE = f"usage: python3 run_report <plan file> [{_NO_HISTORY}]"
 
 
@@ -35,7 +36,7 @@ def main(argv: Sequence[str], environ: Mapping[str, str]) -> int:
         plan_file = PlanFile.of(plan)
         ticks = checkout.tick_times(plan)
         run = TranscriptStore(config_folder).run_of(plan, plan_file.native_starts, ticks)
-        # Without the plan it would be reported as built by subagents, with wrong tasks.
+        # Without the plan the native tasks would be missed, and the numbers wrong.
         if plan_file.read_failure and run.shows_native_work:
             reason = f"a native run needs its plan file: {plan_file.read_failure}"
             raise NumbersNotAvailable(reason)
@@ -45,7 +46,7 @@ def main(argv: Sequence[str], environ: Mapping[str, str]) -> int:
     numbers = measure(
         run,
         _time_asleep(run.period),
-        _added_lines_by_unit(run, plan.parent),
+        _added_lines_by_unit(run, plan),
         plan_file.ticked_tasks,
     )
     title = Title(checkout.name, _plan_name(plan))
@@ -74,21 +75,22 @@ def _time_asleep(period: Span) -> Timeline | None:
     return None if log is None else asleep_during(log, period)
 
 
-def _added_lines_by_unit(run: Run, plan_folder: Path) -> dict[str, int | None]:
+def _added_lines_by_unit(run: Run, plan: Path) -> dict[str, int | None]:
     """Count what each first review looked at; fix rounds are not part of the size."""
     return {
-        unit: _added_lines(review, plan_folder)
+        unit: _added_lines(review, plan)
         for unit, review in reviews_by_unit(run).items()
         if review
     }
 
 
-def _added_lines(review: Dispatch, plan_folder: Path) -> int | None:
+def _added_lines(review: Dispatch, plan: Path) -> int | None:
     workdir, commit_range = review.block.workdir, review.block.commit_range
     if workdir is None or commit_range is None:
         return None
     # The range of a part also holds the ticks, and may hold the spec and the plan.
-    without = plan_folder if review.block.part else None
+    planning_files = (plan, plan.with_name(_SPEC_FILE_BESIDE_THE_PLAN))
+    without = planning_files if review.block.part else ()
     return GitCheckout(workdir).added_lines(commit_range, without)
 
 

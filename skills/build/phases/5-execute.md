@@ -11,9 +11,9 @@ Before the first task, read the tasks of the plan, offer both modes, mark one as
 
 In both modes the reviewer is a fresh subagent. Say in the question that native builds with the model of this session, and name that model when you know it.
 
-Ask again when you resume this phase in a new session, also when the plan has a `Mode: native` line, and then recommend native. When the request names the mode, leave the mode out and ask the rest: the reviewer's model, missing keys and the standing answer. After a compaction in the same session, ask nothing.
+Ask again when you resume this phase in a new session, also when the plan has a mode line (`Mode: native since`, `Mode: subagents since`), and then recommend the mode of the latest one. When the request names the mode, leave the mode out and ask the rest: the reviewer's model, missing keys and the standing answer. After a compaction in the same session, ask nothing.
 
-In native mode, read [native.md](native.md) and follow it. When the user picks subagents for a plan with a `Mode: native` line, first do what "Change the mode" there says.
+In native mode, read [native.md](native.md) and follow it. When the user picks subagents for a plan whose latest mode line says `native`, first do what "Change the mode" there says.
 
 **Keys.** Before you ask, look for every key that a real-service check of the plan needs, by name, in the place where the project reads it. Use a command that only says whether the name has a value, such as `grep -qE "^(export )?NAME=[\"']?[^\"'#[:space:]]" .env` or `test -n "$(printenv NAME)"`. Never read or print the file or a value, and never ask the user to paste one into the chat. The question names each missing key and the file it belongs in.
 

@@ -171,14 +171,18 @@ def test_first_line_names_the_mode_of_the_run(mode, name):
     [
         (
             Tasks(count=18, reviewed=3, parts=3, passed_first_review=2, fix_rounds=1),
-            "Tasks: 18 in 3 parts; 2 parts passed their first review; 1 fix round",
+            "Tasks: 18; 3 parts reviewed, 2 passed their first review; 1 fix round",
         ),
         (
             Tasks(count=1, reviewed=1, parts=1, passed_first_review=1, fix_rounds=2),
-            "Tasks: 1 in 1 part; 1 part passed its first review; 2 fix rounds",
+            "Tasks: 1; 1 part reviewed, 1 passed its first review; 2 fix rounds",
+        ),
+        (
+            Tasks(count=5, reviewed=0, parts=0, passed_first_review=0, fix_rounds=0),
+            "Tasks: 5; 0 parts reviewed, 0 passed their first review; 0 fix rounds",
         ),
     ],
-    ids=["native-several-parts", "native-one-part"],
+    ids=["native-several-parts", "native-one-part", "native-no-review-yet"],
 )
 def test_tasks_line_of_a_native_run_names_the_parts(tasks, line):
     summary = render(TITLE, make_numbers(mode=Mode.NATIVE, tasks=tasks))
@@ -250,3 +254,20 @@ def test_size_line_of_each_mode(mode, sizes, line):
     summary = render(TITLE, make_numbers(mode=mode, tasks=TASKS_OF_MODE[mode], sizes=sizes))
 
     assert summary.splitlines()[4] == line
+
+
+def test_run_of_unknown_mode_says_so_in_place_of_the_mode():
+    summary = render(TITLE, make_numbers(mode=None))
+
+    assert summary.splitlines()[0] == (
+        "Run: checkout (shop), 2026-12-20 to 2026-12-22, mode unknown"
+    )
+
+
+def test_tasks_and_sizes_of_a_run_of_unknown_mode_read_like_those_of_subagents():
+    summary = render(TITLE, make_numbers(mode=None))
+
+    assert summary.splitlines()[3:] == [
+        "Tasks: 23; 5 passed their first review; 32 fix rounds",
+        "Size: 3100 added lines in all; median 597 added lines; 17 tasks above 300",
+    ]

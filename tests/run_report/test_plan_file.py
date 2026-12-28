@@ -138,3 +138,15 @@ def test_plan_file_that_does_not_exist_has_no_start_no_tick_and_says_why(tmp_pat
         ticked_tasks=frozenset(),
         read_failure="cannot read gone.md: No such file or directory",
     )
+
+
+def test_line_that_records_a_change_to_subagents_is_no_native_start(tmp_path):
+    path = plan_of(
+        tmp_path,
+        "Mode: native since 2026-12-28T09:00:00Z\n"
+        "Mode: subagents since 2026-12-28T11:00:00Z\n",
+    )
+
+    plan = PlanFile.of(path)
+
+    assert plan.native_starts == (datetime(2026, 12, 28, 9, tzinfo=UTC),)

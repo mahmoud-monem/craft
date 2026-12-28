@@ -4,6 +4,8 @@ Prove the whole branch is right, then hand it to the user as a pull request.
 
 When the plan says the standing answer is on and this session has not asked about it, ask again before you start, as the paragraph "Standing answer" in section 1 of [phase 5](5-execute.md) says; until the user turns it on, it is off.
 
+When the plan has a `Mode: native` line and a part whose `Review` is `open` or `changes-required`, this phase does not start yet, also when the request named it: go back to [phase 5](5-execute.md) first.
+
 ## Steps
 
 1. Run the full test suite, the lint and the type check. All must pass. For a failure with an unexpected cause, use the debug skill.

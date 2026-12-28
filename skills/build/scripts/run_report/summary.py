@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from .dispatch import Role
 from .prices import LIST_PRICES
-from .run import Mode
+from .run import Mode, has_native_tasks
 from .run_numbers import SIZE_CAP, Cost, Hours, RunNumbers, Sizes, Tasks, Title
 
 _UNKNOWN = "unknown"
@@ -14,7 +14,12 @@ _ROLE_LABELS = {
     Role.BRANCH_REVIEW: "branch",
     Role.OTHER: "other",
 }
-_MODE_NAMES = {Mode.SUBAGENTS: "subagents", Mode.NATIVE: "native", Mode.BOTH: "both modes"}
+_MODE_NAMES = {
+    Mode.SUBAGENTS: "subagents",
+    Mode.NATIVE: "native",
+    Mode.BOTH: "both modes",
+    None: "mode unknown",
+}
 
 
 def render(title: Title, numbers: RunNumbers) -> str:
@@ -58,20 +63,20 @@ def _cost_line(cost: Cost) -> str:
     return f"{line}; cost missing for {missing}"
 
 
-def _tasks_line(mode: Mode, tasks: Tasks) -> str:
+def _tasks_line(mode: Mode | None, tasks: Tasks) -> str:
     return f"Tasks: {_tasks_and_reviews(mode, tasks)}; {_counted(tasks.fix_rounds, 'fix round')}"
 
 
-def _tasks_and_reviews(mode: Mode, tasks: Tasks) -> str:
+def _tasks_and_reviews(mode: Mode | None, tasks: Tasks) -> str:
     passed = tasks.passed_first_review
     owner = "its" if passed == 1 else "their"
     match mode:
-        case Mode.SUBAGENTS:
+        case Mode.SUBAGENTS | None:
             return f"{tasks.count}; {passed} passed {owner} first review"
         case Mode.NATIVE:
             return (
-                f"{tasks.count} in {_counted(tasks.parts, 'part')};"
-                f" {_counted(passed, 'part')} passed {owner} first review"
+                f"{tasks.count}; {_counted(tasks.parts, 'part')} reviewed,"
+                f" {passed} passed {owner} first review"
             )
         case Mode.BOTH:
             return (
@@ -81,11 +86,11 @@ def _tasks_and_reviews(mode: Mode, tasks: Tasks) -> str:
             )
 
 
-def _size_line(mode: Mode, sizes: Sizes) -> str:
-    if mode is Mode.SUBAGENTS:
-        per_unit, unit = _median_and_cap(sizes), "task"
-    else:
+def _size_line(mode: Mode | None, sizes: Sizes) -> str:
+    if has_native_tasks(mode):
         per_unit, unit = f"median {_median(sizes)} per review", "review"
+    else:
+        per_unit, unit = _median_and_cap(sizes), "task"
     line = f"Size: {_total(sizes)} in all; {per_unit}"
     if not sizes.missing:
         return line

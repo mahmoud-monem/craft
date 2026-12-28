@@ -83,37 +83,34 @@ def test_renamed_file_adds_only_its_new_lines(repository):
     assert added == 1
 
 
-def test_lines_of_the_folder_to_leave_out_are_not_counted(repository):
-    commit(repository, {"app.py": "one\n", "docs/dev/feature/plan.md": "one\ntwo\n"})
+def test_lines_of_the_files_to_leave_out_are_not_counted(repository):
+    commit(
+        repository,
+        {"app.py": "one\n", "docs/notes.md": "one\n", "docs/plan.md": "one\ntwo\n"},
+    )
 
     added = GitCheckout(repository).added_lines(
-        last_commits(repository), without=repository / "docs" / "dev" / "feature"
+        last_commits(repository), without=[repository / "docs" / "plan.md"]
+    )
+
+    assert added == 2
+
+
+def test_file_to_leave_out_that_is_outside_the_checkout_is_ignored(repository, tmp_path):
+    commit(repository, {"app.py": "one\n", "plan.md": "one\n"})
+
+    added = GitCheckout(repository).added_lines(
+        last_commits(repository), without=[tmp_path / "plan.md", repository / "plan.md"]
     )
 
     assert added == 1
 
 
-def test_folder_to_leave_out_that_is_outside_the_checkout_is_ignored(repository, tmp_path):
-    commit(repository, {"app.py": "one\n"})
-
-    added = GitCheckout(repository).added_lines(last_commits(repository), without=tmp_path)
-
-    assert added == 1
-
-
-def test_root_of_the_checkout_is_not_left_out(repository):
-    commit(repository, {"app.py": "one\n"})
-
-    added = GitCheckout(repository).added_lines(last_commits(repository), without=repository)
-
-    assert added == 1
-
-
-def test_folder_to_leave_out_without_a_change_in_the_range_takes_nothing_away(repository):
-    commit(repository, {"app.py": "one\n", "docs/dev/feature-2/plan.md": "one\n"})
+def test_file_to_leave_out_without_a_change_in_the_range_takes_nothing_away(repository):
+    commit(repository, {"app.py": "one\n", "docs/spec.md.bak": "one\n"})
 
     added = GitCheckout(repository).added_lines(
-        last_commits(repository), without=repository / "docs" / "dev" / "feature"
+        last_commits(repository), without=[repository / "docs" / "spec.md"]
     )
 
     assert added == 2

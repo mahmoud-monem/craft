@@ -283,3 +283,12 @@ def test_earlier_line_without_these_numbers_is_replaced_by_the_later_ones(tmp_pa
     (entry,) = entries(path)
     assert entry["hours"]["asleep"] is None
     assert entry["sizes"] == {"total": None, "median": None, "above_cap": None, "missing": 2}
+
+
+def test_line_of_a_run_of_unknown_mode_holds_null_for_its_mode(tmp_path):
+    path = tmp_path / "runs.jsonl"
+
+    HistoryFile(path).record(TITLE, replace(make_numbers(), mode=None))
+
+    (entry,) = entries(path)
+    assert entry["mode"] is None

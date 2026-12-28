@@ -94,7 +94,7 @@ A builder is never resumed, because its whole context would be paid for again. A
 | Spec and plan, with their status | `docs/dev/<date>-<slug>/`, committed on the branch |
 | Progress | The ticks in the plan, one commit each |
 | Parts and their reviews | The table `## Parts` of the plan, one commit for each change of a `Review` cell |
-| Start of a native session | A line `Mode: native since <time>` in the plan |
+| Start of a native session, and a change back to subagents | Lines `Mode: native since <time>` and `Mode: subagents since <time>` in the plan |
 | Decisions taken without the user | The section "Decisions taken" of the plan |
 | Minor findings that wait | The messages of the commits of the plan: ticks and part approvals |
 | Where the plan of a second repository is | `branch.<name>.craft-home` in its git configuration |

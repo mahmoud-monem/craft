@@ -8,7 +8,7 @@ from statistics import median
 
 from .dispatch import Role
 from .prices import LIST_PRICES, Request, Tokens
-from .run import APPROVE, Dispatch, Mode, Run
+from .run import APPROVE, Dispatch, Mode, Run, has_native_tasks
 from .timeline import Span, Timeline
 
 SIZE_CAP = 300
@@ -72,7 +72,7 @@ class RunNumbers:
     cost: Cost
     tasks: Tasks
     sizes: Sizes
-    mode: Mode
+    mode: Mode | None
 
     @property
     def days(self) -> tuple[date, date]:
@@ -88,15 +88,18 @@ def measure(
 ) -> RunNumbers:
     dispatches = _with_review_of_only_part(run)
     reviews = _first_reviews(dispatches)
-    native_ticks = None if run.mode is Mode.SUBAGENTS else ticked_tasks
-    # The limit is one for tasks, and outside subagent mode a unit may be a part.
-    cap = SIZE_CAP if run.mode is Mode.SUBAGENTS else None
+    native = has_native_tasks(run.mode)
+    native_ticks = ticked_tasks if native else None
+    # Only a review gives a size, and a task of a native run has none of its own.
+    sized = [unit for unit, review in reviews.items() if review] if native else reviews
+    # The limit is one for tasks, and in a native run a unit may be a part.
+    cap = None if native else SIZE_CAP
     return RunNumbers(
         period=run.period,
         hours=_hours(run, asleep),
         cost=_cost(run),
         tasks=_tasks(dispatches, reviews, native_ticks),
-        sizes=_sizes(reviews, added_lines, cap),
+        sizes=_sizes(sized, added_lines, cap),
         mode=run.mode,
     )
 

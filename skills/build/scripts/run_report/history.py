@@ -88,7 +88,7 @@ def _entry(title: Title, numbers: RunNumbers) -> _Entry:
         **asdict(title),
         "first_day": first_day.isoformat(),
         "last_day": last_day.isoformat(),
-        "mode": numbers.mode.name.lower(),
+        "mode": None if numbers.mode is None else numbers.mode.name.lower(),
         "hours": asdict(numbers.hours),
         "cost": _cost_entry(numbers.cost),
         "tasks": asdict(numbers.tasks),

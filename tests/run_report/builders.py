@@ -55,7 +55,7 @@ def make_run(
     windows: Sequence[Span] = (),
     main_requests: Sequence[Request] = (),
     waiting: Sequence[Span] = (),
-    mode: Mode = Mode.SUBAGENTS,
+    mode: Mode | None = Mode.SUBAGENTS,
 ) -> Run:
     return Run(
         windows=tuple(windows) or (hours(9, 17),),

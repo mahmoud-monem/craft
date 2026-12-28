@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 import subprocess
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from datetime import datetime
 from fnmatch import fnmatchcase
 from pathlib import Path, PurePosixPath
@@ -40,10 +40,10 @@ class GitCheckout:
         checkout = self._path_from_git("--show-toplevel")
         return (checkout or self._folder).name
 
-    def added_lines(self, commit_range: str, without: Path | None = None) -> int | None:
+    def added_lines(self, commit_range: str, without: Collection[Path] = ()) -> int | None:
         """None also for a range with a name such as HEAD, which has moved on since.
 
-        The lines in the folder `without` are not counted."""
+        The lines of the files `without` are not counted."""
         if not _FIXED_RANGE.fullmatch(commit_range):
             return None
         numstat = self._git(
@@ -61,13 +61,13 @@ class GitCheckout:
         changes = _changes(numstat)
         return sum(int(added) for added, path in changes if added != _BINARY and _counts(path))
 
-    def _pathspecs_without(self, folder: Path | None) -> tuple[str, ...]:
-        """No pathspec for a folder that is not below the root of this checkout: git refuses
-        one outside, and without the root itself nothing would be left to count."""
-        root = None if folder is None else self._path_from_git("--show-toplevel")
-        if root is None or root not in folder.resolve().parents:
+    def _pathspecs_without(self, files: Collection[Path]) -> tuple[str, ...]:
+        """No pathspec for a file outside this checkout, which git refuses."""
+        root = self._path_from_git("--show-toplevel") if files else None
+        if root is None:
             return ()
-        return (f":(exclude,literal){folder.resolve()}",)
+        resolved = (file.resolve() for file in files)
+        return tuple(f":(exclude,literal){file}" for file in resolved if root in file.parents)
 
     def tick_times(self, plan: Path) -> tuple[datetime, ...]:
         """When the commits that change a ticked heading were written; a rebase keeps that."""

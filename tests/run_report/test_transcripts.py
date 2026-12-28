@@ -1221,3 +1221,12 @@ def test_unreadable_transcript_is_the_reason_when_no_session_holds_the_start(tmp
 
     with pytest.raises(NumbersNotAvailable, match=r"^cannot read s2\.jsonl: "):
         run_of(tmp_path, starts=[moment(9)])
+
+
+def test_run_without_a_native_start_and_without_a_builder_has_no_known_mode(tmp_path):
+    reviewed = {"a": dispatched(moment(9), moment(10), role="reviewer", reply="VERDICT: approve")}
+    write_session(tmp_path, "s1", reviewed)
+
+    run = run_of(tmp_path)
+
+    assert run.mode is None

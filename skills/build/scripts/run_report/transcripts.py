@@ -78,10 +78,14 @@ class TranscriptStore:
         )
 
 
-def _mode_of(native_starts: Sequence[datetime], dispatches: Iterable[Dispatch]) -> Mode:
+def _mode_of(
+    native_starts: Sequence[datetime], dispatches: Iterable[Dispatch]
+) -> Mode | None:
+    """None without a native start and without a builder: nothing says who built."""
+    built_by_builders = has_builder(dispatches)
     if not native_starts:
-        return Mode.SUBAGENTS
-    return Mode.BOTH if has_builder(dispatches) else Mode.NATIVE
+        return Mode.SUBAGENTS if built_by_builders else None
+    return Mode.BOTH if built_by_builders else Mode.NATIVE
 
 
 def _sessions_of_run(

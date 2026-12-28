@@ -153,7 +153,7 @@ Standing answer: on, 2026-12-28
 - Files: modify `summary.py`; modify `test_summary.py`, `test_command_line.py` (the expected output of the runs that are there)
 - Design: The lines of the report:
   - `Run: <plan> (<repository>), <day> to <day>, native` (or `subagents`, or `both modes`)
-  - native: `Tasks: 18 in 3 parts; 2 parts passed their first review; 1 fix round`
+  - native: `Tasks: 18; 3 parts reviewed, 2 passed their first review; 1 fix round`
   - both: `Tasks: 18; 2 parts and 6 tasks reviewed, 5 passed their first review; 1 fix round`
   - native and both: `Size: 12400 added lines in all; median 3100 per review; 1 review without a size`
   - subagents: `Size: 3100 added lines in all; median 58 added lines; 5 tasks above 300`

@@ -723,3 +723,31 @@ def test_tasks_above_the_cap_are_unknown_when_a_unit_may_be_a_part(mode):
     numbers = measure(run, NO_SLEEP, {"part 1": 900})
 
     assert numbers.sizes == Sizes(total=900, median=900, above_cap=None, missing=0)
+
+
+def test_run_of_unknown_mode_is_counted_like_one_of_subagents():
+    run = make_run(
+        make_dispatch(Role.FIRST_REVIEW, task="1", verdict="approve"),
+        make_dispatch(Role.FIRST_REVIEW, task="2", verdict="changes-required"),
+        mode=None,
+    )
+
+    numbers = measure(run, NO_SLEEP, {"1": 100, "2": 301}, frozenset({"1", "2", "3"}))
+
+    assert numbers.mode is None
+    assert numbers.tasks == Tasks(
+        count=2, reviewed=2, parts=None, passed_first_review=1, fix_rounds=0
+    )
+    assert numbers.sizes == Sizes(total=401, median=200.5, above_cap=1, missing=0)
+
+
+def test_task_of_a_run_in_both_modes_that_no_one_reviewed_is_not_a_missing_size():
+    run = make_run(
+        make_dispatch(Role.FIRST_BUILD, task="1"),
+        make_dispatch(Role.FIRST_REVIEW, part="2"),
+        mode=Mode.BOTH,
+    )
+
+    numbers = measure(run, NO_SLEEP, {"part 2": 900}, frozenset({"1", "2"}))
+
+    assert numbers.sizes == Sizes(total=900, median=900, above_cap=None, missing=0)

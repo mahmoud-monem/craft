@@ -426,7 +426,7 @@ def test_native_run_with_two_parts_prints_its_numbers_by_part(
         "Time: 2.5 h in all; agents 1.0, asleep 0.0, waiting 0.0, other 1.5\n"
         "Cost: $30 at list prices of 2026-12-24; main 10, builds 0, fixes 0, reviews 20,"
         " re-reviews 0, branch 0, other 0\n"
-        "Tasks: 3 in 2 parts; 2 parts passed their first review; 0 fix rounds\n"
+        "Tasks: 3; 2 parts reviewed, 2 passed their first review; 0 fix rounds\n"
         "Size: 70 added lines in all; median 35 per review\n"
     )
     assert done.stderr == ""
@@ -447,7 +447,7 @@ def test_native_run_with_one_part_counts_the_branch_review_as_its_review(
         "Time: 1.5 h in all; agents 0.5, asleep 0.0, waiting 0.0, other 1.0\n"
         "Cost: $20 at list prices of 2026-12-24; main 10, builds 0, fixes 0, reviews 0,"
         " re-reviews 0, branch 10, other 0\n"
-        "Tasks: 2 in 1 part; 1 part passed its first review; 0 fix rounds\n"
+        "Tasks: 2; 1 part reviewed, 1 passed its first review; 0 fix rounds\n"
         "Size: 30 added lines in all; median 30 per review\n"
     )
     assert done.stderr == ""
@@ -522,3 +522,61 @@ def test_native_run_whose_plan_file_is_gone_gives_the_reason_and_records_nothing
         " cannot read plan.md: No such file or directory\n"
     )
     assert not (tmp_path / "config" / "craft").exists()
+
+
+def test_run_of_reviewed_tasks_without_a_builder_needs_no_plan_file(environment, tmp_path):
+    shop = init_repository(tmp_path / "shop")
+    plan_file = shop / NATIVE_PLAN
+    base = commit(shop, {NATIVE_PLAN: "# Plan\n"})
+    task = commit(shop, {"app.py": "line\n" * 40})
+    (tmp_path / "sleep.log").write_text(
+        "2026-12-24 08:00:00 +0000 Start               \tpmset log\n", encoding="utf-8"
+    )
+    write_session(
+        tmp_path / "config",
+        "s1",
+        {"review": review(moment(10), plan_file, f"{base}..{task}", task="1")},
+    )
+    plan_file.unlink()
+
+    done = run_report(str(plan_file), environment=environment)
+
+    assert done.stderr == ""
+    assert done.stdout.splitlines()[0] == (
+        "Run: feature (shop), 2026-12-24 to 2026-12-24, mode unknown"
+    )
+    assert done.stdout.splitlines()[3:] == [
+        "Tasks: 1; 1 passed its first review; 0 fix rounds",
+        "Size: 40 added lines in all; median 40 added lines; 0 tasks above 300",
+    ]
+
+
+def test_size_of_a_part_leaves_out_only_the_plan_and_the_spec_beside_it(environment, tmp_path):
+    shop = init_repository(tmp_path / "shop")
+    plan_file = shop / "packages" / "api" / "plan.md"
+    mode_line = "Mode: native since 2026-12-24T09:00:00Z\n"
+    base = commit(shop, {"packages/api/plan.md": mode_line})
+    part = commit(
+        shop,
+        {
+            "packages/api/app.py": "line\n" * 40,
+            "packages/api/notes.md": "one\ntwo\n",
+            "packages/api/spec.md": "rule\n" * 7,
+            "packages/api/plan.md": f"{mode_line}ticked\n",
+        },
+    )
+    part_review = dispatched(
+        moment(10),
+        moment(11),
+        role="reviewer",
+        plan=str(plan_file),
+        workdir=shop,
+        diff=f"{base}..{part}",
+        part="1",
+        reply="VERDICT: approve",
+    )
+    write_native_session(tmp_path / "config", {"part-1": part_review})
+
+    done = run_report(str(plan_file), environment=environment)
+
+    assert done.stdout.splitlines()[4] == "Size: 42 added lines in all; median 42 per review"
