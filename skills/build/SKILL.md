@@ -55,7 +55,7 @@ Write the proposal like this: "Tier: small. One component (the invoice exporter)
 ## 4. Trivial tier
 
 1. Read the file to change and one neighbor.
-2. When behavior changes: write the failing test, watch it fail, then write the minimum code that passes. When no behavior changes (a rename, a comment, a configuration value), add no test.
+2. When behavior changes: write the failing test, watch it fail for the missing behavior and not on a missing name or import, then write the minimum code that passes. When a test passes at once, make the code it guards wrong, see it fail, and reverse that edit by hand; report a test that you could not make fail. When no behavior changes (a rename, a comment, a configuration value), add no test.
 3. Run the affected tests, and the project's lint and type check.
 4. Check the diff against [references/core.md](references/core.md).
 5. Report what changed, with the command you ran and its result.

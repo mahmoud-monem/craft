@@ -30,7 +30,7 @@ Jest and Vitest practice for unit and integration tests, with the differences be
 ### Async tests
 
 - **JST-15** Return or `await` every promise in a test. Await `expect(...).resolves` and `.rejects` too. Without it the test can end before the assertion runs, and Vitest marks it failed.
-- **JST-16** Assert errors with `await expect(call()).rejects.toThrow('message')`. Use `expect.assertions(n)` only when an assertion sits in a callback or `catch`, where it could be skipped silently.
+- **JST-16** Assert errors by their class, with `await expect(call()).rejects.toThrow(NotFoundError)`. When one class covers several errors, or the message has to name a value, match the smallest part of the message that shows it, not the sentence: `rejects.toThrow(/order-7/)`. Use `expect.assertions(n)` only when an assertion sits in a callback or `catch`, where it could be skipped silently.
 - **JST-17** Do not use the `done` callback: Vitest does not support it, and Jest fails by timeout when it is missed. Use `async` tests.
 - **JST-18** Leave no work running after the test ends. Await or cancel what you start (servers, timers, subscriptions) and close it in `afterEach` or `afterAll`. Vitest also offers `onTestFinished` for cleanup registered inside a test.
 
@@ -132,12 +132,12 @@ expect(sendReminder).toHaveBeenCalled();
 ```ts
 // Bad: the test ends before the rejection is checked
 test('rejects unknown user', () => {
-  expect(loadUser('x')).rejects.toThrow('not found');
+  expect(loadUser('x')).rejects.toThrow(UserNotFoundError);
 });
 
 // Good
 test('rejects unknown user', async () => {
-  await expect(loadUser('x')).rejects.toThrow('not found');
+  await expect(loadUser('x')).rejects.toThrow(UserNotFoundError);
 });
 ```
 

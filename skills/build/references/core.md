@@ -43,11 +43,12 @@ Every builder and reviewer reads this page first, in every tier. Each line is th
 
 ## Tests
 
-- Write the test first, run it, and see it fail the way you predicted. Then write the least code that passes, and refactor only on green. (TEST-1, TEST-2)
+- Write the test first, run it, and see it fail the way you predicted, not on a missing name or import. Then write the least code that passes, and refactor only on green. (TEST-1, TEST-2)
 - Start a bug fix with a test that reproduces the bug. (TEST-6)
 - Enumerate the cases: happy path, both sides of each boundary, empty and null input, invalid input, each error path, each state transition. (TEST-4, TEST-5)
+- Write no test for code that only forwards a call (an adapter around an external service keeps its integration test), for what the framework or a library does, or for a constant's value or wording, unless the spec or a contract fixes it. (TEST-23)
 - Test through the public interface, one behavior per test, and assert the exact outcome. (TEST-13, TEST-8, TEST-11)
-- Use the real dependency when it is fast and deterministic, otherwise a fake. Do not mock a type you do not own. (TEST-14, TEST-16)
+- Use the real dependency when it is fast and deterministic, otherwise a fake. Do not mock a type you do not own, and give a double every field of the real data. (TEST-14, TEST-16, TEST-24)
 - Keep tests deterministic and independent: in unit tests no real clock, unseeded randomness or network; no fixed sleep anywhere; any order passes. (TEST-17, TEST-18, TEST-19)
 - Never weaken a test to make it pass, and do not assert what you told a double to do. (TEST-20, TEST-21)
 

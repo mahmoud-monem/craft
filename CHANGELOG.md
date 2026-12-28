@@ -4,6 +4,11 @@ What changed for people who use craft. The newest version comes first. [CONTRIBU
 
 Versions before 1.5.0 had no number when they were merged. Their numbers were given afterwards, in the order of the pull requests.
 
+## 1.6.0 - 2026-12-28
+
+- **Tests that prove something.** A builder sees each new test fail at its assertion, not at a missing module. When a test passes at once, the builder breaks the code for a moment to see it fail.
+- **Fewer useless tests.** craft writes no test for code that only forwards a call, for the framework, for a constant's value or for wording that no spec fixes. Test doubles hold all fields of the real data. ([#9](https://github.com/mahmoud-monem/craft/pull/9))
+
 ## 1.5.0 - 2026-12-25
 
 - **Plan review.** A fresh reviewer compares the plan with the code before you approve it: always in the full tier, and in the small tier when a task is complex. ([#7](https://github.com/mahmoud-monem/craft/pull/7))
