@@ -1,6 +1,6 @@
 # Native mode and faster finishing
 
-Date: 2026-12-28. Branch: feat/native-mode. Status: draft.
+Date: 2026-12-28. Branch: feat/native-mode. Status: approved.
 
 ## Context
 
