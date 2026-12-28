@@ -157,7 +157,7 @@ Standing answer: on, 2026-12-28
 - References: core.md, testing.md, stacks/python.md
 - Complexity: normal. Depends on: Task 4
 
-### Task 5 — Connect the report and the history  `[ ]`
+### Task 5 — Connect the report and the history  `[x]`
 - Goal: the command prints and records the numbers of a native run.
 - Spec: R24, R29, R30, AC8, AC9, AC10
 - Size: ~230 lines
