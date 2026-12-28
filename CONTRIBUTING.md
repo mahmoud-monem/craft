@@ -77,7 +77,7 @@ Both write the manifest and put a new entry at the top of [CHANGELOG.md](CHANGEL
 
 **A version set by hand** can be any number that has no entry yet, also a lower one. Only the owner of the repository decides on it. A model sets one only when the owner asks for that number. The command writes the line `Version set by hand.` into the entry, and without that line the check accepts only the next number. The pull request after it goes on from there: 0.8.0, 0.8.1.
 
-**When `main` took your number first**, merge `main`, put your entry above the new one, commit the merge, and run the command again. It gives your entry the next number.
+**When `main` took your number first**, merge `main`, put your entry, with a heading of its own, above the new one, commit the merge, and run the command again. It gives your entry the next number.
 
 Write for people who use craft, not about files. A change of the README, the documents, the tests or the checker needs no version and no entry.
 
