@@ -176,7 +176,7 @@ Standing answer: on, 2026-12-28
 - References: core.md, testing.md, stacks/python.md
 - Complexity: normal. Depends on: Task 1, Task 3, Task 4b
 
-### Task 6 — Parts and a size limit that holds  `[ ]`
+### Task 6 — Parts and a size limit that holds  `[x]`
 - Goal: a plan is grouped into parts, and no task above the limit passes unnamed.
 - Spec: R5, R6, R21, R22, R23, AC2, AC7
 - Size: ~40 lines
