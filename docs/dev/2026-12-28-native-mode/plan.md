@@ -93,7 +93,7 @@ Standing answer: on, 2026-12-28
 - References: core.md, testing.md, stacks/python.md
 - Complexity: normal. Depends on: none
 
-### Task 2 — Count reviews by part  `[ ]`
+### Task 2 — Count reviews by part  `[x]`
 - Goal: a review of a part counts like a review of a task.
 - Spec: R25, R28, AC9
 - Size: ~170 lines
