@@ -204,7 +204,7 @@ Standing answer: on, 2026-12-28
 - References: core.md, clean-code.md
 - Complexity: complex. Depends on: Task 6
 
-### Task 8 — A limit after the branch review  `[ ]`
+### Task 8 — A limit after the branch review  `[x]`
 - Goal: the finish phase ends after one fix round, or asks.
 - Spec: R12, R17, R18, R19, R20, AC6
 - Size: ~40 lines
