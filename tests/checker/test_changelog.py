@@ -1,0 +1,52 @@
+import pytest
+
+from checker.changelog import Changelog, Entry
+from checker.version import Version
+
+BY_HAND = "Version set by hand."
+TWO_ENTRIES = "# Changelog\n\n## 0.8.0 - 2026-12-29\n\n- New.\n\n## 0.7.1 - 2026-12-28\n\n- Old.\n"
+
+
+def test_newest_entry_is_the_first_one():
+    assert Changelog.parse(TWO_ENTRIES).newest == Entry(Version(0, 8, 0), 3, set_by_hand=False)
+
+
+def test_changelog_without_an_entry_has_no_newest_one():
+    assert Changelog.parse("# Changelog\n\n## Unreleased\n").newest is None
+
+
+def test_changelog_has_the_version_of_each_entry():
+    assert Changelog.parse(TWO_ENTRIES).has(Version(0, 7, 1))
+
+
+def test_changelog_does_not_have_a_version_without_an_entry():
+    assert not Changelog.parse(TWO_ENTRIES).has(Version(0, 7, 2))
+
+
+@pytest.mark.parametrize(
+    "body",
+    [f"{BY_HAND}\n\n- New.\n", f"- New.\n\n### More\n\n{BY_HAND}\n"],
+    ids=["first", "under a smaller heading"],
+)
+def test_entry_with_the_line_is_set_by_hand(body):
+    newest = Changelog.parse(f"## 0.8.0 - 2026-12-29\n\n{body}").newest
+
+    assert newest is not None
+    assert newest.set_by_hand
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        f"- New.\n\n## 0.7.1 - 2026-12-28\n\n{BY_HAND}\n",
+        f"- New.\n\n## Notes\n\n{BY_HAND}\n",
+        f"- The line `{BY_HAND}` is new.\n",
+        f"```\n{BY_HAND}\n```\n",
+    ],
+    ids=["older entry", "other section", "inside a sentence", "code block"],
+)
+def test_entry_without_the_line_of_its_own_is_not_set_by_hand(body):
+    newest = Changelog.parse(f"## 0.8.0 - 2026-12-29\n\n{body}").newest
+
+    assert newest is not None
+    assert not newest.set_by_hand

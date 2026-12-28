@@ -18,5 +18,8 @@ class Version:
         match = VERSION_PATTERN.fullmatch(text)
         return cls(*map(int, match.groups())) if match else None
 
+    def next_patch(self) -> Version:
+        return Version(self.major, self.minor, self.patch + 1)
+
     def __str__(self) -> str:
         return f"{self.major}.{self.minor}.{self.patch}"

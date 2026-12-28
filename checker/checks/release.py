@@ -1,15 +1,11 @@
-import re
 from pathlib import Path
 
+from checker.changelog import Changelog
 from checker.checks.per_file import inspect_each
 from checker.manifest import VERSION_KEY, parse_manifest
-from checker.markdown import Heading, MarkdownDoc
 from checker.model import Violation
 from checker.repo import Repo
 from checker.version import Version
-
-ENTRY_LEVEL = 2
-ENTRY_PATTERN = re.compile(r"(\S+) - \d{4}-\d{2}-\d{2}")
 
 
 class ReleaseCheck:
@@ -51,19 +47,10 @@ class ReleaseCheck:
         return inspect_each([self._changelog], self.name, inspect)
 
     def _entry_violations(self, path: Path, text: str, version: Version) -> list[Violation]:
-        for heading in MarkdownDoc.parse(text).headings:
-            newest = _entry_version(heading)
-            if newest is None:
-                continue
-            if newest == version:
-                return []
-            message = f"newest entry is {newest}, the manifest says {version}"
-            return [Violation(path, heading.line, self.name, message)]
-        return [Violation(path, None, self.name, "changelog has no entry")]
-
-
-def _entry_version(heading: Heading) -> Version | None:
-    match = ENTRY_PATTERN.fullmatch(heading.text)
-    if heading.level != ENTRY_LEVEL or match is None:
-        return None
-    return Version.parse(match[1])
+        newest = Changelog.parse(text).newest
+        if newest is None:
+            return [Violation(path, None, self.name, "changelog has no entry")]
+        if newest.version == version:
+            return []
+        message = f"newest entry is {newest.version}, the manifest says {version}"
+        return [Violation(path, newest.line, self.name, message)]

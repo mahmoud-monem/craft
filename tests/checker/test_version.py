@@ -25,3 +25,12 @@ def test_versions_compare_by_number_and_not_by_text():
 
 def test_version_is_written_with_dots():
     assert str(Version(1, 5, 0)) == "1.5.0"
+
+
+@pytest.mark.parametrize(
+    ("version", "following"),
+    [(Version(0, 7, 0), Version(0, 7, 1)), (Version(0, 7, 9), Version(0, 7, 10))],
+    ids=["zero", "nine"],
+)
+def test_next_patch_raises_only_the_last_number(version, following):
+    assert version.next_patch() == following
