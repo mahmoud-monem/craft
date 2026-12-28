@@ -28,7 +28,7 @@ claude --plugin-dir ./craft
 2. For anything larger than a small fix, use craft itself. Its spec and plan go into `docs/dev/<date>-<slug>/`.
 3. For a rule that a model follows, run the case without your change first. Keep the rule only when that run shows the problem. See [Try a rule](#try-a-rule).
 4. For Python code, write the failing test first.
-5. Raise the version when the plugin changes. See [Versions and changelog](#versions-and-changelog).
+5. Raise the version by one step when the plugin changes. See [Versions and changelog](#versions-and-changelog).
 6. Commit, run the checks, and open a pull request.
 
 ## Run the checks
@@ -36,7 +36,7 @@ claude --plugin-dir ./craft
 ```bash
 uv run pytest                                        # tests of the checker and the run report
 uv run python -m checker .                           # structure of the plugin's files
-uv run python -m checker.version_raise origin/main   # the version went up, if it has to
+uv run python -m checker.version_raise origin/main   # the version went up by one, if it has to
 uvx ruff check checker tests skills/build/scripts    # lint
 claude plugin validate .                             # Claude Code's own check of the manifest
 ```
@@ -58,23 +58,26 @@ Run it on the old text and on the new one, and write both results into the commi
 
 ## Versions and changelog
 
-The version is in `.claude-plugin/plugin.json` and nowhere else. On Claude Code an installed craft updates only when it goes up, so a change that is merged under the old number reaches nobody there. On Antigravity an update is a `git pull`, which brings every change.
+The version is in `.claude-plugin/plugin.json` and nowhere else. On Claude Code an installed craft updates only when it changes, so a change that is merged under the old number reaches nobody there. On Antigravity an update is a `git pull`, which brings every change.
 
-A pull request that changes a file in `skills/`, `claude/`, `rules/`, `.claude-plugin/` or `.antigravity-plugin/` raises the version:
+A pull request that changes a file in `skills/`, `claude/`, `rules/`, `.claude-plugin/` or `.antigravity-plugin/` raises the last number by one, whatever the size of the change: 0.7.0, 0.7.1, 0.7.2.
 
-| Part | Raise it when |
-|---|---|
-| major | A plan approved with the version before cannot be continued, or a skill is renamed or removed |
-| minor | New behavior |
-| patch | A fix, or clearer wording for the same behavior |
+```bash
+uv run python -m checker.set_version         # raises the last number by one
+uv run python -m checker.set_version 0.8.0   # sets a version by hand
+```
 
-Add an entry at the top of [CHANGELOG.md](CHANGELOG.md) in the same pull request:
+Both write the manifest and put a new entry at the top of [CHANGELOG.md](CHANGELOG.md). Run the command once in a pull request, and write the text of the entry:
 
 ```markdown
-## 1.6.0 - 2026-12-31
+## 0.7.1 - 2026-12-31
 
-- **What a user notices.** One or two sentences. ([#8](https://github.com/mahmoud-monem/craft/pull/8))
+- **What a user notices.** One or two sentences. ([#11](https://github.com/mahmoud-monem/craft/pull/11))
 ```
+
+**A version set by hand** can be any number that has no entry yet, also a lower one. Only the owner of the repository decides on it. A model sets one only when the owner asks for that number. The command writes the line `Version set by hand.` into the entry, and without that line the check accepts only the next number. The pull request after it goes on from there: 0.8.0, 0.8.1.
+
+**When `main` took your number first**, merge `main`, put your entry above the new one, and give your entry and the manifest the next number.
 
 Write for people who use craft, not about files. A change of the README, the documents, the tests or the checker needs no version and no entry.
 

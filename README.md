@@ -129,7 +129,7 @@ claude plugin marketplace update craft
 claude plugin update craft@craft
 ```
 
-An update arrives only when the version of craft goes up. The [changelog](CHANGELOG.md) says what changed.
+An update arrives only when the version of craft changes. The [changelog](CHANGELOG.md) says what changed.
 
 Turn it off and on again without removing it:
 
