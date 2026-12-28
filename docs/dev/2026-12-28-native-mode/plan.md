@@ -16,7 +16,11 @@ Spec: [spec.md](spec.md). Status: approved. Plan review: 2026-12-28, 22 findings
 - Line budgets, in `checker/config.py`: a phase file 120 lines, a brief 60. Shorten a text before raising a budget.
 - The run report uses the standard library of Python 3.11 only, frozen dataclasses, a calculation without IO, and unknown instead of zero.
 - Test files are in `tests/run_report/`, one per module, with the helpers `builders.py`, `session_files.py` and `repositories.py`.
-- Text of a rule gets no test of its wording (TEST-23). Its test is the trial.
+- Text of a rule gets no test of its wording (TEST-23). Its test is the trial:
+  - The old text is `git archive <commit before the task>`, unpacked into a scratch folder outside the repository. The new text is this checkout.
+  - One run: `claude -p "<request>" --model sonnet --setting-sources project --plugin-dir <old or new text> --allowedTools "Read,Write,Edit,Bash,Grep,Glob,Skill,Agent" --output-format stream-json --verbose < /dev/null > <file>`, started inside a copy of a small scratch repository. The prompt comes before `--allowedTools`. The output shows every tool call.
+  - Start the runs of one trial at the same time, each in its own copy, and limit each one to about 5 minutes. Two runs per text are enough to begin with; add runs when the results differ.
+  - A headless run cannot answer a question. A request names the tier, the approvals and the answers it needs, or the trial ends at the question and judges its text.
 
 ## Measured facts
 
