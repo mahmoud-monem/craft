@@ -7,6 +7,7 @@ import pytest
 from run_report.dispatch import Role
 from run_report.history import HistoryFile
 from run_report.prices import Tokens
+from run_report.run import Mode
 from run_report.run_numbers import Cost, Hours, RunNumbers, Sizes, Tasks, Title
 from run_report.timeline import Span
 
@@ -22,8 +23,11 @@ def make_numbers(fix_rounds: int = 1) -> RunNumbers:
             main=2.0,
             unpriced_tokens={"claude-new-1": Tokens(1, 2, 3, 4, 5)},
         ),
-        tasks=Tasks(count=2, passed_first_review=1, fix_rounds=fix_rounds),
-        sizes=Sizes(median=None, above_cap=None, missing=2),
+        tasks=Tasks(
+            count=2, reviewed=2, parts=None, passed_first_review=1, fix_rounds=fix_rounds
+        ),
+        sizes=Sizes(total=None, median=None, above_cap=None, missing=2),
+        mode=Mode.SUBAGENTS,
     )
 
 
@@ -63,8 +67,14 @@ def test_first_run_creates_the_folder_and_holds_its_names_dates_and_numbers(tmp_
                     }
                 },
             },
-            "tasks": {"count": 2, "passed_first_review": 1, "fix_rounds": 1},
-            "sizes": {"median": None, "above_cap": None, "missing": 2},
+            "tasks": {
+                "count": 2,
+                "reviewed": 2,
+                "parts": None,
+                "passed_first_review": 1,
+                "fix_rounds": 1,
+            },
+            "sizes": {"total": None, "median": None, "above_cap": None, "missing": 2},
         }
     ]
 
@@ -175,48 +185,50 @@ def test_known_hours_stay_when_the_time_asleep_is_no_longer_known(tmp_path):
 
 
 def test_known_sizes_stay_when_more_of_them_are_missing_later(tmp_path):
-    earlier = replace(make_numbers(), sizes=Sizes(median=150.0, above_cap=0, missing=0))
-    later = replace(make_numbers(), sizes=Sizes(median=90.0, above_cap=0, missing=1))
+    earlier = replace(make_numbers(), sizes=Sizes(total=300, median=150.0, above_cap=0, missing=0))
+    later = replace(make_numbers(), sizes=Sizes(total=None, median=90.0, above_cap=0, missing=1))
 
     entry = measured_twice(tmp_path, earlier, later)
 
-    assert entry["sizes"] == {"median": 150.0, "above_cap": 0, "missing": 0}
+    assert entry["sizes"] == {"total": 300, "median": 150.0, "above_cap": 0, "missing": 0}
 
 
 def test_run_that_has_grown_within_its_last_day_takes_the_later_numbers(tmp_path):
     at_noon = replace(
         make_numbers(),
         hours=Hours(total=2.0, agents=1.0, asleep=0.5, waiting=0.5, other=0.0),
-        sizes=Sizes(median=40, above_cap=0, missing=0),
+        sizes=Sizes(total=40, median=40, above_cap=0, missing=0),
     )
     in_the_evening = replace(
         make_numbers(),
         hours=Hours(total=8.0, agents=5.0, asleep=None, waiting=2.0, other=1.0),
-        tasks=Tasks(count=6, passed_first_review=4, fix_rounds=2),
-        sizes=Sizes(median=200, above_cap=1, missing=1),
+        tasks=Tasks(
+            count=6, reviewed=6, parts=None, passed_first_review=4, fix_rounds=2
+        ),
+        sizes=Sizes(total=None, median=200, above_cap=1, missing=1),
     )
 
     entry = measured_twice(tmp_path, at_noon, in_the_evening)
 
     assert entry["hours"]["total"] == 8.0
-    assert entry["sizes"] == {"median": 200, "above_cap": 1, "missing": 1}
+    assert entry["sizes"] == {"total": None, "median": 200, "above_cap": 1, "missing": 1}
 
 
 def test_run_that_has_grown_by_a_day_takes_the_later_numbers(tmp_path):
     earlier = replace(
-        make_numbers(), hours=SLEEP_KNOWN, sizes=Sizes(median=150.0, above_cap=0, missing=0)
+        make_numbers(), hours=SLEEP_KNOWN, sizes=Sizes(total=300, median=150.0, above_cap=0, missing=0)
     )
     later = replace(
         make_numbers(),
         period=Span(datetime(2026, 12, 20, 9), datetime(2026, 12, 23, 17)),
         hours=replace(SLEEP_UNKNOWN, total=32.0, other=26.0),
-        sizes=Sizes(median=90.0, above_cap=0, missing=1),
+        sizes=Sizes(total=None, median=90.0, above_cap=0, missing=1),
     )
 
     entry = measured_twice(tmp_path, earlier, later)
 
     assert entry["hours"]["asleep"] is None
-    assert entry["sizes"] == {"median": 90.0, "above_cap": 0, "missing": 1}
+    assert entry["sizes"] == {"total": None, "median": 90.0, "above_cap": 0, "missing": 1}
 
 
 @pytest.mark.parametrize(
@@ -241,4 +253,4 @@ def test_earlier_line_without_these_numbers_is_replaced_by_the_later_ones(tmp_pa
 
     (entry,) = entries(path)
     assert entry["hours"]["asleep"] is None
-    assert entry["sizes"] == {"median": None, "above_cap": None, "missing": 2}
+    assert entry["sizes"] == {"total": None, "median": None, "above_cap": None, "missing": 2}

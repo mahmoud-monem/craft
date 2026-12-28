@@ -1,16 +1,18 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping
-from dataclasses import dataclass
+from collections.abc import Set as AbstractSet
+from dataclasses import dataclass, replace
 from datetime import date
 from statistics import median
 
 from .dispatch import Role
 from .prices import LIST_PRICES, Request, Tokens
-from .run import APPROVE, Dispatch, Run
+from .run import APPROVE, Dispatch, Mode, Run
 from .timeline import Span, Timeline
 
 SIZE_CAP = 300
+_ONLY_PART = "1"
 
 
 @dataclass(frozen=True)
@@ -49,12 +51,15 @@ class Cost:
 @dataclass(frozen=True)
 class Tasks:
     count: int
+    reviewed: int
+    parts: int | None
     passed_first_review: int
     fix_rounds: int
 
 
 @dataclass(frozen=True)
 class Sizes:
+    total: int | None
     median: float | None
     above_cap: int | None
     missing: int
@@ -67,6 +72,7 @@ class RunNumbers:
     cost: Cost
     tasks: Tasks
     sizes: Sizes
+    mode: Mode
 
     @property
     def days(self) -> tuple[date, date]:
@@ -75,15 +81,23 @@ class RunNumbers:
 
 
 def measure(
-    run: Run, asleep: Timeline | None, added_lines: Mapping[str, int | None]
+    run: Run,
+    asleep: Timeline | None,
+    added_lines: Mapping[str, int | None],
+    ticked_tasks: AbstractSet[str] = frozenset(),
 ) -> RunNumbers:
-    reviews = reviews_by_unit(run)
+    dispatches = _with_review_of_only_part(run)
+    reviews = _first_reviews(dispatches)
+    native_ticks = None if run.mode is Mode.SUBAGENTS else ticked_tasks
+    # The limit is one for tasks, and outside subagent mode a unit may be a part.
+    cap = SIZE_CAP if run.mode is Mode.SUBAGENTS else None
     return RunNumbers(
         period=run.period,
         hours=_hours(run, asleep),
         cost=_cost(run),
-        tasks=_tasks(run.dispatches, reviews),
-        sizes=_sizes(reviews, added_lines),
+        tasks=_tasks(dispatches, reviews, native_ticks),
+        sizes=_sizes(reviews, added_lines, cap),
+        mode=run.mode,
     )
 
 
@@ -105,8 +119,41 @@ def _hours(run: Run, asleep: Timeline | None) -> Hours:
 
 def reviews_by_unit(run: Run) -> dict[str, Dispatch | None]:
     """Map each task or part of the run to its earliest first review, None while it has none."""
+    return _first_reviews(_with_review_of_only_part(run))
+
+
+def _with_review_of_only_part(run: Run) -> tuple[Dispatch, ...]:
+    """The dispatches of the run, with the branch review of a native run without a part
+    review as the review of its only part, which gets none of its own."""
+    if run.mode is not Mode.NATIVE or any(dispatch.block.part for dispatch in run.dispatches):
+        return run.dispatches
+    branch_reviews = [
+        dispatch for dispatch in run.dispatches if dispatch.block.role is Role.BRANCH_REVIEW
+    ]
+    earliest = min(branch_reviews, key=lambda review: review.span.start, default=None)
+    return tuple(
+        _as_review_of_only_part(dispatch, earliest)
+        if earliest and dispatch.block.role is Role.BRANCH_REVIEW
+        else dispatch
+        for dispatch in run.dispatches
+    )
+
+
+def _as_review_of_only_part(branch_review: Dispatch, earliest: Dispatch) -> Dispatch:
+    """A reviewer of the same commits as the earliest one shares the first review; a review
+    of other commits looks at fixes."""
+    same_commits = branch_review is earliest or (
+        branch_review.block.commit_range is not None
+        and branch_review.block.commit_range == earliest.block.commit_range
+    )
+    role = Role.FIRST_REVIEW if same_commits else Role.RE_REVIEW
+    block = replace(branch_review.block, role=role, part=_ONLY_PART)
+    return replace(branch_review, block=block)
+
+
+def _first_reviews(dispatches: Iterable[Dispatch]) -> dict[str, Dispatch | None]:
     first_reviews: dict[str, list[Dispatch]] = {}
-    for dispatch in run.dispatches:
+    for dispatch in dispatches:
         unit = dispatch.block.unit
         if unit and dispatch.block.role in (Role.FIRST_BUILD, Role.FIRST_REVIEW):
             reviews = first_reviews.setdefault(unit, [])
@@ -119,8 +166,11 @@ def reviews_by_unit(run: Run) -> dict[str, Dispatch | None]:
 
 
 def _tasks(
-    dispatches: Collection[Dispatch], reviews: Mapping[str, Dispatch | None]
+    dispatches: Collection[Dispatch],
+    reviews: Mapping[str, Dispatch | None],
+    native_ticks: AbstractSet[str] | None,
 ) -> Tasks:
+    """In a run with native tasks a unit may be a part, so there the ticks count the tasks."""
     fix_rounds = {
         _review_of(dispatch)
         for dispatch in dispatches
@@ -129,7 +179,11 @@ def _tasks(
         and dispatch.verdict is not None
     }
     return Tasks(
-        count=len(reviews),
+        count=len(reviews) if native_ticks is None else len(native_ticks),
+        reviewed=sum(review is not None for review in reviews.values()),
+        parts=None
+        if native_ticks is None
+        else sum(review is not None and bool(review.block.part) for review in reviews.values()),
         passed_first_review=sum(
             review is not None and _approved(review, dispatches)
             for review in reviews.values()
@@ -155,13 +209,18 @@ def _approved(review: Dispatch, dispatches: Collection[Dispatch]) -> bool:
     return verdicts - {None} == {APPROVE}
 
 
-def _sizes(units: Collection[str], added_lines: Mapping[str, int | None]) -> Sizes:
+def _sizes(
+    units: Collection[str], added_lines: Mapping[str, int | None], cap: int | None
+) -> Sizes:
     known = [lines for unit in units if (lines := added_lines.get(unit)) is not None]
     missing = len(units) - len(known)
     none_known = missing > 0 and not known
     return Sizes(
+        total=sum(known) if known and not missing else None,
         median=median(known) if known else None,
-        above_cap=None if none_known else sum(lines > SIZE_CAP for lines in known),
+        above_cap=None
+        if cap is None or none_known
+        else sum(lines > cap for lines in known),
         missing=missing,
     )
 

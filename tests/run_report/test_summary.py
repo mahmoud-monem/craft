@@ -2,6 +2,7 @@ from datetime import datetime
 
 from run_report.dispatch import Role
 from run_report.prices import Tokens
+from run_report.run import Mode
 from run_report.run_numbers import Cost, Hours, RunNumbers, Sizes, Tasks, Title
 from run_report.summary import render
 from run_report.timeline import Span
@@ -25,8 +26,11 @@ def make_numbers(**changes: object) -> RunNumbers:
             main=72.0,
             unpriced_tokens={},
         ),
-        "tasks": Tasks(count=23, passed_first_review=5, fix_rounds=32),
-        "sizes": Sizes(median=597, above_cap=17, missing=0),
+        "tasks": Tasks(
+            count=23, reviewed=23, parts=None, passed_first_review=5, fix_rounds=32
+        ),
+        "sizes": Sizes(total=3100, median=597, above_cap=17, missing=0),
+        "mode": Mode.SUBAGENTS,
     }
     return RunNumbers(**{**numbers, **changes})
 
@@ -54,8 +58,8 @@ def test_run_within_one_day_names_that_day_twice():
 
 def test_one_task_is_written_in_the_singular():
     numbers = make_numbers(
-        tasks=Tasks(count=1, passed_first_review=1, fix_rounds=1),
-        sizes=Sizes(median=1, above_cap=1, missing=0),
+        tasks=Tasks(count=1, reviewed=1, parts=None, passed_first_review=1, fix_rounds=1),
+        sizes=Sizes(total=1, median=1, above_cap=1, missing=0),
     )
 
     summary = render(TITLE, numbers)
@@ -122,7 +126,7 @@ def test_models_without_a_price_are_named_with_their_tokens():
 
 
 def test_tasks_without_a_size_are_named_with_their_count():
-    sizes = Sizes(median=120.5, above_cap=0, missing=2)
+    sizes = Sizes(total=None, median=120.5, above_cap=0, missing=2)
 
     summary = render(TITLE, make_numbers(sizes=sizes))
 
@@ -132,7 +136,7 @@ def test_tasks_without_a_size_are_named_with_their_count():
 
 
 def test_sizes_that_are_all_missing_read_unknown_and_not_zero():
-    sizes = Sizes(median=None, above_cap=None, missing=2)
+    sizes = Sizes(total=None, median=None, above_cap=None, missing=2)
 
     summary = render(TITLE, make_numbers(sizes=sizes))
 
