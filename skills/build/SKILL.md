@@ -15,6 +15,7 @@ State lives in files. First run `git config --get "branch.$(git branch --show-cu
 2. The current branch adds a spec, a plan or a combined file that the default branch does not have. Find them by content, whatever their names are: `git diff --name-only --diff-filter=A -G'[Ss]tatus.*([Dd]raft|[Aa]pproved)' <default branch>...HEAD -- '*.md'`, and keep the files whose header holds that status, as text, a table row or front matter. A file with `### Task` headings is the plan when its header names its spec, and otherwise a combined file, both spec and plan. A file without `### Task` headings is the spec. When the request is not about that work, ask whether to resume it or to start the new request. Otherwise resume at the first line that fits:
    - a file whose status is draft: the gate of that file, in the phase that wrote it. When its header says `Plan review: open`, do step 8 of [phases/4-plan.md](phases/4-plan.md) before that gate. A missing line counts as `open` in a plan, and in a combined file with a `complex` task;
    - a spec without a plan: phase 4;
+   - a plan with a `Mode: native` line and a part whose tasks are all ticked and whose `Review` is `open` or `changes-required`: phase 5. Say which part waits for its review;
    - a plan with unticked tasks: phase 5. Tell the user which task is next;
    - every task ticked and no pull request for the branch: phase 6;
    - every task ticked, the pull request of the branch is a draft or its title starts with `WIP`, and its description holds the list of checks that phase 6 puts first in a draft, each with what to do, what must come out and what it needs (a mention of a check is not enough): phase 6, step 7. That step first opens a passed check again when a later commit changed what it tried. Run the open checks there. Once the last open one passes, finish the draft as the "Pull request" section of `6-finish.md` says. When step 7 leaves none open, run none and finish the draft at once. In both cases a fix that is not on the remote yet is pushed first, after you ask; until then the draft stays a draft. Do not repeat the branch review. Do not open a new pull request.
@@ -72,7 +73,7 @@ Six phases, in order. Read a phase's file when you enter the phase, not earlier.
 | 2 Design | [phases/2-design.md](phases/2-design.md) | Design report. **Gate.** |
 | 3 Spec | [phases/3-spec.md](phases/3-spec.md) | Committed spec. **Gate.** |
 | 4 Plan | [phases/4-plan.md](phases/4-plan.md) | Committed plan. **Gate.** |
-| 5 Execute | [phases/5-execute.md](phases/5-execute.md) | Choice of mode (**gate**), then every task ticked |
+| 5 Execute | [phases/5-execute.md](phases/5-execute.md) | Choice of mode (**gate**), then every task ticked and, in native mode, every part reviewed |
 | 6 Finish | [phases/6-finish.md](phases/6-finish.md) | Pull request, after confirmation |
 
 ## 6. References

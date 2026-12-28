@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import re
 import subprocess
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
+from datetime import datetime
 from fnmatch import fnmatchcase
 from pathlib import Path, PurePosixPath
+
+from .plan_file import TICKED_HEADING
 
 # A range between two commit hashes, which holds the same commits at any later time.
 _FIXED_RANGE = re.compile(r"[0-9a-f]{7,64}\.{2,3}[0-9a-f]{7,64}")
@@ -37,8 +40,10 @@ class GitCheckout:
         checkout = self._path_from_git("--show-toplevel")
         return (checkout or self._folder).name
 
-    def added_lines(self, commit_range: str) -> int | None:
-        """None also for a range with a name such as HEAD, which has moved on since."""
+    def added_lines(self, commit_range: str, without: Collection[Path] = ()) -> int | None:
+        """None also for a range with a name such as HEAD, which has moved on since.
+
+        The lines of the files `without` are not counted."""
         if not _FIXED_RANGE.fullmatch(commit_range):
             return None
         numstat = self._git(
@@ -49,11 +54,33 @@ class GitCheckout:
             "--end-of-options",
             commit_range,
             "--",
+            *self._pathspecs_without(without),
         )
         if numstat is None:
             return None
         changes = _changes(numstat)
         return sum(int(added) for added, path in changes if added != _BINARY and _counts(path))
+
+    def _pathspecs_without(self, files: Collection[Path]) -> tuple[str, ...]:
+        """No pathspec for a file outside this checkout, which git refuses."""
+        root = self._path_from_git("--show-toplevel") if files else None
+        if root is None:
+            return ()
+        resolved = (file.resolve() for file in files)
+        return tuple(f":(exclude,literal){file}" for file in resolved if root in file.parents)
+
+    def tick_times(self, plan: Path) -> tuple[datetime, ...]:
+        """When the commits that change a ticked heading were written; a rebase keeps that."""
+        printed = self._git(
+            "log",
+            f"-G{TICKED_HEADING}",
+            "--format=%aI",
+            # A user's setting would print the signature among the times.
+            "--no-show-signature",
+            "--",
+            str(plan),
+        )
+        return tuple(sorted(map(datetime.fromisoformat, (printed or "").splitlines())))
 
     def _path_from_git(self, option: str) -> Path | None:
         printed = self._git("rev-parse", "--path-format=absolute", option)

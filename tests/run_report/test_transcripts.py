@@ -1,8 +1,10 @@
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 from run_report.dispatch import Role
 from run_report.prices import Request, Tokens
+from run_report.run import Mode
 from run_report.timeline import Span
 from run_report.transcripts import NumbersNotAvailable, TranscriptStore
 
@@ -15,11 +17,16 @@ from tests.run_report.session_files import (
     turn_ended,
     user,
     write_session,
+    wrote_start,
 )
 
 
-def run_of(config_folder: Path, plan: str = PLAN):
-    return TranscriptStore(config_folder).run_of(Path(plan))
+def run_of(config_folder: Path, plan: str = PLAN, starts=(), ticks=()):
+    return TranscriptStore(config_folder).run_of(Path(plan), starts, ticks)
+
+
+def reviewed_part(part: str, start: datetime, end: datetime) -> list[dict]:
+    return dispatched(start, end, role="reviewer", part=part, reply="VERDICT: approve")
 
 
 def lacking(record: dict, field: str) -> dict:
@@ -792,3 +799,434 @@ def test_reply_of_another_shape_after_the_run_does_not_end_an_open_wait(tmp_path
     run = run_of(tmp_path)
 
     assert run.waiting == (Span(moment(11), moment(13)),)
+
+
+def test_native_session_with_part_reviews_runs_from_its_start_to_its_last_tick(tmp_path):
+    write_session(
+        tmp_path,
+        "s1",
+        {
+            "a": reviewed_part("1", moment(10), moment(11)),
+            "b": reviewed_part("2", moment(12), moment(13)),
+        },
+        records=[
+            wrote_start(moment(9), output=2),
+            assistant(moment(9, 30), output=3),
+            assistant(moment(14), output=4),
+        ],
+    )
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(9, 45), moment(13, 30)])
+
+    assert run.windows == (Span(moment(9), moment(13, 30)),)
+    assert [request.tokens.output for request in run.main_requests] == [2, 3]
+    assert [dispatch.block.unit for dispatch in run.dispatches] == ["part 1", "part 2"]
+
+
+def test_each_native_session_runs_from_its_own_start(tmp_path):
+    write_session(tmp_path, "s1", {}, records=[wrote_start(moment(9)), assistant(moment(12))])
+    write_session(tmp_path, "s2", {}, records=[wrote_start(moment(14)), assistant(moment(17))])
+
+    run = run_of(
+        tmp_path, starts=[moment(9), moment(14)], ticks=[moment(11), moment(16)]
+    )
+
+    assert run.windows == (Span(moment(9), moment(11)), Span(moment(14), moment(16)))
+
+
+def test_start_belongs_to_the_session_that_held_its_line_first(tmp_path):
+    line = "Mode: native since 2026-12-24T09:00:00Z"
+    read = {"type": "tool_result", "tool_use_id": "t1", "content": line}
+    write_session(
+        tmp_path,
+        "s2-writer",
+        {},
+        records=[wrote_start(moment(9)), assistant(moment(12))],
+    )
+    write_session(
+        tmp_path,
+        "s1-reader",
+        {},
+        records=[user(moment(14), [read]), assistant(moment(17))],
+    )
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(11), moment(16)])
+
+    assert run.windows == (Span(moment(9), moment(11)),)
+
+
+def test_start_that_no_session_holds_is_the_reason_why_there_are_no_numbers(tmp_path):
+    write_session(tmp_path, "s1", {"a": dispatched(moment(9), moment(10))})
+
+    reason = "^no session holds the plan line: Mode: native since 2026-12-24T09:00:00Z$"
+    with pytest.raises(NumbersNotAvailable, match=reason):
+        run_of(tmp_path, starts=[moment(9)])
+
+
+def test_native_session_without_a_dispatch_is_a_run(tmp_path):
+    write_session(
+        tmp_path, "s1", {}, records=[wrote_start(moment(9), output=2), assistant(moment(12))]
+    )
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(11)])
+
+    assert run.windows == (Span(moment(9), moment(11)),)
+    assert run.dispatches == ()
+    assert [request.tokens.output for request in run.main_requests] == [2]
+
+
+def test_record_of_another_shape_in_a_native_session_is_an_unknown_format(tmp_path):
+    odd = lacking(assistant(moment(10)), "message.usage")
+    write_session(
+        tmp_path, "s1", {}, records=[wrote_start(moment(9)), odd, assistant(moment(12))]
+    )
+
+    with pytest.raises(NumbersNotAvailable, match="^unknown transcript format$"):
+        run_of(tmp_path, starts=[moment(9)], ticks=[moment(11)])
+
+
+def test_start_without_a_dispatch_and_a_tick_gives_the_reason(tmp_path):
+    write_session(tmp_path, "s1", {}, records=[wrote_start(moment(9)), assistant(moment(12))])
+
+    reason = "^no dispatch and no tick follows the native start$"
+    with pytest.raises(NumbersNotAvailable, match=reason):
+        run_of(tmp_path, starts=[moment(9)])
+
+
+def test_start_without_a_dispatch_and_a_tick_adds_nothing_beside_another_session(tmp_path):
+    write_session(tmp_path, "s1", {}, records=[wrote_start(moment(9)), assistant(moment(10))])
+    write_session(tmp_path, "s2", {"a": dispatched(moment(11), moment(12))})
+
+    run = run_of(tmp_path, starts=[moment(9)])
+
+    assert run.windows == (Span(moment(11), moment(12)),)
+    assert run.main_requests == ()
+
+
+def test_unreadable_file_of_a_native_session_without_a_window_is_not_passed_over(tmp_path):
+    write_session(tmp_path, "s1", {}, records=[wrote_start(moment(9)), assistant(moment(10))])
+    write_session(tmp_path, "s2", {"a": dispatched(moment(11), moment(12))})
+    (tmp_path / "projects" / "-work" / "s1" / "subagents" / "agent-b.jsonl").mkdir(parents=True)
+
+    with pytest.raises(NumbersNotAvailable, match=r"^cannot read agent-b\.jsonl: "):
+        run_of(tmp_path, starts=[moment(9)])
+
+
+def test_tick_after_the_last_record_of_a_session_does_not_stretch_its_run(tmp_path):
+    write_session(tmp_path, "s1", {}, records=[wrote_start(moment(9)), assistant(moment(12))])
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(11), moment(15)])
+
+    assert run.windows == (Span(moment(9), moment(11)),)
+
+
+def test_tick_after_the_next_start_does_not_stretch_the_earlier_session(tmp_path):
+    write_session(tmp_path, "s1", {}, records=[wrote_start(moment(9)), assistant(moment(17))])
+    write_session(tmp_path, "s2", {}, records=[wrote_start(moment(12)), assistant(moment(17))])
+
+    run = run_of(
+        tmp_path, starts=[moment(9), moment(12)], ticks=[moment(11), moment(14)]
+    )
+
+    assert run.windows == (Span(moment(9), moment(11)), Span(moment(12), moment(14)))
+
+
+def test_tick_at_the_last_record_of_a_session_belongs_to_it(tmp_path):
+    write_session(tmp_path, "s1", {}, records=[wrote_start(moment(9)), assistant(moment(12))])
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(11), moment(12)])
+
+    assert run.windows == (Span(moment(9), moment(12)),)
+
+
+def test_tick_at_the_next_start_belongs_to_the_earlier_session(tmp_path):
+    write_session(tmp_path, "s1", {}, records=[wrote_start(moment(9)), assistant(moment(17))])
+    write_session(tmp_path, "s2", {}, records=[wrote_start(moment(12)), assistant(moment(17))])
+
+    run = run_of(
+        tmp_path, starts=[moment(9), moment(12)], ticks=[moment(11), moment(12), moment(14)]
+    )
+
+    assert run.windows == (Span(moment(9), moment(12)), Span(moment(12), moment(14)))
+
+
+def test_tick_at_the_first_dispatch_of_another_session_belongs_to_the_earlier_one(tmp_path):
+    write_session(tmp_path, "s1", {}, records=[wrote_start(moment(9)), assistant(moment(17))])
+    write_session(tmp_path, "s2", {"a": dispatched(moment(13), moment(15))})
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(11), moment(13)])
+
+    assert run.windows == (Span(moment(9), moment(13)), Span(moment(13), moment(15)))
+
+
+def test_second_start_before_the_last_tick_of_a_session_keeps_its_later_ticks(tmp_path):
+    write_session(
+        tmp_path,
+        "s1",
+        {},
+        records=[wrote_start(moment(9)), wrote_start(moment(12)), assistant(moment(17))],
+    )
+
+    run = run_of(
+        tmp_path, starts=[moment(9), moment(12)], ticks=[moment(11), moment(14)]
+    )
+
+    assert run.windows == (Span(moment(9), moment(14)),)
+
+
+def test_time_between_a_native_day_and_a_day_of_builders_is_not_counted(tmp_path):
+    write_session(
+        tmp_path, "s1", {}, records=[wrote_start(moment(9)), assistant(moment(17))]
+    )
+    write_session(tmp_path, "s2", {"a": dispatched(moment(13), moment(15))})
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(11), moment(14)])
+
+    assert run.windows == (Span(moment(9), moment(11)), Span(moment(13), moment(15)))
+
+
+def test_copy_of_a_native_session_does_not_cut_its_ticks(tmp_path):
+    review = {"a": reviewed_part("1", moment(10), moment(11))}
+    records = [wrote_start(moment(9)), assistant(moment(17))]
+    write_session(tmp_path, "s1", review, records=records)
+    write_session(tmp_path, "s2", review, records=records)
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(13)])
+
+    assert Span(moment(9), moment(13)) in run.windows
+    assert len(run.dispatches) == 1
+
+
+def went_on(at: datetime) -> dict:
+    """The words of the user with which a session goes on after its turn ended."""
+    return user(at, "go", origin={"kind": "human"})
+
+
+@pytest.mark.parametrize(
+    ("original", "fork"),
+    [("s1", "s2"), ("s2", "s1")],
+    ids=["original-sorts-first", "fork-sorts-first"],
+)
+def test_copy_of_a_session_that_stopped_early_adds_no_window_and_no_wait(
+    tmp_path, original, fork
+):
+    begun = [wrote_start(moment(9)), turn_ended(moment(10, 30))]
+    longer = [*begun, went_on(moment(10, 31)), assistant(moment(16))]
+    shorter = [*begun, went_on(moment(10, 40)), assistant(moment(12))]
+    write_session(tmp_path, original, {}, records=longer)
+    write_session(tmp_path, fork, {}, records=shorter)
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(9, 45), moment(16)])
+
+    assert run.windows == (Span(moment(9), moment(16)),)
+    assert run.waiting == (Span(moment(10, 30), moment(10, 31)),)
+
+
+def test_start_belongs_to_the_copy_with_the_latest_reply_not_the_latest_record(tmp_path):
+    begun = [wrote_start(moment(9)), turn_ended(moment(10, 30))]
+    original = [
+        *begun,
+        went_on(moment(10, 31)),
+        assistant(moment(13)),
+        turn_ended(moment(13)),
+        went_on(moment(15)),
+        assistant(moment(16)),
+    ]
+    summary = {"type": "system", "subtype": "away_summary", "timestamp": moment(17).isoformat()}
+    fork = [
+        *begun,
+        went_on(moment(10, 40)),
+        assistant(moment(12)),
+        turn_ended(moment(12)),
+        summary,
+    ]
+    write_session(tmp_path, "s1-fork", {}, records=fork)
+    write_session(tmp_path, "s2-original", {}, records=original)
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(9, 45), moment(12), moment(16)])
+
+    assert run.windows == (Span(moment(9), moment(16)),)
+    assert run.waiting == (
+        Span(moment(10, 30), moment(10, 31)),
+        Span(moment(13), moment(15)),
+    )
+
+
+def test_message_that_claude_code_made_up_does_not_give_a_copy_the_start(tmp_path):
+    begun = [wrote_start(moment(9))]
+    error = assistant(moment(17), text("API Error"), model="<synthetic>")
+    write_session(tmp_path, "s1", {}, records=[*begun, assistant(moment(16), output=2)])
+    write_session(tmp_path, "s2", {}, records=[*begun, assistant(moment(12), output=3), error])
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(16)])
+
+    assert [request.tokens.output for request in run.main_requests] == [1, 2]
+
+
+def test_copy_that_lost_the_start_adds_no_wait_although_it_holds_a_dispatch(tmp_path):
+    review = {"a": reviewed_part("1", moment(10), moment(11))}
+    begun = [wrote_start(moment(9)), turn_ended(moment(10, 30))]
+    write_session(
+        tmp_path,
+        "s1",
+        review,
+        records=[*begun, went_on(moment(10, 31)), assistant(moment(16))],
+    )
+    write_session(tmp_path, "s2", review, records=[*begun, went_on(moment(15))])
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(13)])
+
+    assert run.windows == (Span(moment(9), moment(13)), Span(moment(10), moment(11)))
+    assert run.waiting == (Span(moment(10, 30), moment(10, 31)),)
+
+
+def test_copy_that_takes_a_later_start_counts_no_wait_from_before_it(tmp_path):
+    begun = [wrote_start(moment(9)), turn_ended(moment(11, 30))]
+    original = [*begun, went_on(moment(11, 31)), assistant(moment(16))]
+    fork = [
+        *begun,
+        went_on(moment(14)),
+        wrote_start(moment(14, 5)),
+        turn_ended(moment(14, 20)),
+        went_on(moment(14, 40)),
+        assistant(moment(15)),
+    ]
+    write_session(tmp_path, "s1", {}, records=original)
+    write_session(tmp_path, "s2", {}, records=fork)
+
+    run = run_of(tmp_path, starts=[moment(9), moment(14, 5)], ticks=[moment(13, 55), moment(15)])
+
+    assert run.windows == (Span(moment(9), moment(13, 55)), Span(moment(14, 5), moment(15)))
+    assert run.waiting == (
+        Span(moment(11, 30), moment(11, 31)),
+        Span(moment(14, 20), moment(14, 40)),
+    )
+
+
+def test_wait_of_a_native_session_counts_only_up_to_the_end_of_its_window(tmp_path):
+    write_session(
+        tmp_path,
+        "s1",
+        {},
+        records=[wrote_start(moment(9)), turn_ended(moment(10, 50)), went_on(moment(14))],
+    )
+    write_session(tmp_path, "s2", {}, records=[wrote_start(moment(12)), assistant(moment(14))])
+
+    run = run_of(tmp_path, starts=[moment(9), moment(12)], ticks=[moment(11), moment(13, 30)])
+
+    assert run.waiting == (Span(moment(10, 50), moment(11)),)
+
+
+def test_wait_of_a_subagent_session_stays_while_another_session_works(tmp_path):
+    returned = user(moment(11), "go", origin={"kind": "human"})
+    write_session(
+        tmp_path,
+        "s1",
+        {"a": dispatched(moment(9), moment(12))},
+        records=[turn_ended(moment(10)), returned],
+    )
+    write_session(tmp_path, "s2", {"b": dispatched(moment(9), moment(12))})
+
+    run = run_of(tmp_path)
+
+    assert run.waiting == (Span(moment(10), moment(11)),)
+
+
+def test_wait_of_a_subagent_session_outside_its_window_is_kept(tmp_path):
+    returned = went_on(moment(11))
+    write_session(
+        tmp_path,
+        "s1",
+        {"a": dispatched(moment(9), moment(10))},
+        records=[turn_ended(moment(10, 30)), returned],
+    )
+    write_session(tmp_path, "s2", {"b": dispatched(moment(10, 15), moment(12))})
+
+    run = run_of(tmp_path)
+
+    assert run.waiting == (Span(moment(10, 30), moment(11)),)
+
+
+def test_run_with_a_native_start_and_no_builder_is_native(tmp_path):
+    review = {"a": reviewed_part("1", moment(10), moment(11))}
+    write_session(tmp_path, "s1", review, records=[wrote_start(moment(9))])
+
+    run = run_of(tmp_path, starts=[moment(9)])
+
+    assert run.mode is Mode.NATIVE
+
+
+@pytest.mark.parametrize("findings", ["", "x"], ids=["first-build", "fix-round"])
+def test_run_with_a_native_start_and_a_builder_is_both(tmp_path, findings):
+    built = {"a": dispatched(moment(8), moment(8, 30), findings=findings)}
+    write_session(tmp_path, "s1", built, records=[wrote_start(moment(9)), assistant(moment(12))])
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(11)])
+
+    assert run.mode is Mode.BOTH
+    assert run.windows == (Span(moment(8), moment(11)),)
+
+
+def test_native_run_ends_with_a_dispatch_that_outlasts_its_last_tick(tmp_path):
+    review = {"a": reviewed_part("1", moment(10), moment(12))}
+    write_session(tmp_path, "s1", review, records=[wrote_start(moment(9)), assistant(moment(13))])
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(11)])
+
+    assert run.windows == (Span(moment(9), moment(12)),)
+
+
+def test_subagent_run_keeps_its_mode_and_its_windows_despite_later_ticks(tmp_path):
+    built = {"a": dispatched(moment(9), moment(10))}
+    write_session(tmp_path, "s1", built, records=[assistant(moment(17))])
+
+    run = run_of(tmp_path, ticks=[moment(11)])
+
+    assert run.mode is Mode.SUBAGENTS
+    assert run.windows == (Span(moment(9), moment(10)),)
+
+
+def test_wait_for_the_user_inside_a_native_window_is_counted(tmp_path):
+    question = {"type": "tool_use", "id": "q1", "name": "AskUserQuestion", "input": {}}
+    answer = {"type": "tool_result", "tool_use_id": "q1", "content": "yes"}
+    write_session(
+        tmp_path,
+        "s1",
+        {},
+        records=[
+            wrote_start(moment(9)),
+            assistant(moment(10), question),
+            user(moment(10, 20), [answer]),
+            assistant(moment(12)),
+        ],
+    )
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(11)])
+
+    assert run.waiting == (Span(moment(10), moment(10, 20)),)
+
+
+def test_unreadable_transcript_of_an_unrelated_session_leaves_a_native_run(tmp_path):
+    write_session(tmp_path, "s1", {}, records=[wrote_start(moment(9)), assistant(moment(12))])
+    (tmp_path / "projects" / "-work" / "s2.jsonl").mkdir()
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(11)])
+
+    assert run.windows == (Span(moment(9), moment(11)),)
+
+
+def test_unreadable_transcript_is_the_reason_when_no_session_holds_the_start(tmp_path):
+    write_session(tmp_path, "s1", {"a": dispatched(moment(9), moment(10))})
+    (tmp_path / "projects" / "-work" / "s2.jsonl").mkdir()
+
+    with pytest.raises(NumbersNotAvailable, match=r"^cannot read s2\.jsonl: "):
+        run_of(tmp_path, starts=[moment(9)])
+
+
+def test_run_without_a_native_start_and_without_a_builder_has_no_known_mode(tmp_path):
+    reviewed = {"a": dispatched(moment(9), moment(10), role="reviewer", reply="VERDICT: approve")}
+    write_session(tmp_path, "s1", reviewed)
+
+    run = run_of(tmp_path)
+
+    assert run.mode is None

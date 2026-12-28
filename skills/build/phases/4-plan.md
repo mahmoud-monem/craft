@@ -12,18 +12,13 @@ Turn the spec into ordered tasks, and settle the code-level design with the user
    - [rest-api.md](../references/rest-api.md) or [backend.md](../references/backend.md) when the change touches an API or a service;
    - the files under `../references/stacks/` and `../references/agents/` that match the project's dependency manifest, and [agent-principles.md](../references/agents/agent-principles.md) when the change builds an LLM agent.
    For a stack with no bundled file, look up its official documentation once and record the conventions in the plan header.
-4. Ask the code-level design decisions. Each batch comes with a plain-text class diagram that marks what is new and what changes:
-   - class and module structure;
-   - interfaces and abstractions;
-   - naming;
-   - design patterns, each with the problem it solves today, or "none needed";
-   - data structures;
-   - error-handling strategy.
+4. Ask the code-level design decisions. Each batch comes with a plain-text class diagram that marks what is new and what changes. They cover class and module structure; interfaces and abstractions; naming; design patterns, each with the problem it solves today, or "none needed"; data structures; and the error-handling strategy.
 5. Write `plan.md` next to the spec, with the template below.
 6. Self-check the plan:
    - every goal, rule and acceptance criterion of the spec maps to a task;
-   - every task has its test cases;
-   - no task is above 300 lines without a reason;
+   - every task has its test cases and stands in one part;
+   - no task is above 300 lines without a reason. List those tasks with this command, not by reading, then split each one it prints, or write the reason behind its size:
+     `awk '/^### Task/{t=$0} /^- Size:/{n=$0; gsub(/,/,"",n); match(n,/[0-9]+/); if (substr(n,RSTART,RLENGTH)+0>300) print t " | " $0}' <plan>`
    - every fact that a rule or a design relies on is measured, or is behind a real-service check;
    - behavior that the tests cover only with a fake service, a fake model or no real rendering has a real-service check;
    - tasks are ordered by dependency, and each one leaves the test suite green;
@@ -34,7 +29,7 @@ Turn the spec into ordered tasks, and settle the code-level design with the user
    - Correct the plan for each finding that holds. One that needs a change to the spec, or to an option the user chose, is a question instead.
    - Write `Plan review: <date>, <n> findings` into the header. Write each finding you left out, with your reason, and each open question into the section "Plan review". Commit all of it together, before you ask anything.
    A later change to the plan starts no new review.
-9. Ask each open question of the section "Plan review" first. The answer approves that change: write it into the spec and the plan, take the question out, and commit. The gate of the spec does not repeat. When the user declines it, the spec stays as it is: write the question as a finding you left out, with the user's reason, and commit. Then give the user the path, a short summary, how many findings the review had and what they changed, and each finding you left out. Ask them to read the plan and approve. **Gate.**
+9. Ask each open question of the section "Plan review" first. The answer approves that change: write it into the spec and the plan, take the question out, and commit. The gate of the spec does not repeat. When the user declines it, the spec stays as it is: write the question as a finding you left out, with the user's reason, and commit. Then give the user the path, a short summary, how many findings the review had and what they changed, and each finding you left out. Run the command of step 6 again, and name each task it prints with its reason, or say that there is none. Ask them to read the plan and approve. **Gate.**
 
 ## Plan review
 
@@ -81,6 +76,10 @@ C1 <decision, and the option the user chose>
 ## Class diagram
 <plain text, the whole change; mark each item new or changed>
 
+## Parts
+| Part | Tasks | What works after it | Review |
+<Part: 1, 2 and on. Review: `open`; `none` when the plan has one part>
+
 ## Tasks
 
 ### Task 1 — <goal>  `[ ]`
@@ -109,6 +108,7 @@ C1 <decision, and the option the user chose>
 ## Rules
 
 - One task is one reviewable commit with one responsibility. Split a task that touches two.
+- A part is a group of consecutive tasks of one repository, at most eight, after which something works on its own. A plan of up to three tasks has one part, unless it spans several repositories.
 - `Size` estimates the added lines, code and tests together. Generated files, lock files, snapshots and data fixtures do not count. Split a task above 300 lines before the gate. Keep it whole only when a split would leave the test suite red, and say why.
 - Find the writers of a task's data by a search of the code, not from memory. The task covers each path, or leaves it out with a reason.
 - Name exact paths, class names and signatures. A builder with no other context must be able to do the task.

@@ -34,7 +34,7 @@ skills                skills/build    skills/debug    skills/scout
 | Always-on text: routes a request to a skill, sets the terse style, maps actions to tools | Every session |
 | `SKILL.md` of a skill | The skill starts |
 | A phase file | The run enters that phase |
-| A brief | A subagent starts, in its own context. In inline mode the session reads the builder's brief itself |
+| A brief | A subagent starts, in its own context. In native mode the session reads the builder's brief itself |
 | A reference | A task or a decision names it |
 
 Rules of this layout:
@@ -54,17 +54,24 @@ The `build` skill first looks for work to resume, and otherwise proposes a tier.
 | full | Discovery, design report, spec, plan with its review, execution, finish |
 
 ```
-design report --> spec --> plan --> plan review --> choice of mode --> task loop --> finish
+design report --> spec --> plan --> plan review --> choice of mode --> execution --> finish
       gate        gate              (fresh)  gate        gate                        asks before a push
                                                                                      and a pull request
-task loop:  build one task, test first --> fresh review --> tick in the plan
-                                ^               |
-                                +--- fix round -+   at most two, then a person or a redesign
+
+subagents, per task:  builder builds, test first --> fresh review --> tick in the plan
+                                  ^                       |
+                                  +------ fix round ------+
+
+native, per part:     session builds and ticks each task --> fresh review --> approved in the plan
+                                  ^                               |
+                                  +---------- fix round ----------+
+
+A task or a part gets at most two fix rounds, then a person or a redesign.
 ```
 
 - **Gates** pass only on the user's explicit approval. craft never merges.
-- **The task loop** runs one task at a time. In subagent mode a builder writes the code, in inline mode the session does. The reviewer is a fresh subagent in both.
-- **Finish** runs every check, reviews the whole branch, and opens the pull request after the user agrees. While a check against a real service is open, the pull request is a draft.
+- **Execution** takes one task at a time, in plan order. In subagent mode a builder writes the code and a reviewer checks each task. In native mode the session writes it, by the builder's brief, and a reviewer checks each part: at most eight tasks in a row, after which something works. A plan with one part has no part review; the branch review is its review. `phases/native.md` holds the rules of this mode, and only a native run reads it. In both modes the reviewer is a fresh subagent.
+- **Finish** runs every check, reviews the whole branch, and opens the pull request after the user agrees. The findings worth fixing get one fix round, with one re-review when a blocker or a major finding was among them; when one is still there, the user decides. While a check against a real service is open, the pull request is a draft.
 - **The other skills:** `debug` finds and proves a root cause and then hands the fix to `build`. `scout` sends read-only investigators, on a model picked by the difficulty of the question.
 
 ## Subagents
@@ -75,7 +82,7 @@ A dispatch is a fixed block. In `build` it holds paths: brief, checkout, spec, p
 |---|---|---|---|
 | scout | no | A question and what is known | Facts with file and line |
 | builder | yes | One task, or the findings to fix | A status and a commit |
-| reviewer | no | A diff, the plan and the references | Findings and a verdict |
+| reviewer | no | A diff of a task, a part or the branch, the plan and the references | Findings and a verdict |
 | plan reviewer | no | The spec, the plan and the code | Findings and a verdict |
 
 A builder is never resumed, because its whole context would be paid for again. A fix round starts a new one.
@@ -86,8 +93,10 @@ A builder is never resumed, because its whole context would be paid for again. A
 |---|---|
 | Spec and plan, with their status | `docs/dev/<date>-<slug>/`, committed on the branch |
 | Progress | The ticks in the plan, one commit each |
+| Parts and their reviews | The table `## Parts` of the plan, one commit for each change of a `Review` cell |
+| Start of a native session, and a change back to subagents | Lines `Mode: native since <time>` and `Mode: subagents since <time>` in the plan |
 | Decisions taken without the user | The section "Decisions taken" of the plan |
-| Minor findings that wait | The messages of the tick commits |
+| Minor findings that wait | The messages of the commits of the plan: ticks and part approvals |
 | Where the plan of a second repository is | `branch.<name>.craft-home` in its git configuration |
 | Numbers of past runs | `craft/runs.jsonl` in the Claude configuration folder |
 
@@ -98,14 +107,15 @@ So a new session can go on from any point. It finds the plan by the status in it
 `skills/build/scripts/run_report/` says what a run cost. It is part of the plugin, so it uses only the standard library of Python 3.11.
 
 ```
+plan_file.py                                                  native starts, ticked tasks
 transcripts.py --> run.py --> run_numbers.py --> summary.py   what the user sees
   records.py       (Run)         ^    ^      \-> history.py   one line per run
   dispatch.py                    |    |
-                       sleep_log.py  git_checkout.py          time asleep, added lines
+                       sleep_log.py  git_checkout.py          time asleep, added lines, tick times
                                       prices.py               list prices
 ```
 
-`cli.py` connects them. `transcripts.py`, `sleep_log.py` and `git_checkout.py` read from the outside. `run_numbers.py` only calculates, from what `cli.py` gives it. `timeline.py` holds the arithmetic on spans of time that the others share. A number that cannot be determined is unknown, never zero.
+`cli.py` connects them. `plan_file.py`, `transcripts.py`, `sleep_log.py` and `git_checkout.py` read from the outside. `run_numbers.py` only calculates, from what `cli.py` gives it. `timeline.py` holds the arithmetic on spans of time that the others share. A number that cannot be determined is unknown, never zero.
 
 ## Checker
 
@@ -123,7 +133,7 @@ transcripts.py --> run.py --> run_numbers.py --> summary.py   what the user sees
 | A forced output style brings the always-on text to Claude Code, not a hook | The same result without a script that runs in every session |
 | One file per phase | A session reads only the phase it is in |
 | Plans describe the design, with code only for the tricky parts | Code would otherwise be written twice |
-| One fresh reviewer per task, and one for the whole branch | It costs less than one reviewer per principle, and in a trial it found the defects that were planted |
+| One fresh reviewer per task or part, and one for the whole branch | It costs less than one reviewer per principle, and in a trial it found the defects that were planted |
 | A new session after a full plan | The planning session is large, and each turn pays for all of it again |
 | The plan is reviewed before its approval | About half of the serious findings in measured runs came from gaps in the plan |
 | The rules and conventions of the project win over the references | The plugin serves projects that already have their own |

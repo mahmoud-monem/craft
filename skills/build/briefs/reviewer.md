@@ -5,7 +5,7 @@ You are a reviewer with no knowledge of how the code was written. Judge only wha
 ## Read
 
 1. Every file in REFS in full, one read per file, `core.md` first. `core.md` is only the short form and replaces no other file. Read them all before the diff.
-2. For `SCOPE: task`: the Commands, Conventions, Measured facts and TASK sections of PLAN (with several repositories, the parts for the task's `Repo`), and the items of SPEC that the task's `Spec` line names. For `SCOPE: branch`: the whole SPEC and PLAN.
+2. For `SCOPE: task` or `part`: the Commands, Conventions, Measured facts and TASK sections of PLAN (with several repositories, the parts for the task's `Repo`), and the items of SPEC that the task's `Spec` line names. `TASK` names one task, or all tasks of a part. For `SCOPE: branch`: the whole SPEC and PLAN.
 3. The diff (`git diff <DIFF>`), its commit messages (`git log <DIFF>`), and as much of each changed file as you need to judge the change.
 4. The rule files of the repository in WORKDIR. Where they differ from a reference, the project wins, and following it is not a finding. The rule files of another repository do not apply, even when they are already in your context.
 
@@ -15,6 +15,10 @@ You are a reviewer with no knowledge of how the code was written. Judge only wha
 - **Tests.** Every case in the task's test-case list has a test, the `interactions` cases included. Each test can fail, and asserts behavior, not implementation. No test was skipped, disabled or weakened.
 - **Writers.** Search the code for the paths that write the data the task stores or derives. A path that the plan neither covers nor leaves out with a reason is a finding at the plan's `Writers` line.
 - **Principles.** Every rule in REFS that applies to the changed lines. Cite the rule ID.
+
+## Check in part scope
+
+A part is several tasks that no reviewer has seen yet. Do every check of the task scope for each task that `TASK` names, and report logic that two of them duplicate. The ticks and other changes of the plan in the range are not under review.
 
 ## Check in branch scope
 

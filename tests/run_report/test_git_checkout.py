@@ -1,3 +1,5 @@
+import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -79,6 +81,39 @@ def test_renamed_file_adds_only_its_new_lines(repository):
     added = GitCheckout(repository).added_lines(last_commits(repository))
 
     assert added == 1
+
+
+def test_lines_of_the_files_to_leave_out_are_not_counted(repository):
+    commit(
+        repository,
+        {"app.py": "one\n", "docs/notes.md": "one\n", "docs/plan.md": "one\ntwo\n"},
+    )
+
+    added = GitCheckout(repository).added_lines(
+        last_commits(repository), without=[repository / "docs" / "plan.md"]
+    )
+
+    assert added == 2
+
+
+def test_file_to_leave_out_that_is_outside_the_checkout_is_ignored(repository, tmp_path):
+    commit(repository, {"app.py": "one\n", "plan.md": "one\n"})
+
+    added = GitCheckout(repository).added_lines(
+        last_commits(repository), without=[tmp_path / "plan.md", repository / "plan.md"]
+    )
+
+    assert added == 1
+
+
+def test_file_to_leave_out_without_a_change_in_the_range_takes_nothing_away(repository):
+    commit(repository, {"app.py": "one\n", "docs/spec.md.bak": "one\n"})
+
+    added = GitCheckout(repository).added_lines(
+        last_commits(repository), without=[repository / "docs" / "spec.md"]
+    )
+
+    assert added == 2
 
 
 def test_range_that_does_not_exist_gives_no_count(repository):
@@ -191,3 +226,93 @@ def test_folder_that_does_not_exist_is_named_after_itself(tmp_path):
     name = GitCheckout(tmp_path / "gone").name
 
     assert name == "gone"
+
+
+def test_plan_without_a_tick_has_no_tick_time(repository):
+    commit(repository, {"plan.md": "### Task 1 — Read the plan  `[ ]`\n"})
+
+    times = GitCheckout(repository).tick_times(repository / "plan.md")
+
+    assert times == ()
+
+
+def test_each_tick_gives_the_time_its_author_made_it(repository, monkeypatch):
+    plan = repository / "plan.md"
+    commit(repository, {"plan.md": "### Task 1 — One  `[ ]`\n### Task 2 — Two  `[ ]`\n"})
+    # A rebase moves the committer's date and keeps the author's.
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2026-12-28T18:00:00+00:00")
+    monkeypatch.setenv("GIT_AUTHOR_DATE", "2026-12-28T10:00:00+00:00")
+    commit(repository, {"plan.md": "### Task 1 — One  `[x]`\n### Task 2 — Two  `[ ]`\n"})
+    monkeypatch.setenv("GIT_AUTHOR_DATE", "2026-12-28T12:00:00+01:00")
+    commit(repository, {"plan.md": "### Task 1 — One  `[x]`\n### Task 2 — Two  `[x]`\n"})
+
+    times = GitCheckout(repository).tick_times(plan)
+
+    assert times == (
+        datetime(2026, 12, 28, 10, tzinfo=UTC),
+        datetime(2026, 12, 28, 11, tzinfo=UTC),
+    )
+
+
+def test_tick_in_another_plan_is_not_a_tick_time_of_this_one(repository, monkeypatch):
+    commit(repository, {"plan.md": "### Task 1 — One  `[ ]`\n"})
+    monkeypatch.setenv("GIT_AUTHOR_DATE", "2026-12-28T10:00:00+00:00")
+    commit(repository, {"other.md": "### Task 1 — One  `[x]`\n"})
+
+    times = GitCheckout(repository).tick_times(repository / "plan.md")
+
+    assert times == ()
+
+
+def test_ticks_squashed_into_one_commit_leave_the_time_of_that_commit(repository, monkeypatch):
+    plan = repository / "plan.md"
+    commit(repository, {"plan.md": "### Task 1 — One  `[ ]`\n### Task 2 — Two  `[ ]`\n"})
+    main = git(repository, "branch", "--show-current")
+    git(repository, "switch", "--create", "feature")
+    monkeypatch.setenv("GIT_AUTHOR_DATE", "2026-12-28T10:00:00+00:00")
+    commit(repository, {"plan.md": "### Task 1 — One  `[x]`\n### Task 2 — Two  `[ ]`\n"})
+    commit(repository, {"plan.md": "### Task 1 — One  `[x]`\n### Task 2 — Two  `[x]`\n"})
+    git(repository, "switch", main)
+    git(repository, "merge", "--squash", "feature")
+    monkeypatch.setenv("GIT_AUTHOR_DATE", "2026-12-28T15:00:00+00:00")
+    git(repository, "commit", "--message", "squash")
+
+    times = GitCheckout(repository).tick_times(plan)
+
+    assert times == (datetime(2026, 12, 28, 15, tzinfo=UTC),)
+
+
+def test_tick_in_a_plan_with_windows_line_endings_has_its_time(repository, monkeypatch):
+    commit(repository, {"plan.md": "### Task 1 — One  `[ ]`\r\n"})
+    monkeypatch.setenv("GIT_AUTHOR_DATE", "2026-12-28T10:00:00+00:00")
+    commit(repository, {"plan.md": "### Task 1 — One  `[x]`\r\n"})
+
+    times = GitCheckout(repository).tick_times(repository / "plan.md")
+
+    assert times == (datetime(2026, 12, 28, 10, tzinfo=UTC),)
+
+
+def test_plan_outside_a_repository_has_no_tick_time(tmp_path):
+    plan = tmp_path / "plan.md"
+    plan.write_text("### Task 1 — One  `[x]`\n", encoding="utf-8")
+
+    times = GitCheckout(tmp_path).tick_times(plan)
+
+    assert times == ()
+
+
+def test_signature_that_git_is_set_to_show_is_not_read_as_a_tick_time(
+    repository, tmp_path, monkeypatch
+):
+    key = tmp_path / "key"
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key)], check=True)
+    git(repository, "config", "gpg.format", "ssh")
+    git(repository, "config", "user.signingkey", f"{key}.pub")
+    git(repository, "config", "commit.gpgsign", "true")
+    git(repository, "config", "log.showSignature", "true")
+    monkeypatch.setenv("GIT_AUTHOR_DATE", "2026-12-28T10:00:00+00:00")
+    commit(repository, {"plan.md": "### Task 1 — One  `[x]`\n"})
+
+    times = GitCheckout(repository).tick_times(repository / "plan.md")
+
+    assert times == (datetime(2026, 12, 28, 10, tzinfo=UTC),)

@@ -6,11 +6,11 @@ One component and at most three tasks. Three gates: the design report, the combi
 
 1. **One brainstorm round.** Ask a single batch of questions for whatever is open: goal and scope, business rules, edge cases, approach, and the code-level decisions that are real choices. When nothing is open, ask nothing and state what you assumed. Find out from the code first what the code can answer.
 2. **Design report.** Write it in chat, in the short form below, and ask the user to read it carefully. **Gate.**
-3. **Branch and one file.** Create the branch by the rule "Branch" in section 3 of the skill file: ask about the worktree first. Write `docs/dev/<YYYY-MM-DD>-<slug>/spec-plan.md` with the template below, or in the place where the repository keeps its specs. Fill the sections Measured facts and Real-service checks, and the task lines `Size`, `Writers` and `interactions`, as step 2, the template, the self-check and the Rules of [4-plan.md](4-plan.md) say. Check that every rule and acceptance criterion maps to a task, that every task has test cases, and that no placeholder is left. Commit it, without pushing. When a task is `complex`, have the file reviewed now, as step 8 of [4-plan.md](4-plan.md) says; when the first `complex` task appears through a change at this gate, commit that change with `Plan review: open` and do it then, but never in phase 5. Ask the open questions of the review first, as step 9 there says. Give the user the path, a short summary and the result of that review, and ask them to read the file and approve. **Gate.**
+3. **Branch and one file.** Create the branch by the rule "Branch" in section 3 of the skill file: ask about the worktree first. Write `docs/dev/<YYYY-MM-DD>-<slug>/spec-plan.md` with the template below, or in the place where the repository keeps its specs. Fill the sections Parts, Measured facts and Real-service checks, and the task lines `Size`, `Writers` and `interactions`, as step 2, the template, the self-check and the Rules of [4-plan.md](4-plan.md) say. Check that every rule and acceptance criterion maps to a task, that every task has test cases, and that no placeholder is left. Run the size command of that self-check on the file, and do with each task it prints what the self-check says. Commit it, without pushing. When a task is `complex`, have the file reviewed now, as step 8 of [4-plan.md](4-plan.md) says; when the first `complex` task appears through a change at this gate, commit that change with `Plan review: open` and do it then, but never in phase 5. Ask the open questions of the review first, as step 9 there says. Give the user the path, a short summary, the result of that review, and each task above 300 lines with its reason, or that there is none, as step 9 there says, and ask them to read the file and approve. **Gate.**
 4. **Execute.** Read [5-execute.md](5-execute.md) and follow it, with the combined file as both `SPEC` and `PLAN`.
-5. **Finish.** When every task is ticked, and not earlier, read [6-finish.md](6-finish.md) and follow it.
+5. **Finish.** When phase 5 has ended, and not earlier, read [6-finish.md](6-finish.md) and follow it.
 
-When a fourth task or a second component appears, stop and propose the full tier. A part that phase 5 splits off a task, such as `Task 2b`, does not count as a fourth task.
+When a fourth task or a second component appears, stop and propose the full tier. A task that phase 5 splits off another, such as `Task 2b`, does not count as a fourth task.
 
 ## Design report, short form
 
@@ -56,6 +56,10 @@ AC1 <observable, testable statement>
 ## Real-service checks
 | Id | Do this, and expect this | After task | Needs | Who | Result |
 <"None" when there is no check>
+
+## Parts
+| Part | Tasks | What works after it | Review |
+<One part, with `Review` `none`; with several repositories, more parts, each with `Review` `open`>
 
 ## Tasks
 

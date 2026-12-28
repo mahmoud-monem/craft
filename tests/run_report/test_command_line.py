@@ -4,6 +4,8 @@ import runpy
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -17,6 +19,7 @@ from tests.run_report.session_files import (
     turn_ended,
     user,
     write_session,
+    wrote_start,
 )
 
 PACKAGE = Path(__file__).parents[2] / "skills" / "build" / "scripts" / "run_report"
@@ -77,12 +80,12 @@ def test_plan_that_no_dispatch_names_prints_one_line_and_returns_1(environment, 
 
 
 REPORT = (
-    "Run: feature (shop), 2026-12-24 to 2026-12-24\n"
+    "Run: feature (shop), 2026-12-24 to 2026-12-24, subagents\n"
     "Time: 6.5 h in all; agents 4.5, asleep 0.5, waiting 1.0, other 0.5\n"
     "Cost: $143 at list prices of 2026-12-24; main 40, builds 60, fixes 20, reviews 20,"
     " re-reviews 3, branch 0, other 0\n"
     "Tasks: 2; 1 passed its first review; 1 fix round\n"
-    "Size: median 152 added lines; 1 task above 300\n"
+    "Size: 304 added lines in all; median 152 added lines; 1 task above 300\n"
 )
 MILLION = 1_000_000
 
@@ -192,12 +195,12 @@ def test_run_of_one_session_prints_exactly_its_numbers(environment, tmp_path):
     done = run_report(str(plan_file), environment=environment)
 
     assert done.stdout == (
-        "Run: search (shop), 2026-12-24 to 2026-12-24\n"
+        "Run: search (shop), 2026-12-24 to 2026-12-24, subagents\n"
         "Time: 2.0 h in all; agents 2.0, asleep 0.0, waiting 0.0, other 0.0\n"
         "Cost: $30 at list prices of 2026-12-24; main 10, builds 10, fixes 0, reviews 10,"
         " re-reviews 0, branch 0, other 0\n"
         "Tasks: 1; 1 passed its first review; 0 fix rounds\n"
-        "Size: median 40 added lines; 0 tasks above 300\n"
+        "Size: 40 added lines in all; median 40 added lines; 0 tasks above 300\n"
     )
     assert done.stderr == ""
     assert done.returncode == 0
@@ -214,6 +217,15 @@ def test_measured_run_is_added_to_the_history(environment, plan, tmp_path):
     assert [(entry["repository"], entry["plan"]) for entry in history(tmp_path / "config")] == [
         ("shop", "feature")
     ]
+
+
+def test_history_of_a_subagent_run_holds_its_mode_and_its_added_lines(
+    environment, plan, tmp_path
+):
+    run_report(str(plan), environment=environment)
+
+    (entry,) = history(tmp_path / "config")
+    assert (entry["mode"], entry["sizes"]["total"]) == ("subagents", 304)
 
 
 def test_no_history_prints_the_report_and_writes_nothing(environment, plan, tmp_path):
@@ -284,7 +296,7 @@ def test_plan_in_a_file_of_another_name_is_named_after_the_file(environment, tmp
 
     done = run_report(str(plan_file), environment=environment)
 
-    assert done.stdout.splitlines()[0] == "Run: search (notes), 2026-12-24 to 2026-12-24"
+    assert done.stdout.splitlines()[0] == "Run: search (notes), 2026-12-24 to 2026-12-24, subagents"
 
 
 def test_days_of_the_run_are_those_of_the_local_time(environment, plan):
@@ -292,7 +304,7 @@ def test_days_of_the_run_are_those_of_the_local_time(environment, plan):
 
     done = run_report(str(plan), environment=environment)
 
-    assert done.stdout.splitlines()[0] == "Run: feature (shop), 2026-12-24 to 2026-12-25"
+    assert done.stdout.splitlines()[0] == "Run: feature (shop), 2026-12-24 to 2026-12-25, subagents"
 
 
 def test_start_writes_no_bytecode_of_the_modules_into_the_plugin(environment, tmp_path):
@@ -320,3 +332,251 @@ def test_old_python_is_told_what_it_needs(monkeypatch, capsys):
 
     assert stopped.value.code == 1
     assert capsys.readouterr().err == "numbers not available: Python 3.11 or later is needed\n"
+
+
+def test_mode_line_that_cannot_be_read_prints_its_reason_and_returns_1(environment, plan):
+    plan.write_text("Mode: native since yesterday\n", encoding="utf-8")
+
+    done = run_report(str(plan), environment=environment)
+
+    assert done.returncode == 1
+    assert done.stdout == ""
+    assert done.stderr == (
+        "numbers not available: the time in the plan line is not in the form"
+        " YYYY-MM-DDTHH:MM:SSZ: Mode: native since yesterday\n"
+    )
+
+
+NATIVE_PLAN = "docs/dev/feature/plan.md"
+
+
+def native_plan_text(tasks: int, ticked: int) -> str:
+    headings = (
+        f"### Task {task} — Step  `[{'x' if task <= ticked else ' '}]`\n"
+        for task in range(1, tasks + 1)
+    )
+    return "Mode: native since 2026-12-24T09:00:00Z\n" + "".join(headings)
+
+
+@pytest.fixture
+def native_shop(tmp_path, monkeypatch) -> Callable[..., tuple[Path, list[str]]]:
+    """Build and tick one task of each size, from 09:20 on, every twenty minutes. Give the
+    plan, and the commit before the first task and after each one."""
+
+    def build(*task_sizes: int) -> tuple[Path, list[str]]:
+        shop = init_repository(tmp_path / "shop")
+        tasks = len(task_sizes)
+        commits = [commit(shop, {NATIVE_PLAN: native_plan_text(tasks, ticked=0)})]
+        for task, size in enumerate(task_sizes, start=1):
+            ticked_at = moment(9) + timedelta(minutes=20 * task)
+            monkeypatch.setenv("GIT_AUTHOR_DATE", ticked_at.isoformat())
+            files = {
+                f"task_{task}.py": "line\n" * size,
+                NATIVE_PLAN: native_plan_text(tasks, ticked=task),
+            }
+            commits.append(commit(shop, files))
+        (tmp_path / "sleep.log").write_text(
+            "2026-12-24 08:00:00 +0000 Start               \tpmset log\n", encoding="utf-8"
+        )
+        return shop / NATIVE_PLAN, commits
+
+    return build
+
+
+def write_native_session(config_folder: Path, reviews: dict[str, list[dict]]) -> None:
+    last_reply = assistant(moment(11, 45))
+    write_session(
+        config_folder, "s1", reviews, records=[wrote_start(moment(9), output=MILLION), last_reply]
+    )
+
+
+def review(
+    start: datetime, plan_file: Path, diff: str, task: str = "1, 2", **block
+) -> list[dict]:
+    return dispatched(
+        start,
+        start + timedelta(minutes=30),
+        role="reviewer",
+        task=task,
+        plan=str(plan_file),
+        workdir=plan_file.parents[3],
+        diff=diff,
+        reply="VERDICT: approve",
+        output=MILLION,
+        **block,
+    )
+
+
+def test_native_run_with_two_parts_prints_its_numbers_by_part(
+    environment, native_shop, tmp_path
+):
+    plan_file, commits = native_shop(10, 20, 40)
+    write_native_session(
+        tmp_path / "config",
+        {
+            "part-1": review(moment(10), plan_file, f"{commits[0]}..{commits[2]}", part="1"),
+            "part-2": review(moment(11), plan_file, f"{commits[2]}..{commits[3]}", part="2"),
+        },
+    )
+
+    done = run_report(str(plan_file), environment=environment)
+
+    assert done.stdout == (
+        "Run: feature (shop), 2026-12-24 to 2026-12-24, native\n"
+        "Time: 2.5 h in all; agents 1.0, asleep 0.0, waiting 0.0, other 1.5\n"
+        "Cost: $30 at list prices of 2026-12-24; main 10, builds 0, fixes 0, reviews 20,"
+        " re-reviews 0, branch 0, other 0\n"
+        "Tasks: 3; 2 parts reviewed, 2 passed their first review; 0 fix rounds\n"
+        "Size: 70 added lines in all; median 35 per review\n"
+    )
+    assert done.stderr == ""
+    assert done.returncode == 0
+
+
+def test_native_run_with_one_part_counts_the_branch_review_as_its_review(
+    environment, native_shop, tmp_path
+):
+    plan_file, commits = native_shop(10, 20)
+    branch = review(moment(10), plan_file, f"{commits[0]}..{commits[2]}", scope="branch")
+    write_native_session(tmp_path / "config", {"branch": branch})
+
+    done = run_report(str(plan_file), environment=environment)
+
+    assert done.stdout == (
+        "Run: feature (shop), 2026-12-24 to 2026-12-24, native\n"
+        "Time: 1.5 h in all; agents 0.5, asleep 0.0, waiting 0.0, other 1.0\n"
+        "Cost: $20 at list prices of 2026-12-24; main 10, builds 0, fixes 0, reviews 0,"
+        " re-reviews 0, branch 10, other 0\n"
+        "Tasks: 2; 1 part reviewed, 1 passed its first review; 0 fix rounds\n"
+        "Size: 30 added lines in all; median 30 per review\n"
+    )
+    assert done.stderr == ""
+    assert done.returncode == 0
+
+
+def test_size_of_a_task_keeps_the_lines_of_the_plan_folder(environment, tmp_path):
+    shop = init_repository(tmp_path / "shop")
+    plan_file = shop / NATIVE_PLAN
+    base = commit(shop, {NATIVE_PLAN: "# Plan\n"})
+    task = commit(shop, {"app.py": "line\n" * 40, "docs/dev/feature/notes.md": "one\ntwo\n"})
+    build = dispatched(moment(9), moment(10), plan=str(plan_file), workdir=shop)
+    write_session(
+        tmp_path / "config",
+        "s1",
+        {"build": build, "review": review(moment(10), plan_file, f"{base}..{task}", task="1")},
+    )
+
+    done = run_report(str(plan_file), environment=environment)
+
+    assert done.stdout.splitlines()[4].startswith("Size: 42 added lines in all;")
+
+
+def test_native_run_recorded_twice_leaves_one_line_in_the_history(
+    environment, native_shop, tmp_path
+):
+    plan_file, commits = native_shop(10, 20)
+    branch = review(moment(10), plan_file, f"{commits[0]}..{commits[2]}", scope="branch")
+    write_native_session(tmp_path / "config", {"branch": branch})
+
+    run_report(str(plan_file), environment=environment)
+    run_report(str(plan_file), environment=environment)
+
+    assert [(entry["mode"], entry["sizes"]["total"]) for entry in history(tmp_path / "config")] == [
+        ("native", 30)
+    ]
+
+
+def test_run_whose_plan_file_is_gone_prints_the_same_numbers(environment, plan):
+    plan.unlink()
+
+    done = run_report(str(plan), environment=environment)
+
+    assert done.stdout == REPORT
+    assert done.returncode == 0
+
+
+@pytest.mark.parametrize(
+    ("dispatches", "block"),
+    [
+        (["build"], {"part": "1"}),
+        ([], {"scope": "branch"}),
+    ],
+    ids=["a-part-reviewed-beside-a-builder", "no-builder"],
+)
+def test_native_run_whose_plan_file_is_gone_gives_the_reason_and_records_nothing(
+    environment, native_shop, tmp_path, dispatches, block
+):
+    plan_file, commits = native_shop(10, 20)
+    build = dispatched(moment(9), moment(10), plan=str(plan_file), workdir=plan_file.parents[3])
+    reviews = {name: build for name in dispatches}
+    reviews["review"] = review(moment(10), plan_file, f"{commits[0]}..{commits[2]}", **block)
+    write_native_session(tmp_path / "config", reviews)
+    plan_file.unlink()
+
+    done = run_report(str(plan_file), environment=environment)
+
+    assert done.returncode == 1
+    assert done.stdout == ""
+    assert done.stderr == (
+        "numbers not available: a native run needs its plan file:"
+        " cannot read plan.md: No such file or directory\n"
+    )
+    assert not (tmp_path / "config" / "craft").exists()
+
+
+def test_run_of_reviewed_tasks_without_a_builder_needs_no_plan_file(environment, tmp_path):
+    shop = init_repository(tmp_path / "shop")
+    plan_file = shop / NATIVE_PLAN
+    base = commit(shop, {NATIVE_PLAN: "# Plan\n"})
+    task = commit(shop, {"app.py": "line\n" * 40})
+    (tmp_path / "sleep.log").write_text(
+        "2026-12-24 08:00:00 +0000 Start               \tpmset log\n", encoding="utf-8"
+    )
+    write_session(
+        tmp_path / "config",
+        "s1",
+        {"review": review(moment(10), plan_file, f"{base}..{task}", task="1")},
+    )
+    plan_file.unlink()
+
+    done = run_report(str(plan_file), environment=environment)
+
+    assert done.stderr == ""
+    assert done.stdout.splitlines()[0] == (
+        "Run: feature (shop), 2026-12-24 to 2026-12-24, mode unknown"
+    )
+    assert done.stdout.splitlines()[3:] == [
+        "Tasks: 1; 1 passed its first review; 0 fix rounds",
+        "Size: 40 added lines in all; median 40 added lines; 0 tasks above 300",
+    ]
+
+
+def test_size_of_a_part_leaves_out_only_the_plan_and_the_spec_beside_it(environment, tmp_path):
+    shop = init_repository(tmp_path / "shop")
+    plan_file = shop / "packages" / "api" / "plan.md"
+    mode_line = "Mode: native since 2026-12-24T09:00:00Z\n"
+    base = commit(shop, {"packages/api/plan.md": mode_line})
+    part = commit(
+        shop,
+        {
+            "packages/api/app.py": "line\n" * 40,
+            "packages/api/notes.md": "one\ntwo\n",
+            "packages/api/spec.md": "rule\n" * 7,
+            "packages/api/plan.md": f"{mode_line}ticked\n",
+        },
+    )
+    part_review = dispatched(
+        moment(10),
+        moment(11),
+        role="reviewer",
+        plan=str(plan_file),
+        workdir=shop,
+        diff=f"{base}..{part}",
+        part="1",
+        reply="VERDICT: approve",
+    )
+    write_native_session(tmp_path / "config", {"part-1": part_review})
+
+    done = run_report(str(plan_file), environment=environment)
+
+    assert done.stdout.splitlines()[4] == "Size: 42 added lines in all; median 42 per review"

@@ -1,7 +1,8 @@
 import pytest
 from run_report.dispatch import Role
 from run_report.prices import Tokens
-from run_report.run_numbers import Cost, Sizes, Tasks, measure
+from run_report.run import Mode
+from run_report.run_numbers import Cost, Sizes, Tasks, measure, reviews_by_unit
 from run_report.timeline import Span, Timeline
 
 from tests.run_report.builders import at, hours, make_dispatch, make_request, make_run
@@ -337,6 +338,85 @@ def test_re_reviews_of_different_commits_are_fix_rounds_of_their_own():
     assert numbers.tasks.fix_rounds == 2
 
 
+def test_part_is_counted_like_a_task_with_its_first_review_and_its_fix_rounds():
+    run = make_run(
+        make_dispatch(Role.FIRST_REVIEW, part="1", verdict="changes-required"),
+        make_dispatch(Role.RE_REVIEW, part="1", verdict="approve"),
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks == Tasks(
+        count=1, reviewed=1, parts=None, passed_first_review=0, fix_rounds=1
+    )
+
+
+def test_two_reviewers_of_one_part_over_the_same_commits_give_one_review():
+    built, fixed = "aaaaaaa..bbbbbbb", "bbbbbbb..ccccccc"
+    run = make_run(
+        make_dispatch(
+            Role.FIRST_REVIEW, part="1", span=hours(9, 10), commit_range=built, verdict="approve"
+        ),
+        make_dispatch(
+            Role.FIRST_REVIEW,
+            part="1",
+            span=hours(10, 11),
+            commit_range=built,
+            verdict="changes-required",
+        ),
+        make_dispatch(Role.RE_REVIEW, part="1", commit_range=fixed, verdict="approve"),
+        make_dispatch(Role.RE_REVIEW, part="1", commit_range=fixed, verdict="approve"),
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks == Tasks(
+        count=1, reviewed=1, parts=None, passed_first_review=0, fix_rounds=1
+    )
+
+
+def test_parts_and_tasks_of_one_run_are_counted_together():
+    run = make_run(
+        make_dispatch(Role.FIRST_BUILD, task="1"),
+        make_dispatch(Role.FIRST_REVIEW, task="1", verdict="approve"),
+        make_dispatch(Role.FIRST_REVIEW, part="2", verdict="changes-required"),
+        make_dispatch(Role.RE_REVIEW, part="2", verdict="approve"),
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks == Tasks(
+        count=2, reviewed=2, parts=None, passed_first_review=1, fix_rounds=1
+    )
+
+
+def test_part_and_task_with_the_same_number_are_kept_apart():
+    commits = "aaaaaaa..bbbbbbb"
+    run = make_run(
+        make_dispatch(Role.FIRST_REVIEW, task="1", commit_range=commits, verdict="approve"),
+        make_dispatch(
+            Role.FIRST_REVIEW, part="1", commit_range=commits, verdict="changes-required"
+        ),
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks == Tasks(
+        count=2, reviewed=2, parts=None, passed_first_review=1, fix_rounds=0
+    )
+
+
+def test_size_of_a_part_is_read_under_the_part():
+    run = make_run(
+        make_dispatch(Role.FIRST_REVIEW, part="1"),
+        make_dispatch(Role.FIRST_REVIEW, task="1"),
+    )
+
+    numbers = measure(run, NO_SLEEP, {"part 1": 900, "1": 100})
+
+    assert numbers.sizes == Sizes(total=1000, median=500, above_cap=1, missing=0)
+
+
 def test_median_of_an_odd_number_of_sizes_is_the_middle_one():
     run = make_run(
         make_dispatch(Role.FIRST_BUILD, task="1"),
@@ -400,8 +480,10 @@ def test_run_without_tasks_has_no_tasks_and_no_median():
 
     numbers = measure(run, NO_SLEEP, {})
 
-    assert numbers.tasks == Tasks(count=0, passed_first_review=0, fix_rounds=0)
-    assert numbers.sizes == Sizes(median=None, above_cap=0, missing=0)
+    assert numbers.tasks == Tasks(
+        count=0, reviewed=0, parts=None, passed_first_review=0, fix_rounds=0
+    )
+    assert numbers.sizes == Sizes(total=None, median=None, above_cap=0, missing=0)
 
 
 def test_period_of_one_window_is_that_window():
@@ -445,3 +527,227 @@ def test_total_cost_is_unknown_when_a_part_is_unknown_and_the_rest_cost_nothing(
     cost = Cost(by_role={Role.FIRST_BUILD: None}, main=0.0, unpriced_tokens={})
 
     assert cost.total is None
+
+
+@pytest.mark.parametrize("mode", list(Mode), ids=[mode.name.lower() for mode in Mode])
+def test_numbers_name_the_mode_of_the_run(mode):
+    run = make_run(mode=mode)
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.mode is mode
+
+
+def test_subagent_run_counts_its_units_and_those_with_a_review_and_has_no_parts():
+    run = make_run(
+        make_dispatch(Role.FIRST_REVIEW, task="1", verdict="approve"),
+        make_dispatch(Role.FIRST_BUILD, task="2"),
+    )
+
+    numbers = measure(run, NO_SLEEP, {}, frozenset({"1", "2", "3"}))
+
+    assert numbers.tasks == Tasks(
+        count=2, reviewed=1, parts=None, passed_first_review=1, fix_rounds=0
+    )
+
+
+@pytest.mark.parametrize("mode", [Mode.NATIVE, Mode.BOTH], ids=["native", "both"])
+def test_run_with_native_tasks_counts_its_ticked_tasks(mode):
+    run = make_run(make_dispatch(Role.FIRST_REVIEW, part="1", verdict="approve"), mode=mode)
+
+    numbers = measure(run, NO_SLEEP, {}, frozenset({"1", "2", "3"}))
+
+    assert numbers.tasks.count == 3
+
+
+@pytest.mark.parametrize(
+    ("reviewed_parts", "parts"),
+    [((), 0), (("1",), 1), (("1", "2"), 2)],
+    ids=["no-review-yet", "one-part", "two-parts"],
+)
+def test_native_run_counts_its_reviewed_parts(reviewed_parts, parts):
+    run = make_run(
+        *(make_dispatch(Role.FIRST_REVIEW, part=part) for part in reviewed_parts),
+        mode=Mode.NATIVE,
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks.parts == parts
+
+
+def test_run_with_builders_and_a_native_start_keeps_its_parts_and_tasks_apart():
+    run = make_run(
+        make_dispatch(Role.FIRST_BUILD, task="1"),
+        make_dispatch(Role.FIRST_REVIEW, task="1", verdict="approve"),
+        make_dispatch(Role.FIRST_BUILD, task="2"),
+        make_dispatch(Role.FIRST_REVIEW, part="2", verdict="approve"),
+        mode=Mode.BOTH,
+    )
+
+    numbers = measure(run, NO_SLEEP, {}, frozenset({"1", "2", "3", "4"}))
+
+    assert numbers.tasks == Tasks(
+        count=4, reviewed=2, parts=1, passed_first_review=2, fix_rounds=0
+    )
+
+
+def test_branch_review_of_a_native_run_without_a_part_review_reviews_its_only_part():
+    run = make_run(make_dispatch(Role.BRANCH_REVIEW, verdict="approve"), mode=Mode.NATIVE)
+
+    numbers = measure(run, NO_SLEEP, {"part 1": 900}, frozenset({"1", "2"}))
+
+    assert numbers.tasks == Tasks(
+        count=2, reviewed=1, parts=1, passed_first_review=1, fix_rounds=0
+    )
+    assert numbers.sizes.median == 900
+
+
+def test_later_branch_review_of_other_commits_is_a_fix_round_of_the_only_part():
+    run = make_run(
+        make_dispatch(
+            Role.BRANCH_REVIEW,
+            span=hours(11, 12),
+            commit_range="bbbbbbb..ccccccc",
+            verdict="approve",
+        ),
+        make_dispatch(
+            Role.BRANCH_REVIEW,
+            span=hours(9, 10),
+            commit_range="aaaaaaa..bbbbbbb",
+            verdict="changes-required",
+        ),
+        mode=Mode.NATIVE,
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks == Tasks(
+        count=0, reviewed=1, parts=1, passed_first_review=0, fix_rounds=1
+    )
+    assert reviews_by_unit(run)["part 1"].block.commit_range == "aaaaaaa..bbbbbbb"
+
+
+def test_second_branch_reviewer_of_the_same_commits_is_no_fix_round_of_the_only_part():
+    commits = "aaaaaaa..bbbbbbb"
+    run = make_run(
+        make_dispatch(Role.BRANCH_REVIEW, commit_range=commits, verdict="approve"),
+        make_dispatch(Role.BRANCH_REVIEW, commit_range=commits, verdict="approve"),
+        mode=Mode.NATIVE,
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks == Tasks(
+        count=0, reviewed=1, parts=1, passed_first_review=1, fix_rounds=0
+    )
+
+
+@pytest.mark.parametrize("mode", [Mode.NATIVE, Mode.BOTH], ids=["native", "both"])
+def test_branch_review_of_a_run_with_a_part_review_does_not_count(mode):
+    run = make_run(
+        make_dispatch(Role.FIRST_REVIEW, part="1", verdict="approve"),
+        make_dispatch(Role.BRANCH_REVIEW, commit_range="aaaaaaa..ccccccc", verdict="approve"),
+        make_dispatch(Role.BRANCH_REVIEW, commit_range="ccccccc..ddddddd", verdict="approve"),
+        mode=mode,
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks == Tasks(
+        count=0, reviewed=1, parts=1, passed_first_review=1, fix_rounds=0
+    )
+
+
+@pytest.mark.parametrize("mode", [Mode.SUBAGENTS, Mode.BOTH], ids=["subagents", "both"])
+def test_branch_review_of_a_run_with_builders_reviews_no_part(mode):
+    run = make_run(make_dispatch(Role.BRANCH_REVIEW, verdict="approve"), mode=mode)
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks.reviewed == 0
+
+
+def test_branch_review_of_the_only_part_still_costs_as_a_branch_review():
+    one_dollar = make_request("claude-sonnet-5-6", input=500_000)
+    run = make_run(
+        make_dispatch(Role.BRANCH_REVIEW, requests=[one_dollar]), mode=Mode.NATIVE
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.cost.by_role[Role.BRANCH_REVIEW] == 1.0
+    assert numbers.cost.by_role[Role.FIRST_REVIEW] == 0.0
+
+
+def test_native_run_without_a_ticked_task_has_no_tasks():
+    run = make_run(make_dispatch(Role.FIRST_REVIEW, part="1"), mode=Mode.NATIVE)
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks.count == 0
+
+
+def test_later_branch_review_without_a_commit_range_is_a_fix_round_of_the_only_part():
+    run = make_run(
+        make_dispatch(Role.BRANCH_REVIEW, span=hours(9, 10), verdict="approve"),
+        make_dispatch(Role.BRANCH_REVIEW, span=hours(11, 12), verdict="approve"),
+        mode=Mode.NATIVE,
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks.fix_rounds == 1
+
+
+@pytest.mark.parametrize(
+    ("added_lines", "total"),
+    [({"1": 100, "2": 201}, 301), ({"1": 100, "2": None}, None), ({}, None)],
+    ids=["all-known", "one-missing", "none-known"],
+)
+def test_added_lines_in_all_are_unknown_unless_every_size_is_known(added_lines, total):
+    run = make_run(
+        make_dispatch(Role.FIRST_BUILD, task="1"),
+        make_dispatch(Role.FIRST_BUILD, task="2"),
+    )
+
+    numbers = measure(run, NO_SLEEP, added_lines)
+
+    assert numbers.sizes.total == total
+
+
+@pytest.mark.parametrize("mode", [Mode.NATIVE, Mode.BOTH], ids=["native", "both"])
+def test_tasks_above_the_cap_are_unknown_when_a_unit_may_be_a_part(mode):
+    run = make_run(make_dispatch(Role.FIRST_REVIEW, part="1"), mode=mode)
+
+    numbers = measure(run, NO_SLEEP, {"part 1": 900})
+
+    assert numbers.sizes == Sizes(total=900, median=900, above_cap=None, missing=0)
+
+
+def test_run_of_unknown_mode_is_counted_like_one_of_subagents():
+    run = make_run(
+        make_dispatch(Role.FIRST_REVIEW, task="1", verdict="approve"),
+        make_dispatch(Role.FIRST_REVIEW, task="2", verdict="changes-required"),
+        mode=None,
+    )
+
+    numbers = measure(run, NO_SLEEP, {"1": 100, "2": 301}, frozenset({"1", "2", "3"}))
+
+    assert numbers.mode is None
+    assert numbers.tasks == Tasks(
+        count=2, reviewed=2, parts=None, passed_first_review=1, fix_rounds=0
+    )
+    assert numbers.sizes == Sizes(total=401, median=200.5, above_cap=1, missing=0)
+
+
+def test_task_of_a_run_in_both_modes_that_no_one_reviewed_is_not_a_missing_size():
+    run = make_run(
+        make_dispatch(Role.FIRST_BUILD, task="1"),
+        make_dispatch(Role.FIRST_REVIEW, part="2"),
+        mode=Mode.BOTH,
+    )
+
+    numbers = measure(run, NO_SLEEP, {"part 2": 900}, frozenset({"1", "2"}))
+
+    assert numbers.sizes == Sizes(total=900, median=900, above_cap=None, missing=0)

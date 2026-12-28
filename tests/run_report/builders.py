@@ -4,7 +4,7 @@ from pathlib import Path
 
 from run_report.dispatch import DispatchBlock, Role
 from run_report.prices import Request, Tokens
-from run_report.run import Dispatch, Run
+from run_report.run import Dispatch, Mode, Run
 from run_report.timeline import Span
 
 
@@ -37,6 +37,7 @@ def make_dispatch(
     requests: Sequence[Request] = (),
     verdict: str | None = None,
     commit_range: str | None = None,
+    part: str | None = None,
 ) -> Dispatch:
     block = DispatchBlock(
         plan=Path("/work/plan.md"),
@@ -44,6 +45,7 @@ def make_dispatch(
         task=task,
         workdir=None,
         commit_range=commit_range,
+        part=part,
     )
     return Dispatch(block, span or hours(9, 10), tuple(requests), verdict)
 
@@ -53,10 +55,12 @@ def make_run(
     windows: Sequence[Span] = (),
     main_requests: Sequence[Request] = (),
     waiting: Sequence[Span] = (),
+    mode: Mode | None = Mode.SUBAGENTS,
 ) -> Run:
     return Run(
         windows=tuple(windows) or (hours(9, 17),),
         dispatches=dispatches,
         main_requests=tuple(main_requests),
         waiting=tuple(waiting),
+        mode=mode,
     )
