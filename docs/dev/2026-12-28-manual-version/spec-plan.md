@@ -1,6 +1,6 @@
 # Version 0.7.0, and one number for each pull request
 
-Date: 2026-12-28. Branch: feat/manual-version. Status: draft.
+Date: 2026-12-28. Branch: feat/manual-version. Status: approved.
 
 ## Context and goal
 
