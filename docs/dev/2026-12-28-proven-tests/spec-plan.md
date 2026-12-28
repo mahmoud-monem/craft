@@ -1,6 +1,6 @@
 # Test-first rules that prove each test
 
-Date: 2026-12-28. Branch: feat/proven-tests. Status: draft. Plan review: none.
+Date: 2026-12-28. Branch: feat/proven-tests. Status: approved. Plan review: none.
 
 ## Context and goal
 
