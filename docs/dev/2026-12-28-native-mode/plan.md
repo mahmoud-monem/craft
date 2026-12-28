@@ -190,7 +190,7 @@ Standing answer: on, 2026-12-28
 - References: core.md, clean-code.md
 - Complexity: normal. Depends on: none
 
-### Task 7 — Native mode  `[ ]`
+### Task 7 — Native mode  `[x]`
 - Goal: one session builds a plan part by part, with a fresh review of each part.
 - Spec: R1 to R4, R7 to R16, AC1, AC3, AC4, AC5, AC11
 - Size: ~150 lines
