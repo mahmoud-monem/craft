@@ -1,5 +1,6 @@
 from datetime import datetime
 
+import pytest
 from run_report.dispatch import Role
 from run_report.prices import Tokens
 from run_report.run import Mode
@@ -8,6 +9,8 @@ from run_report.summary import render
 from run_report.timeline import Span
 
 TITLE = Title(repository="shop", plan="checkout")
+# The tasks of a native run or of a run in both modes, which have parts.
+PART_TASKS = Tasks(count=2, reviewed=2, parts=1, passed_first_review=1, fix_rounds=0)
 
 
 def make_numbers(**changes: object) -> RunNumbers:
@@ -39,12 +42,12 @@ def test_full_set_of_numbers_is_five_lines():
     summary = render(TITLE, make_numbers())
 
     assert summary == (
-        "Run: checkout (shop), 2026-12-20 to 2026-12-22\n"
+        "Run: checkout (shop), 2026-12-20 to 2026-12-22, subagents\n"
         "Time: 49.0 h in all; agents 20.0, asleep 14.4, waiting 12.8, other 1.8\n"
         "Cost: $234 at list prices of 2026-12-24; main 72, builds 51, fixes 44, reviews 23,"
         " re-reviews 29, branch 13, other 2\n"
         "Tasks: 23; 5 passed their first review; 32 fix rounds\n"
-        "Size: median 597 added lines; 17 tasks above 300"
+        "Size: 3100 added lines in all; median 597 added lines; 17 tasks above 300"
     )
 
 
@@ -53,7 +56,7 @@ def test_run_within_one_day_names_that_day_twice():
 
     summary = render(TITLE, make_numbers(period=period))
 
-    assert summary.splitlines()[0] == "Run: checkout (shop), 2026-12-24 to 2026-12-24"
+    assert summary.splitlines()[0] == "Run: checkout (shop), 2026-12-24 to 2026-12-24, subagents"
 
 
 def test_one_task_is_written_in_the_singular():
@@ -66,7 +69,7 @@ def test_one_task_is_written_in_the_singular():
 
     assert summary.splitlines()[3:] == [
         "Tasks: 1; 1 passed its first review; 1 fix round",
-        "Size: median 1 added line; 1 task above 300",
+        "Size: 1 added line in all; median 1 added line; 1 task above 300",
     ]
 
 
@@ -131,7 +134,8 @@ def test_tasks_without_a_size_are_named_with_their_count():
     summary = render(TITLE, make_numbers(sizes=sizes))
 
     assert summary.splitlines()[4] == (
-        "Size: median 120.5 added lines; 0 tasks above 300; 2 tasks without a size"
+        "Size: unknown added lines in all; median 120.5 added lines; 0 tasks above 300;"
+        " 2 tasks without a size"
     )
 
 
@@ -141,5 +145,103 @@ def test_sizes_that_are_all_missing_read_unknown_and_not_zero():
     summary = render(TITLE, make_numbers(sizes=sizes))
 
     assert summary.splitlines()[4] == (
-        "Size: median unknown; tasks above 300 unknown; 2 tasks without a size"
+        "Size: unknown added lines in all; median unknown; tasks above 300 unknown;"
+        " 2 tasks without a size"
     )
+
+
+@pytest.mark.parametrize(
+    ("mode", "name"),
+    [(Mode.SUBAGENTS, "subagents"), (Mode.NATIVE, "native"), (Mode.BOTH, "both modes")],
+    ids=["subagents", "native", "both"],
+)
+def test_first_line_names_the_mode_of_the_run(mode, name):
+    summary = render(TITLE, make_numbers(mode=mode, tasks=PART_TASKS))
+
+    assert summary.splitlines()[0] == f"Run: checkout (shop), 2026-12-20 to 2026-12-22, {name}"
+
+
+@pytest.mark.parametrize(
+    ("tasks", "line"),
+    [
+        (
+            Tasks(count=18, reviewed=3, parts=3, passed_first_review=2, fix_rounds=1),
+            "Tasks: 18 in 3 parts; 2 parts passed their first review; 1 fix round",
+        ),
+        (
+            Tasks(count=1, reviewed=1, parts=1, passed_first_review=1, fix_rounds=2),
+            "Tasks: 1 in 1 part; 1 part passed its first review; 2 fix rounds",
+        ),
+    ],
+    ids=["native-several-parts", "native-one-part"],
+)
+def test_tasks_line_of_a_native_run_names_the_parts(tasks, line):
+    summary = render(TITLE, make_numbers(mode=Mode.NATIVE, tasks=tasks))
+
+    assert summary.splitlines()[3] == line
+
+
+@pytest.mark.parametrize(
+    ("tasks", "line"),
+    [
+        (
+            Tasks(count=18, reviewed=8, parts=2, passed_first_review=5, fix_rounds=1),
+            "Tasks: 18; 2 parts and 6 tasks reviewed, 5 passed their first review; 1 fix round",
+        ),
+        (
+            Tasks(count=2, reviewed=2, parts=1, passed_first_review=1, fix_rounds=0),
+            "Tasks: 2; 1 part and 1 task reviewed, 1 passed its first review; 0 fix rounds",
+        ),
+    ],
+    ids=["several", "one-of-each"],
+)
+def test_tasks_line_of_a_run_in_both_modes_names_parts_and_tasks_reviewed(tasks, line):
+    summary = render(TITLE, make_numbers(mode=Mode.BOTH, tasks=tasks))
+
+    assert summary.splitlines()[3] == line
+
+
+@pytest.mark.parametrize(
+    ("mode", "sizes", "line"),
+    [
+        (
+            Mode.SUBAGENTS,
+            Sizes(total=3100, median=58, above_cap=5, missing=0),
+            "Size: 3100 added lines in all; median 58 added lines; 5 tasks above 300",
+        ),
+        (
+            Mode.NATIVE,
+            Sizes(total=None, median=3100, above_cap=None, missing=1),
+            "Size: unknown added lines in all; median 3100 per review; 1 review without a size",
+        ),
+        (
+            Mode.NATIVE,
+            Sizes(total=1, median=1, above_cap=None, missing=0),
+            "Size: 1 added line in all; median 1 per review",
+        ),
+        (
+            Mode.BOTH,
+            Sizes(total=12400, median=3100.5, above_cap=None, missing=0),
+            "Size: 12400 added lines in all; median 3100.5 per review",
+        ),
+        (
+            Mode.BOTH,
+            Sizes(total=None, median=None, above_cap=None, missing=2),
+            (
+                "Size: unknown added lines in all; median unknown per review;"
+                " 2 reviews without a size"
+            ),
+        ),
+    ],
+    ids=[
+        "subagents",
+        "native-one-missing",
+        "native-one-line",
+        "both",
+        "both-unknown",
+    ],
+)
+def test_size_line_of_each_mode(mode, sizes, line):
+    summary = render(TITLE, make_numbers(mode=mode, tasks=PART_TASKS, sizes=sizes))
+
+    assert summary.splitlines()[4] == line

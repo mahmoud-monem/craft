@@ -77,12 +77,12 @@ def test_plan_that_no_dispatch_names_prints_one_line_and_returns_1(environment, 
 
 
 REPORT = (
-    "Run: feature (shop), 2026-12-24 to 2026-12-24\n"
+    "Run: feature (shop), 2026-12-24 to 2026-12-24, subagents\n"
     "Time: 6.5 h in all; agents 4.5, asleep 0.5, waiting 1.0, other 0.5\n"
     "Cost: $143 at list prices of 2026-12-24; main 40, builds 60, fixes 20, reviews 20,"
     " re-reviews 3, branch 0, other 0\n"
     "Tasks: 2; 1 passed its first review; 1 fix round\n"
-    "Size: median 152 added lines; 1 task above 300\n"
+    "Size: 304 added lines in all; median 152 added lines; 1 task above 300\n"
 )
 MILLION = 1_000_000
 
@@ -192,12 +192,12 @@ def test_run_of_one_session_prints_exactly_its_numbers(environment, tmp_path):
     done = run_report(str(plan_file), environment=environment)
 
     assert done.stdout == (
-        "Run: search (shop), 2026-12-24 to 2026-12-24\n"
+        "Run: search (shop), 2026-12-24 to 2026-12-24, subagents\n"
         "Time: 2.0 h in all; agents 2.0, asleep 0.0, waiting 0.0, other 0.0\n"
         "Cost: $30 at list prices of 2026-12-24; main 10, builds 10, fixes 0, reviews 10,"
         " re-reviews 0, branch 0, other 0\n"
         "Tasks: 1; 1 passed its first review; 0 fix rounds\n"
-        "Size: median 40 added lines; 0 tasks above 300\n"
+        "Size: 40 added lines in all; median 40 added lines; 0 tasks above 300\n"
     )
     assert done.stderr == ""
     assert done.returncode == 0
@@ -284,7 +284,7 @@ def test_plan_in_a_file_of_another_name_is_named_after_the_file(environment, tmp
 
     done = run_report(str(plan_file), environment=environment)
 
-    assert done.stdout.splitlines()[0] == "Run: search (notes), 2026-12-24 to 2026-12-24"
+    assert done.stdout.splitlines()[0] == "Run: search (notes), 2026-12-24 to 2026-12-24, subagents"
 
 
 def test_days_of_the_run_are_those_of_the_local_time(environment, plan):
@@ -292,7 +292,7 @@ def test_days_of_the_run_are_those_of_the_local_time(environment, plan):
 
     done = run_report(str(plan), environment=environment)
 
-    assert done.stdout.splitlines()[0] == "Run: feature (shop), 2026-12-24 to 2026-12-25"
+    assert done.stdout.splitlines()[0] == "Run: feature (shop), 2026-12-24 to 2026-12-25, subagents"
 
 
 def test_start_writes_no_bytecode_of_the_modules_into_the_plugin(environment, tmp_path):

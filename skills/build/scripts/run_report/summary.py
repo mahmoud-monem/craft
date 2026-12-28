@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from .dispatch import Role
 from .prices import LIST_PRICES
+from .run import Mode
 from .run_numbers import SIZE_CAP, Cost, Hours, RunNumbers, Sizes, Tasks, Title
 
 _UNKNOWN = "unknown"
@@ -13,17 +14,21 @@ _ROLE_LABELS = {
     Role.BRANCH_REVIEW: "branch",
     Role.OTHER: "other",
 }
+_MODE_NAMES = {Mode.SUBAGENTS: "subagents", Mode.NATIVE: "native", Mode.BOTH: "both modes"}
 
 
 def render(title: Title, numbers: RunNumbers) -> str:
     first_day, last_day = numbers.days
     return "\n".join(
         (
-            f"Run: {title.plan} ({title.repository}), {first_day} to {last_day}",
+            (
+                f"Run: {title.plan} ({title.repository}), {first_day} to {last_day},"
+                f" {_MODE_NAMES[numbers.mode]}"
+            ),
             _time_line(numbers.hours),
             _cost_line(numbers.cost),
-            _tasks_line(numbers.tasks),
-            _size_line(numbers.sizes),
+            _tasks_line(numbers.mode, numbers.tasks),
+            _size_line(numbers.mode, numbers.sizes),
         )
     )
 
@@ -53,27 +58,54 @@ def _cost_line(cost: Cost) -> str:
     return f"{line}; cost missing for {missing}"
 
 
-def _tasks_line(tasks: Tasks) -> str:
-    owner = "its" if tasks.passed_first_review == 1 else "their"
-    return (
-        f"Tasks: {tasks.count}; {tasks.passed_first_review} passed {owner} first review;"
-        f" {_counted(tasks.fix_rounds, 'fix round')}"
-    )
+def _tasks_line(mode: Mode, tasks: Tasks) -> str:
+    return f"Tasks: {_tasks_and_reviews(mode, tasks)}; {_counted(tasks.fix_rounds, 'fix round')}"
 
 
-def _size_line(sizes: Sizes) -> str:
-    line = f"Size: {_median_and_cap(sizes)}"
+def _tasks_and_reviews(mode: Mode, tasks: Tasks) -> str:
+    passed = tasks.passed_first_review
+    owner = "its" if passed == 1 else "their"
+    match mode:
+        case Mode.SUBAGENTS:
+            return f"{tasks.count}; {passed} passed {owner} first review"
+        case Mode.NATIVE:
+            return (
+                f"{tasks.count} in {_counted(tasks.parts, 'part')};"
+                f" {_counted(passed, 'part')} passed {owner} first review"
+            )
+        case Mode.BOTH:
+            return (
+                f"{tasks.count}; {_counted(tasks.parts, 'part')} and"
+                f" {_counted(tasks.reviewed - tasks.parts, 'task')} reviewed,"
+                f" {passed} passed {owner} first review"
+            )
+
+
+def _size_line(mode: Mode, sizes: Sizes) -> str:
+    if mode is Mode.SUBAGENTS:
+        per_unit, unit = _median_and_cap(sizes), "task"
+    else:
+        per_unit, unit = f"median {_median(sizes)} per review", "review"
+    line = f"Size: {_total(sizes)} in all; {per_unit}"
     if not sizes.missing:
         return line
-    return f"{line}; {_counted(sizes.missing, 'task')} without a size"
+    return f"{line}; {_counted(sizes.missing, unit)} without a size"
+
+
+def _total(sizes: Sizes) -> str:
+    if sizes.total is None:
+        return f"{_UNKNOWN} added lines"
+    return _counted(sizes.total, "added line")
+
+
+def _median(sizes: Sizes) -> str:
+    return _UNKNOWN if sizes.median is None else f"{sizes.median:.1f}".removesuffix(".0")
 
 
 def _median_and_cap(sizes: Sizes) -> str:
-    if sizes.median is None:
-        median = f"median {_UNKNOWN}"
-    else:
-        lines = f"{sizes.median:.1f}".removesuffix(".0")
-        median = f"median {lines} added line{_plural_ending(sizes.median)}"
+    median = f"median {_median(sizes)}"
+    if sizes.median is not None:
+        median = f"{median} added line{_plural_ending(sizes.median)}"
     if sizes.above_cap is None:
         return f"{median}; tasks above {SIZE_CAP} {_UNKNOWN}"
     return f"{median}; {_counted(sizes.above_cap, 'task')} above {SIZE_CAP}"
