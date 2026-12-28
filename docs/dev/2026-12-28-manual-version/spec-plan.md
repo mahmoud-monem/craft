@@ -100,7 +100,7 @@ None before the merge. After it, `claude plugin marketplace update craft` and `c
 - References: core.md, testing.md, stacks/python.md
 - Complexity: normal. Depends on: none
 
-### Task 2 — A command sets the version  `[ ]`
+### Task 2 — A command sets the version  `[x]`
 - Goal: one command raises or sets the version in both files.
 - Spec: G3, R5, R6, AC5, AC6
 - Size: ~180 lines
