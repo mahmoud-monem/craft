@@ -66,7 +66,7 @@ Standing answer: on, 2026-12-28
 
 ## Tasks
 
-### Task 1 — A failing test proves something  `[ ]`
+### Task 1 — A failing test proves something  `[x]`
 - Goal: the builder sees every test fail at its assertion.
 - Spec: G1, R1, R2, R3, AC1, AC2, AC6
 - Size: ~10 lines
