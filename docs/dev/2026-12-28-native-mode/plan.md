@@ -218,7 +218,7 @@ Standing answer: on, 2026-12-28
 - References: core.md, git-github.md
 - Complexity: normal. Depends on: Task 7
 
-### Task 9 — Say what changed  `[ ]`
+### Task 9 — Say what changed  `[x]`
 - Goal: a user finds the two modes, the parts, the limits and the new numbers.
 - Spec: G1 to G4
 - Size: ~60 lines
