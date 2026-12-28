@@ -6,7 +6,7 @@ Framework-independent testing practice: the TDD cycle, choosing cases, the shape
 
 ### Test first
 
-- **TEST-1** Write the test before the production code, run it, and see its assertion fail the way you predicted; a test never seen failing may be unable to fail. When a test passes at once, make the code wrong for a moment to see it fail.
+- **TEST-1** Write the test before the production code, run it, and see it fail the way you predicted, at its assertion or, for a crash, with the predicted runtime error; a test never seen failing may be unable to fail. When a test passes at once, make the code wrong for a moment to see it fail.
 - **TEST-2** Write the least code that makes the new test and all earlier tests pass; refactor only while everything is green, and add no behavior during a refactor. Make it run, then make it right.
 - **TEST-3** Start each behavior from a written test list, and turn one item at a time into a test. Add cases to the list as you find them instead of writing all the tests up front.
 
@@ -195,9 +195,9 @@ it("loads the order", async () => {
   expect(repo.findById).toHaveBeenCalledWith("o1");
 });
 
-// Good: a fake holds the data; the test checks the unit's own decision
+// Good: a fake holds the data, and anOrder fills in the other fields; the test checks the unit's own decision
 it("refuses to refund an order that is not paid", async () => {
-  const orders = new InMemoryOrderRepository([{ id: "o1", status: "pending" }]);
+  const orders = new InMemoryOrderRepository([anOrder({ id: "o1", status: "pending" })]);
   const service = new RefundService(orders);
 
   await expect(service.refund("o1")).rejects.toThrow(OrderNotPaidError);
@@ -220,6 +220,7 @@ it("refuses to refund an order that is not paid", async () => {
 - TEST-22: generated code, or glue code that integration tests already exercise: do not add unit tests only to raise the number.
 - TEST-22: a CI floor set at the current coverage, to catch untested new code (see `stacks/js-testing.md`), is a guard, not a target: keep it, and never meet it with tests that assert nothing.
 - TEST-23: the spec or a contract fixes the wording or the value, such as a legal sentence, an API error code or an exported default: assert it exactly.
+- TEST-23: an adapter around an external service keeps its integration test (TEST-16), also when it only forwards calls: swapped arguments show nowhere else.
 - TEST-24: the type itself makes the fields optional: leave out what the real source leaves out.
 
 ## Sources

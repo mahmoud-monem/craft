@@ -50,7 +50,7 @@ Python idioms, typing, errors, `asyncio`, logging, project layout and pytest pra
 - **PY-23** Write a fixture with `yield` and put teardown after it. Use the narrowest scope that pays for itself (`function` by default). Put fixtures shared by several test files in `conftest.py`.
 - **PY-24** Use `@pytest.mark.parametrize` for one behavior with many inputs, with ids that name the case. Mark a single case with `pytest.param(..., marks=...)`.
 - **PY-25** Use `monkeypatch` to change attributes, dict items and environment variables, and `tmp_path` for files. Both undo themselves after the test. Patch the name the code under test imports, not where it is defined.
-- **PY-26** Assert errors with `pytest.raises(SomeError, match="pattern")`. `match` is a regex searched in the message, so the test fails when the wrong error of the same type is raised.
+- **PY-26** Assert errors with `pytest.raises(SomeError)`. When one type covers several errors, add `match="pattern"`, a regex searched in the message, and match the smallest part that tells the errors apart, not the whole sentence.
 - **PY-27** Register every custom marker in the `markers` list of `pyproject.toml` (table `[tool.pytest]`; `[tool.pytest.ini_options]` before pytest 9) and set `strict_markers = true`. A misspelled marker is then an error, not a warning.
 - **PY-28** Create test state in fixtures, not in a module-level object or in a previous test, so each test passes alone and in any order. The principle is in `testing.md`.
 
