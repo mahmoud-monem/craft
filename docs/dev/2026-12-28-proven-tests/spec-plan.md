@@ -13,7 +13,7 @@ Non-goals: the order of tests and code (one case at a time stays), the planning 
 
 ## Rules and acceptance criteria
 
-R1 A test that passes as soon as it is written is proven: the builder makes the guarded behavior wrong, runs the test, sees it fail, reverses that edit by hand and sees the test pass again. One change may prove several tests.
+R1 A test that passes as soon as it is written is proven: the builder makes the guarded behavior wrong, runs the test, sees it fail, reverses that edit by hand and sees the test pass again. One change may prove several tests. This holds in the trivial tier too (D5).
 R2 A test that no change makes fail is rewritten. `DEVIATIONS` names only a test that stays unproven.
 R3 A missing function or module, a compile error and an import error do not count as a failing test. The builder first adds the function or module empty, with its signature and a neutral return value, so that the assertion fails. A test that reproduces a crash fails with the runtime error that was predicted. A test that passes against the empty version falls under R1.
 R4 No test is written for code that only forwards a call, for the framework's or a library's own behavior, for a constant's value, or for exact wording. Wording or a value that the spec or a contract fixes is still tested, and so is an adapter around an external service. A case that the plan lists is written (D3).
@@ -67,6 +67,7 @@ Standing answer: on, 2026-12-28
 | D2 | 2 | Is R7 written, when its problem does not show? | No, as AC6 says. With the old text, 2 of 2 reviewers already reported the useless test as `minor`. AC5 stays as it is | Write the line anyway, which changes nothing |
 | D3 | 2 | Does a builder write a listed case that TEST-23 rules out? | Yes. The user approved the list, the reviewer asks for a test of every case in it, and plans approved before 1.6.0 can hold such cases | Skip the case with a reason, which the reviewer would report as a missing test |
 | D4 | 2 | Does the small tier name `testing.md` for the test cases of its plan? | No. On the old text, 3 of 3 planners that read no reference listed the same cases as those that read it, and none tested a constant's value or the forwarding method | Name it, which costs every small plan about 2,200 more words to read |
+| D5 | 1 | Does R1 hold in the trivial tier? | Yes, because G1 speaks of every test that craft writes. With the old text, 2 of 2 trivial runs left tests unproven. `SKILL.md` gets the short form | Make the trivial tier a non-goal |
 
 ## Tasks
 
@@ -74,7 +75,7 @@ Standing answer: on, 2026-12-28
 - Goal: the builder sees every test fail at its assertion.
 - Spec: G1, R1, R2, R3, AC1, AC2, AC6
 - Size: ~10 lines
-- Files: modify `skills/build/briefs/builder.md`, `skills/build/references/testing.md` (TEST-1), `skills/build/references/core.md` (the line of TEST-1)
+- Files: modify `skills/build/briefs/builder.md`, `skills/build/SKILL.md` (step 2 of the trivial tier, D5), `skills/build/references/testing.md` (TEST-1), `skills/build/references/core.md` (the line of TEST-1)
 - Design: step 1 of "The loop" asks for a failed assertion and for the empty function first. The rule about a test that passes at once asks for the proof, the undo and the rewrite.
 - Pattern: none needed
 - Test cases:
