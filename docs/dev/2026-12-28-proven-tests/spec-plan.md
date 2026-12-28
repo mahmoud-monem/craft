@@ -1,0 +1,89 @@
+# Test-first rules that prove each test
+
+Date: 2026-12-28. Branch: feat/proven-tests. Status: draft. Plan review: none.
+
+## Context and goal
+
+A test that was never seen failing may be unable to fail. Today the builder brief accepts such a test when the report names it, and it accepts a missing module as the first failure. Nothing tells a planner, a builder or a reviewer which tests are not worth writing.
+
+G1 Every test that craft writes has been seen failing at its assertion, or the report says that it was not.
+G2 Tests that cannot catch a bug are neither planned nor written.
+
+Non-goals: the order of tests and code (one case at a time stays), the planning and brainstorming phases, the modes of phase 5, and the debug skill.
+
+## Rules and acceptance criteria
+
+R1 A test that passes as soon as it is written is proven: the builder makes the guarded behavior wrong, runs the test, sees it fail, and undoes the change. One change may prove several tests.
+R2 A test that no change makes fail is rewritten. `DEVIATIONS` names only a test that stays unproven.
+R3 A missing function or module, a compile error and an import error do not count as a failing test. The builder first adds the function or module empty, with its signature and a neutral return value, so that the assertion fails. A test that passes against the empty version falls under R1.
+R4 No test is written for code that only forwards a call, for the framework's or a library's own behavior, for a constant's value, or for exact wording. Wording that the spec or a contract fixes is still tested.
+R5 A test double holds every field of the real data. A helper that fills in defaults is fine.
+R6 A production class gets no method that only tests call.
+R7 A test that R4 rules out is a `minor` finding, so it starts no fix round.
+
+AC1 A builder whose test passes at once breaks the guarded code, sees the test fail and restores the code. The commit holds nothing of the break.
+AC2 A builder of a new module sees an assertion fail before it writes the behavior.
+AC3 A planner that lists test cases for a class with a constant and a forwarding method lists no case for either.
+AC4 A builder that doubles a typed record gives the double every field, and adds no reset or inspection method to a production class for a test.
+AC5 A reviewer reports a useless test as `minor`, and approves when nothing worse is found.
+AC6 A rule whose problem does not show with the old text is dropped, and the final report says so.
+
+## Design
+
+R1 to R3 are steps of the builder, so they go into the brief. R4 to R6 are principles that planners, builders and reviewers share, so they become TEST-23 to TEST-25 in `testing.md`, with a short form in `core.md`. R7 is a severity, so it goes into the reviewer brief.
+
+- Class diagram: none. No class or interface changes.
+- Existing rule numbers stay, because specs and plans cite them.
+- `testing.md`: TEST-1 also names the assertion, so that it does not contradict the brief.
+- TEST-11 asks for "the relevant message". TEST-23 says when wording counts, so that the two agree.
+- Error handling: none.
+
+## Commands and conventions
+
+- `uv run pytest -q`; `uv run python -m checker .`; `uv run python -m checker.version_raise origin/main`; `uvx ruff check checker tests skills/build/scripts`; `claude plugin validate .`
+- [CONTRIBUTING.md](../../../CONTRIBUTING.md): try a rule on the old and the new text in a scratch repository, and write both results into the commit message. No private name and no home path goes into the repository.
+- Line budgets: a brief 60 lines, `core.md` 80, `testing.md` 300.
+- The change is text, so its test is the trial. No test pins the wording.
+
+## Measured facts
+
+| Fact | How it was measured | Date |
+|---|---|---|
+| About 90% of the builds of two large runs named a test that was never seen failing | A script over the transcripts of 114 builds: the `DEVIATIONS` part of each report | 2026-12-28 |
+| In 23 of 117 builds the first failing run showed only a missing module or name, and no failed assertion | The same transcripts: the output of each test run | 2026-12-28 |
+| 9 of 117 reports mention breaking the code to prove a test | The same transcripts: the last message of each build | 2026-12-28 |
+| `builder.md` has 59 lines, `reviewer.md` 51, `core.md` 78, `testing.md` 245 | `wc -l` | 2026-12-28 |
+
+## Real-service checks
+
+None. The trials call a real model, and they are the tests of the tasks.
+
+## Tasks
+
+### Task 1 — A failing test proves something  `[ ]`
+- Goal: the builder sees every test fail at its assertion.
+- Spec: G1, R1, R2, R3, AC1, AC2, AC6
+- Size: ~10 lines
+- Files: modify `skills/build/briefs/builder.md`, `skills/build/references/testing.md` (TEST-1), `skills/build/references/core.md` (the line of TEST-1)
+- Design: step 1 of "The loop" asks for a failed assertion and for the empty function first. The rule about a test that passes at once asks for the proof, the undo and the rewrite.
+- Pattern: none needed
+- Test cases:
+  - unit: none; the change is text
+  - integration: trials with a headless Sonnet builder, old text against new. A task with one case that existing code already satisfies (AC1); a task that creates a module (AC2)
+  - interactions: a test that passes against the empty version of a new module is proven too (R3 with R1)
+- References: core.md, testing.md
+- Complexity: normal. Depends on: none
+
+### Task 2 — Tests and doubles worth writing  `[ ]`
+- Goal: useless tests are neither planned nor written, and doubles show the real data.
+- Spec: G2, R4, R5, R6, R7, AC3, AC4, AC5, AC6
+- Size: ~25 lines
+- Files: modify `skills/build/references/testing.md` (TEST-23 to TEST-25, their exceptions and sources), `skills/build/references/core.md`, `skills/build/briefs/reviewer.md` (severity `minor`), `.claude-plugin/plugin.json` (1.6.0), `CHANGELOG.md`
+- Design: TEST-23 goes under "Choosing cases", TEST-24 and TEST-25 under "Scope and test doubles". Each one gets a line under "When not to apply".
+- Pattern: none needed
+- Test cases:
+  - unit: none; the change is text
+  - integration: trials with headless Sonnet, old text against new. A planner lists cases for a class with a constant and a forwarding method (AC3); a builder tests code that reads a typed record and a class with internal state (AC4); a reviewer judges a diff whose only fault is a useless test (AC5)
+  - interactions: wording that the spec fixes keeps its test (R4 with its exception)
+- References: core.md, testing.md
+- Complexity: normal. Depends on: Task 1
