@@ -82,7 +82,7 @@ Standing answer: on, 2026-12-28
 - References: core.md, testing.md
 - Complexity: normal. Depends on: none
 
-### Task 2 — Tests and doubles worth writing  `[ ]`
+### Task 2 — Tests and doubles worth writing  `[x]`
 - Goal: useless tests are neither planned nor written, and doubles show the real data.
 - Spec: G2, R4, R5, AC3, AC4, AC5, AC6
 - Size: ~25 lines
