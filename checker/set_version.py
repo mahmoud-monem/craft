@@ -10,7 +10,7 @@ from pathlib import Path
 
 from checker.changelog import Changelog
 from checker.config import CHANGELOG_PATH, CLAUDE_MANIFEST_PATH
-from checker.manifest import VERSION_KEY, parse_manifest, with_version
+from checker.manifest import parse_manifest, with_version, written_version
 from checker.version import Version
 
 EXIT_DONE = 0
@@ -40,7 +40,7 @@ def main(argv: Sequence[str], root: Path, today: date) -> int:
 def _set_version(by_hand: str | None, root: Path, today: date) -> Version:
     manifest_text = (root / CLAUDE_MANIFEST_PATH).read_text(encoding="utf-8")
     changelog = Changelog.parse((root / CHANGELOG_PATH).read_text(encoding="utf-8"))
-    current = _written_version(manifest_text)
+    current = _current_version(manifest_text)
     version = _parse(current).next_patch() if by_hand is None else _parse(by_hand)
     if changelog.has(version):
         raise VersionError(f"{CHANGELOG_PATH.as_posix()} already has an entry for {version}")
@@ -51,13 +51,14 @@ def _set_version(by_hand: str | None, root: Path, today: date) -> Version:
     return version
 
 
-def _written_version(manifest_text: str) -> str:
+def _current_version(manifest_text: str) -> str:
     manifest = parse_manifest(manifest_text)
     if manifest is None:
         raise VersionError(f"{CLAUDE_MANIFEST_PATH.as_posix()} is not a JSON object")
-    if VERSION_KEY not in manifest:
+    written = written_version(manifest)
+    if written is None:
         raise VersionError(f"{CLAUDE_MANIFEST_PATH.as_posix()} has no version")
-    return str(manifest[VERSION_KEY])
+    return written
 
 
 def _parse(written: str) -> Version:

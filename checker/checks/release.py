@@ -2,7 +2,7 @@ from pathlib import Path
 
 from checker.changelog import Changelog
 from checker.checks.per_file import inspect_each
-from checker.manifest import VERSION_KEY, parse_manifest
+from checker.manifest import parse_manifest, written_version
 from checker.model import Violation
 from checker.repo import Repo
 from checker.version import Version
@@ -28,9 +28,9 @@ class ReleaseCheck:
         manifest = parse_manifest(text)
         if manifest is None:
             return []
-        if VERSION_KEY not in manifest:
+        written = written_version(manifest)
+        if written is None:
             return [Violation(path, None, self.name, "version is missing")]
-        written = str(manifest[VERSION_KEY])
         version = Version.parse(written)
         if version is None:
             message = f"version is not major.minor.patch: {written}"

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from checker.changelog import SET_BY_HAND_LINE, Changelog
 from checker.config import CHANGELOG_PATH, CLAUDE_MANIFEST_PATH
-from checker.manifest import VERSION_KEY, parse_manifest
+from checker.manifest import parse_manifest, written_version
 from checker.version import Version
 
 PLUGIN_FOLDERS = frozenset({"skills", "claude", "rules", ".claude-plugin", ".antigravity-plugin"})
@@ -51,15 +51,17 @@ def problem_with(
     return (
         f"{of_plugin[0].as_posix()} changed, so the version has to be {expected}: "
         f"the base has {base}, this branch has {current or 'no valid version'}. "
-        f"{_advice(current == base, expected)}"
+        f"{_advice(current, base)}"
     )
 
 
-def _advice(unchanged: bool, expected: Version) -> str:
-    if unchanged:
+def _advice(current: Version | None, base: Version) -> str:
+    if current == base:
         return "Run `uv run python -m checker.set_version`."
+    if current is None:
+        return f"Use {base.next_patch()}."
     return (
-        f'Use {expected}, or add the line "{SET_BY_HAND_LINE}" '
+        f'Use {base.next_patch()}, or add the line "{SET_BY_HAND_LINE}" '
         "to the changelog entry of your version."
     )
 
@@ -79,9 +81,7 @@ def _problem_since(base: str) -> str | None:
 def _version_at(commit: str) -> str | None:
     text = _file_at(commit, CLAUDE_MANIFEST_PATH)
     manifest = None if text is None else parse_manifest(text)
-    if manifest is None or VERSION_KEY not in manifest:
-        return None
-    return str(manifest[VERSION_KEY])
+    return None if manifest is None else written_version(manifest)
 
 
 def _is_set_by_hand(version: str | None) -> bool:

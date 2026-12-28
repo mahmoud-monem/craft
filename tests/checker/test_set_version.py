@@ -56,13 +56,12 @@ def test_command_with_a_version_sets_it_by_hand(plugin, version):
 
 @pytest.mark.parametrize("argv", [[], ["1.0.0"]], ids=["raise", "by hand"])
 def test_release_check_accepts_what_the_command_wrote(plugin, argv):
-    main(argv, plugin, TODAY)
-
+    assert main(argv, plugin, TODAY) == 0
     assert ReleaseCheck(Path(MANIFEST), Path(CHANGELOG)).run(Repo(plugin)) == []
 
 
 def test_version_check_accepts_a_jump_that_the_command_wrote(plugin):
-    main(["1.0.0"], plugin, TODAY)
+    assert main(["1.0.0"], plugin, TODAY) == 0
     newest = Changelog.parse(contents(plugin)[CHANGELOG]).newest
 
     assert newest is not None

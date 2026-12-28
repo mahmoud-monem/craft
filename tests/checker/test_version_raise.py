@@ -50,7 +50,7 @@ def test_unchanged_version_is_a_problem(set_by_hand):
 def test_change_of_the_plugin_without_a_valid_version_is_a_problem(now, set_by_hand):
     problem = problem_with(paths(SKILL), "1.5.0", now, set_by_hand)
 
-    assert problem == f"{EXPECTED}no valid version. {USE_IT_OR_SAY_SO}"
+    assert problem == f"{EXPECTED}no valid version. Use 1.5.1."
 
 
 @pytest.mark.parametrize(
