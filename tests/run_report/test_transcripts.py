@@ -5,7 +5,7 @@ import pytest
 from run_report.dispatch import Role
 from run_report.prices import Request, Tokens
 from run_report.run import Mode
-from run_report.timeline import Span, Timeline
+from run_report.timeline import Span
 from run_report.transcripts import NumbersNotAvailable, TranscriptStore
 
 from tests.run_report.session_files import (
@@ -997,14 +997,9 @@ def test_copy_of_a_native_session_does_not_cut_its_ticks(tmp_path):
     assert len(run.dispatches) == 1
 
 
-def test_fork_that_stopped_early_and_sorts_first_does_not_cut_the_ticks(tmp_path):
-    begun = [wrote_start(moment(9)), assistant(moment(10, 30))]
-    write_session(tmp_path, "s1-fork", {}, records=begun)
-    write_session(tmp_path, "s2-original", {}, records=[*begun, assistant(moment(17))])
-
-    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(9, 45), moment(16)])
-
-    assert run.windows == (Span(moment(9), moment(9, 45)), Span(moment(9), moment(16)))
+def went_on(at: datetime) -> dict:
+    """The words of the user with which a session goes on after its turn ended."""
+    return user(at, "go", origin={"kind": "human"})
 
 
 @pytest.mark.parametrize(
@@ -1012,33 +1007,66 @@ def test_fork_that_stopped_early_and_sorts_first_does_not_cut_the_ticks(tmp_path
     [("s1", "s2"), ("s2", "s1")],
     ids=["original-sorts-first", "fork-sorts-first"],
 )
-def test_wait_in_one_copy_of_a_session_does_not_hide_the_work_of_the_other(
+def test_copy_of_a_session_that_stopped_early_adds_no_window_and_no_wait(
     tmp_path, original, fork
 ):
     begun = [wrote_start(moment(9)), turn_ended(moment(10, 30))]
-    returned = user(moment(15), "go", origin={"kind": "human"})
-    went_on = user(moment(10, 31), "go", origin={"kind": "human"})
-    write_session(tmp_path, original, {}, records=[*begun, returned])
-    write_session(tmp_path, fork, {}, records=[*begun, went_on, assistant(moment(16))])
+    longer = [*begun, went_on(moment(10, 31)), assistant(moment(16))]
+    shorter = [*begun, went_on(moment(10, 40)), assistant(moment(12))]
+    write_session(tmp_path, original, {}, records=longer)
+    write_session(tmp_path, fork, {}, records=shorter)
 
-    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(9, 45), moment(14), moment(16)])
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(9, 45), moment(16)])
 
-    assert Timeline(run.waiting).spans == (Span(moment(10, 30), moment(10, 31)),)
+    assert run.windows == (Span(moment(9), moment(16)),)
+    assert run.waiting == (Span(moment(10, 30), moment(10, 31)),)
 
 
-def test_wait_counts_again_once_a_copy_of_the_session_has_stopped(tmp_path):
+def test_start_belongs_to_the_copy_with_the_latest_reply_not_the_latest_record(tmp_path):
     begun = [wrote_start(moment(9)), turn_ended(moment(10, 30))]
-    returned = user(moment(15), "go", origin={"kind": "human"})
-    went_on = user(moment(10, 31), "go", origin={"kind": "human"})
-    write_session(tmp_path, "s1", {}, records=[*begun, returned, assistant(moment(16))])
-    write_session(tmp_path, "s2", {}, records=[*begun, went_on, assistant(moment(12))])
+    original = [
+        *begun,
+        went_on(moment(10, 31)),
+        assistant(moment(13)),
+        turn_ended(moment(13)),
+        went_on(moment(15)),
+        assistant(moment(16)),
+    ]
+    summary = {"type": "system", "subtype": "away_summary", "timestamp": moment(17).isoformat()}
+    fork = [
+        *begun,
+        went_on(moment(10, 40)),
+        assistant(moment(12)),
+        turn_ended(moment(12)),
+        summary,
+    ]
+    write_session(tmp_path, "s1-fork", {}, records=fork)
+    write_session(tmp_path, "s2-original", {}, records=original)
 
     run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(9, 45), moment(12), moment(16)])
 
-    assert Timeline(run.waiting).spans == (
+    assert run.windows == (Span(moment(9), moment(16)),)
+    assert run.waiting == (
         Span(moment(10, 30), moment(10, 31)),
-        Span(moment(12), moment(15)),
+        Span(moment(13), moment(15)),
     )
+
+
+def test_copy_that_lost_the_start_adds_no_wait_although_it_holds_a_dispatch(tmp_path):
+    review = {"a": reviewed_part("1", moment(10), moment(11))}
+    begun = [wrote_start(moment(9)), turn_ended(moment(10, 30))]
+    write_session(
+        tmp_path,
+        "s1",
+        review,
+        records=[*begun, went_on(moment(10, 31)), assistant(moment(16))],
+    )
+    write_session(tmp_path, "s2", review, records=[*begun, went_on(moment(15))])
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(13)])
+
+    assert run.windows == (Span(moment(9), moment(13)), Span(moment(10), moment(11)))
+    assert run.waiting == (Span(moment(10, 30), moment(10, 31)),)
 
 
 def test_wait_of_a_subagent_session_stays_while_another_session_works(tmp_path):

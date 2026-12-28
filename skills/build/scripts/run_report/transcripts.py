@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from .dispatch import DispatchBlock, Role
@@ -21,7 +21,7 @@ from .records import (
     verdict_of,
 )
 from .run import Dispatch, Mode, Run
-from .timeline import Span, Timeline
+from .timeline import Span
 
 _ASK_TOOL = "AskUserQuestion"
 
@@ -32,6 +32,7 @@ class _Session:
 
     file: Path
     starts: Sequence[datetime]  # the native starts that belong to it
+    is_superseded_copy: bool  # another copy of it took its starts, so its waits do not count
     named: Mapping[str, Dispatch]  # by file name, the dispatches that name the plan
     unnamed: Mapping[str, Dispatch]  # those without a plan line, which may belong to it
 
@@ -40,7 +41,6 @@ class _Session:
 class _SessionPart:
     """What a session of the run adds to it."""
 
-    starts: Sequence[datetime]  # the native starts that belong to it
     window: Span
     dispatches: Mapping[str, Dispatch]  # by file name, which a copy in another session keeps
     main_records: Sequence[Record]
@@ -72,7 +72,7 @@ class TranscriptStore:
             windows=tuple(part.window for part in parts),
             dispatches=tuple(dispatches.values()),
             main_requests=requests_of([record for part in parts for record in part.main_records]),
-            waiting=tuple(_waits_of_run(parts)),
+            waiting=tuple(span for part in parts for span in part.waiting),
             mode=_mode_of(native_starts, dispatches.values()),
         )
 
@@ -93,7 +93,7 @@ def _sessions_of_run(
     session_files = sorted(projects.glob("*/*.jsonl"))
     owned = _starts_by_session(session_files, native_starts)
     for session_file in session_files:
-        session, failures = _session(session_file, plan, owned.get(session_file, ()))
+        session, failures = _session(session_file, plan, owned.get(session_file))
         if session is None:
             # Not known to be a session of the run, so this matters only if none is.
             unread_elsewhere += failures
@@ -128,27 +128,14 @@ def _session_parts(
     return parts
 
 
-def _waits_of_run(parts: Sequence[_SessionPart]) -> Iterator[Span]:
-    """Yield the waits of the sessions, without the time in which a copy of one worked.
-
-    Sessions that share a start are forks of one another, with one user for all of them.
-    """
-    for part in parts:
-        worked_in_copies = Timeline(
-            span
-            for other in parts
-            if other is not part and not set(part.starts).isdisjoint(other.starts)
-            for span in Timeline((other.window,)).minus(Timeline(other.waiting)).spans
-        )
-        yield from Timeline(part.waiting).minus(worked_in_copies).spans
-
-
 def _starts_by_session(
     session_files: Sequence[Path], native_starts: Sequence[datetime]
 ) -> dict[Path, list[datetime]]:
-    """Give each start to the sessions whose main transcript held its line first.
+    """Give each start to the session whose main transcript held its line first.
 
-    A forked session copies the records of the original, so more than one may be first.
+    A copy of a session has the records of the original, so several may be first. They
+    are one session, and the start belongs to the copy with the latest reply. The other
+    copies are listed too, with no start from it.
     """
     if not native_starts:
         return {}
@@ -174,10 +161,23 @@ def _starts_by_session(
     owned: dict[Path, list[datetime]] = {}
     for start, held_at in held.items():
         first = min(held_at.values())
-        for session_file, at in held_at.items():
-            if at == first:
-                owned.setdefault(session_file, []).append(start)
+        copies = [session_file for session_file, at in held_at.items() if at == first]
+        for copy in copies:
+            owned.setdefault(copy, [])
+        owned[max(copies, key=_time_of_last_reply)].append(start)
     return owned
+
+
+def _time_of_last_reply(session_file: Path) -> datetime:
+    """The earliest time there is for a session that holds no reply."""
+    return max(
+        (
+            time_of(record)
+            for record in _records(_read(session_file))
+            if record.get("type") == "assistant" and isinstance(record.get("timestamp"), str)
+        ),
+        default=datetime.min.replace(tzinfo=UTC),
+    )
 
 
 def _first_time_of(content: bytes, words: bytes) -> datetime | None:
@@ -192,10 +192,14 @@ def _first_time_of(content: bytes, words: bytes) -> datetime | None:
 
 
 def _session(
-    session_file: Path, plan: Path, starts: Sequence[datetime]
+    session_file: Path, plan: Path, starts: Sequence[datetime] | None
 ) -> tuple[_Session | None, list[NumbersNotAvailable]]:
     """No session when it has no start and no dispatch of it, plan reviews aside, names
-    the plan. With it, why each of its subagent files could not be read."""
+    the plan. With it, why each of its subagent files could not be read.
+
+    The starts are None for a session that holds the line of none, and empty for a copy
+    that lost each of those it holds.
+    """
     contents, failures = _subagent_contents(session_file)
     subagents = _subagent_records(contents, plan)
     every_block = {
@@ -222,7 +226,8 @@ def _session(
     }
     session = _Session(
         session_file,
-        starts,
+        starts or (),
+        starts is not None and not starts,
         _dispatches(naming, subagents),
         _dispatches(without_plan, subagents),
     )
@@ -253,11 +258,10 @@ def _session_part(
     }
     _check_shape([record for record in records if not _is_stamped_outside(record, window)])
     return _SessionPart(
-        session.starts,
         window,
         {**session.named, **inside},
         [record for record in records if _is_stamped_within(record, window)],
-        tuple(_waiting(records, window)),
+        () if session.is_superseded_copy else tuple(_waiting(records, window)),
     )
 
 
