@@ -9,7 +9,7 @@ Versions before 1.5.0 had no number when they were merged. Their numbers were gi
 - **Native mode.** Your session can build a long plan itself, with a fresh review of each part and of the whole branch. It replaces the mode that built up to three tasks in your session, and craft recommends it or the subagent mode from your plan.
 - **Parts and task sizes.** A plan groups its tasks into parts of at most eight. A task estimated above 300 lines is split, or named with its reason before you approve the plan.
 - **An end to fixing.** The review of the whole branch gets one fix round and one re-review. When a blocker or a major finding is still there, craft stops and asks, also with the standing answer on.
-- **Run numbers.** The report names the mode, counts a native run by its parts, and shows the added lines in all.
+- **Run numbers.** The report names the mode, counts a native run by its parts, and shows the added lines in all. ([#10](https://github.com/mahmoud-monem/craft/pull/10))
 
 ## 1.6.0 - 2026-12-28
 
