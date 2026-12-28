@@ -17,7 +17,11 @@ ENTRY_PATTERN = re.compile(r"(\S+) - \d{4}-\d{2}-\d{2}")
 class Entry:
     version: Version
     line: int
-    set_by_hand: bool
+    by_hand_line: int | None
+
+    @property
+    def set_by_hand(self) -> bool:
+        return self.by_hand_line is not None
 
 
 @dataclass(frozen=True)
@@ -45,11 +49,12 @@ class Changelog:
         """Return the text with another version for the newest entry, which must exist."""
         newest = self.entries[0]
         lines = self.text.split("\n")
-        below = lines[newest.line :]
-        if newest.set_by_hand:
-            del below[[line.strip() for line in below].index(SET_BY_HAND_LINE)]
         head = _entry_head(version, day, set_by_hand)
-        return _joined(lines[: newest.line - 1], head, below)
+        if newest.by_hand_line is None:
+            return _joined(lines[: newest.line - 1], head, lines[newest.line :])
+        above_line = lines[newest.line : newest.by_hand_line - 1]
+        below_line = lines[newest.by_hand_line :]
+        return _joined(lines[: newest.line - 1], head, above_line, below_line)
 
 
 def _entry_head(version: Version, day: date, set_by_hand: bool) -> list[str]:
@@ -68,7 +73,7 @@ def _entries_in(doc: MarkdownDoc) -> Iterator[Entry]:
     for heading, end in zip(sections, borders[1:], strict=True):
         version = _entry_version(heading)
         if version is not None:
-            yield Entry(version, heading.line, _says_set_by_hand(doc, heading.line, end))
+            yield Entry(version, heading.line, _by_hand_line(doc, heading.line, end))
 
 
 def _entry_version(heading: Heading) -> Version | None:
@@ -78,8 +83,12 @@ def _entry_version(heading: Heading) -> Version | None:
     return Version.parse(match[1])
 
 
-def _says_set_by_hand(doc: MarkdownDoc, start: int, end: int) -> bool:
-    return any(
-        start < number < end and line.strip() == SET_BY_HAND_LINE
-        for number, line in doc.lines_outside_code
+def _by_hand_line(doc: MarkdownDoc, start: int, end: int) -> int | None:
+    return next(
+        (
+            number
+            for number, line in doc.lines_outside_code
+            if start < number < end and line.strip() == SET_BY_HAND_LINE
+        ),
+        None,
     )

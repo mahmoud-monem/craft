@@ -15,6 +15,7 @@ from checker.changelog import Changelog
 from checker.config import CHANGELOG_PATH, CLAUDE_MANIFEST_PATH
 from checker.git_checkout import GitCheckout, GitError
 from checker.manifest import parse_manifest, with_version, written_version
+from checker.markdown import MarkdownParseError
 from checker.version import Version
 
 BASE = "origin/main"
@@ -46,12 +47,14 @@ def _set_version(by_hand: str | None, root: Path, today: date) -> Version:
     manifest_text = (root / CLAUDE_MANIFEST_PATH).read_text(encoding="utf-8")
     if parse_manifest(manifest_text) is None:
         raise VersionError(f"{CLAUDE_MANIFEST_PATH.as_posix()} is not a JSON object")
-    changelog = Changelog.parse((root / CHANGELOG_PATH).read_text(encoding="utf-8"))
+    changelog_text = (root / CHANGELOG_PATH).read_text(encoding="utf-8")
+    changelog = _parse_changelog(changelog_text, CHANGELOG_PATH.as_posix())
     checkout = GitCheckout(root)
     start = checkout.merge_base(BASE)
-    released = Changelog.parse(checkout.file_at(start, CHANGELOG_PATH) or "")
+    released_text = checkout.file_at(start, CHANGELOG_PATH) or ""
+    released = _parse_changelog(released_text, f"{CHANGELOG_PATH.as_posix()} on {BASE}")
     version = _next_version(checkout, start) if by_hand is None else _parse(by_hand)
-    renames = changelog.newest is not None and not released.has(changelog.newest.version)
+    renames = _is_newest_unreleased(changelog, released)
     others = changelog.entries[1:] if renames else changelog.entries
     if any(entry.version == version for entry in others):
         raise VersionError(f"{CHANGELOG_PATH.as_posix()} already has an entry for {version}")
@@ -61,6 +64,21 @@ def _set_version(by_hand: str | None, root: Path, today: date) -> Version:
     (root / CLAUDE_MANIFEST_PATH).write_text(new_manifest, encoding="utf-8")
     (root / CHANGELOG_PATH).write_text(new_changelog, encoding="utf-8")
     return version
+
+
+def _is_newest_unreleased(changelog: Changelog, released: Changelog) -> bool:
+    if changelog.newest is None:
+        return False
+    # After a merge, an older entry with the same version is the released one.
+    older = {entry.version for entry in changelog.entries[1:]}
+    return changelog.newest.version in older or not released.has(changelog.newest.version)
+
+
+def _parse_changelog(text: str, name: str) -> Changelog:
+    try:
+        return Changelog.parse(text)
+    except MarkdownParseError as error:
+        raise VersionError(f"{name}: {error}") from error
 
 
 def _next_version(checkout: GitCheckout, start: str) -> Version:

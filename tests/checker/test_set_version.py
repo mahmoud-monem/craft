@@ -210,3 +210,41 @@ def test_version_of_another_unreleased_entry_changes_no_file(plugin, capsys):
     assert main(["0.8.0"], plugin, TODAY) == 2
     assert capsys.readouterr().err == "error: CHANGELOG.md already has an entry for 0.8.0\n"
     assert contents(plugin) == before
+
+
+@pytest.mark.parametrize(
+    ("argv", "version", "line"),
+    [([], "0.7.2", ""), (["0.8.0"], "0.8.0", "Version set by hand.\n\n")],
+    ids=["raise", "by hand"],
+)
+def test_entry_whose_number_main_took_first_gets_the_new_one(plugin, argv, version, line):
+    released = f"## 0.7.1 - 2027-01-01\n\n- Theirs.\n\n{OLD_ENTRIES}"
+    publish({MANIFEST: manifest("0.7.1"), CHANGELOG: f"# Changelog\n\n{released}"})
+    commit({CHANGELOG: f"# Changelog\n\n## 0.7.1 - 2027-01-01\n\n- Mine.\n\n{released}"})
+
+    assert main(argv, plugin, TODAY) == 0
+    assert contents(plugin) == {
+        MANIFEST: manifest(version),
+        CHANGELOG: f"# Changelog\n\n## {version} - 2027-01-02\n\n{line}- Mine.\n\n{released}",
+    }
+
+
+def test_unreadable_changelog_is_named(plugin, capsys):
+    write_tree(plugin, {CHANGELOG: "---\n"})
+    before = contents(plugin)
+
+    assert main([], plugin, TODAY) == 2
+    assert capsys.readouterr().err == "error: CHANGELOG.md: frontmatter block is not terminated\n"
+    assert contents(plugin) == before
+
+
+def test_unreadable_changelog_of_the_base_is_named(plugin, capsys):
+    publish({CHANGELOG: "---\n"})
+    write_tree(plugin, {CHANGELOG: OLD_ENTRIES})
+    before = contents(plugin)
+
+    assert main([], plugin, TODAY) == 2
+    assert capsys.readouterr().err == (
+        "error: CHANGELOG.md on origin/main: frontmatter block is not terminated\n"
+    )
+    assert contents(plugin) == before

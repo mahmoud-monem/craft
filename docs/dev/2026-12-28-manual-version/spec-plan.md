@@ -19,7 +19,7 @@ R2 Any other version, higher or lower, passes only when the newest entry of the 
 R3 An unchanged version fails, even when its entry holds that line.
 R4 A version set by hand is the base of the next raise.
 R5 The command without an argument raises the last number by one. With a version as its argument it sets that version and writes the line of R2. Both write the manifest and add an entry with the date of today at the top of the changelog. The author writes the text of the entry.
-R9 The step of R5 starts from the version on `origin/main`, where the branch left it. When the newest entry is not there yet, the command gives that entry the new version and keeps its text, so that no entry stays behind for a version that was never released. Added after the branch review, by decision of the owner.
+R9 The step of R5 starts from the version on `origin/main`, where the branch left it. When the newest entry is not there yet, the command gives that entry the new version and keeps its text, so that no entry stays behind for a version that was never released. The same holds after a merge of `main` that brought another entry with the same number: the newest of the two is the one of the branch. Added after the branch review, by decision of the owner.
 R6 The command refuses a version that is not `major.minor.patch`, and one that already has an entry in the changelog. It then writes nothing.
 R7 A model sets a version by hand only when the owner asks for that number.
 R8 The entries 1.0.0 to 1.7.0 become 0.0.0 to 0.7.0, with a note at the top that they were published as 1.x. The entry 0.7.0 holds the line of R2.

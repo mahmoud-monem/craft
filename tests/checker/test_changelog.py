@@ -11,7 +11,7 @@ TWO_ENTRIES = "# Changelog\n\n## 0.8.0 - 2026-12-29\n\n- New.\n\n## 0.7.1 - 2026
 
 
 def test_newest_entry_is_the_first_one():
-    assert Changelog.parse(TWO_ENTRIES).newest == Entry(Version(0, 8, 0), 3, set_by_hand=False)
+    assert Changelog.parse(TWO_ENTRIES).newest == Entry(Version(0, 8, 0), 3, by_hand_line=None)
 
 
 def test_changelog_without_an_entry_has_no_newest_one():
@@ -114,3 +114,13 @@ def test_renumbered_entry_set_by_hand_holds_the_line_once():
     assert changelog.with_newest_renumbered(Version(1, 0, 0), DAY, set_by_hand=True) == (
         "## 1.0.0 - 2027-01-02\n\nVersion set by hand.\n\n- New.\n"
     )
+
+
+def test_renumbered_entry_keeps_the_line_in_a_code_block():
+    example = f"```\n{BY_HAND}\n```\n"
+    changelog = Changelog.parse(f"## 0.8.0 - 2026-12-29\n\n{example}\n{BY_HAND}\n\n- New.\n")
+
+    renumbered = changelog.with_newest_renumbered(Version(0, 7, 1), DAY, set_by_hand=False)
+
+    assert renumbered.startswith(f"## 0.7.1 - 2027-01-02\n\n{example}")
+    assert renumbered.count(BY_HAND) == 1
