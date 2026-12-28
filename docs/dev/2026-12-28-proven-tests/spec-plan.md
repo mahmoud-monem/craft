@@ -66,6 +66,7 @@ Standing answer: on, 2026-12-28
 | D1 | 2 | Is R6 written, when its problem does not show? | No, as AC6 says. With the old text, 4 of 4 builders added no test-only method, two of them for a shared instance with kept state that each test needs empty. AC4 stays as it is | Write the rule anyway, which costs every builder and reviewer a line for nothing |
 | D2 | 2 | Is R7 written, when its problem does not show? | No, as AC6 says. With the old text, 2 of 2 reviewers already reported the useless test as `minor`. AC5 stays as it is | Write the line anyway, which changes nothing |
 | D3 | 2 | Does a builder write a listed case that TEST-23 rules out? | Yes. The user approved the list, the reviewer asks for a test of every case in it, and plans approved before 1.6.0 can hold such cases | Skip the case with a reason, which the reviewer would report as a missing test |
+| D4 | 2 | Does the small tier name `testing.md` for the test cases of its plan? | No. On the old text, 3 of 3 planners that read no reference listed the same cases as those that read it, and none tested a constant's value or the forwarding method | Name it, which costs every small plan about 2,200 more words to read |
 
 ## Tasks
 
