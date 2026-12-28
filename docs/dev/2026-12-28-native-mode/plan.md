@@ -39,7 +39,7 @@ None. The trials of tasks 6 to 8 call a real model and are part of those tasks. 
 C1 The report finds the session of a native run by the start time in the plan (user's choice). The line is `Mode: native since <time>`, in UTC, as `date -u +%Y-%m-%dT%H:%M:%SZ` prints it. The session takes the time in one command and writes the line in the next, so that the transcript holds the text.
 C2 The dispatch block of a part review has the line `PART: <number>` (user's choice), `SCOPE: part`, and all task ids of the part in `TASK`.
 C3 `plan_file.py` reads what the plan says about a run. `run_numbers.py` stays free of IO.
-C4 `DispatchBlock.unit` names what a review covers: `part <number>`, otherwise the task. Reviews, fix rounds and sizes are counted by unit, so a run in subagent mode keeps its numbers. `reviews_by_unit(run: Run) -> dict[str, Dispatch | None]` replaces `first_reviews`. In a `NATIVE` run without a part review it returns the earliest branch review under the key `ONLY_PART = "part 1"`.
+C4 `DispatchBlock.unit` names what a review covers: `part <number>`, otherwise the task. Reviews, fix rounds and sizes are counted by unit, so a run in subagent mode keeps its numbers. `reviews_by_unit(run: Run) -> dict[str, Dispatch | None]` replaces `first_reviews`. In a `NATIVE` run without a part review it returns the earliest branch review as the review of part 1.
 C5 Sections of the plan: `## Parts` with the columns Part, Tasks, What works after it, Review; and the mode lines directly below that table. `Review` holds `open`; `changes-required, round <n>`; `approved, <date>`; or `none` for the only part. Each change of the cell is a commit of the plan. Its body lists the open findings after a `changes-required`, and the minor findings after an approval. Phase 6 already reads the minor findings from the commits of the plan file.
 C6 The size check is one command that prints the heading and the size of each task above 300: `awk '/^### Task/{t=$0} /^- Size:/{match($0,/[0-9]+/); if (substr($0,RSTART,RLENGTH)+0>300) print t " | " $0}' <plan>`.
 C7 Phase 6 gives the branch reviewer two commit hashes, not `HEAD`, so that the size of a run with one part can be counted.
@@ -128,8 +128,22 @@ Standing answer: on, 2026-12-28
 - Goal: the calculation knows the mode, the ticked tasks, the parts and the lines in all.
 - Spec: R25, R26, R27, R28, R30, AC8, AC9
 - Size: ~290 lines
-- Files: modify `run_numbers.py`, `summary.py`; modify `test_run_numbers.py`, `test_summary.py`
-- Design: `measure(run, asleep, added_lines, ticked_tasks=frozenset())`. In `SUBAGENTS` mode tasks are counted as today and `Tasks.parts` is `None`. Otherwise `count` is the number of ticked tasks, `reviewed` the number of units with a review, and `parts` the number of those with a `PART`. `reviews_by_unit` gets the only part (C4); each later branch review of another range with a verdict is a fix round of it. `Sizes.total` is the sum of the known sizes, `None` when one is missing or none is known. `Sizes.above_cap` is `None` outside `SUBAGENTS` mode, because the limit is one for tasks. The lines of the report:
+- Files: modify `run_numbers.py`; modify `test_run_numbers.py`, `test_history.py`, `test_summary.py` (only where they build the numbers)
+- Design: `measure(run, asleep, added_lines, ticked_tasks=frozenset())`. In `SUBAGENTS` mode tasks are counted as today and `Tasks.parts` is `None`. Otherwise `count` is the number of ticked tasks, `reviewed` the number of units with a review, and `parts` the number of those with a `PART`. `reviews_by_unit` gets the only part (C4); each later branch review of another range with a verdict is a fix round of it. `Sizes.total` is the sum of the known sizes, `None` when one is missing or none is known. `Sizes.above_cap` is `None` outside `SUBAGENTS` mode, because the limit is one for tasks.
+- Pattern: none needed
+- Test cases:
+  - unit: each mode; one part, two parts, no review yet; the branch review as the review of the only part, with and without a re-review; a branch review that is not the only part, which does not count; a total with a missing size; no ticked task
+  - integration: none
+  - interactions: a run with builders and a native start
+- References: core.md, testing.md, stacks/python.md
+- Complexity: normal. Depends on: Task 2, Task 3
+
+### Task 4b — The report's text for a native run  `[ ]`
+- Goal: the report says the mode, the parts and the added lines in all.
+- Spec: R25, R26, R27, R28, AC8, AC9
+- Size: ~175 lines
+- Files: modify `summary.py`; modify `test_summary.py`, `test_command_line.py` (the expected output of the runs that are there)
+- Design: The lines of the report:
   - `Run: <plan> (<repository>), <day> to <day>, native` (or `subagents`, or `both modes`)
   - native: `Tasks: 18 in 3 parts; 2 parts passed their first review; 1 fix round`
   - both: `Tasks: 18; 2 parts and 6 tasks reviewed, 5 passed their first review; 1 fix round`
@@ -137,11 +151,11 @@ Standing answer: on, 2026-12-28
   - subagents: `Size: 3100 added lines in all; median 58 added lines; 5 tasks above 300`
 - Pattern: none needed
 - Test cases:
-  - unit: each mode; one part, two parts, no review yet; the branch review as the review of the only part, with and without a re-review; a branch review that is not the only part, which does not count; a total with a missing size; no ticked task; each new line of the report, with one and with several parts
-  - integration: none
-  - interactions: a run with builders and a native start
+  - unit: each new line of the report, with one and with several parts, in each mode, and with unknown values
+  - integration: the expected output of the existing runs in subagent mode, with the mode and the total added
+  - interactions: none
 - References: core.md, testing.md, stacks/python.md
-- Complexity: normal. Depends on: Task 2, Task 3
+- Complexity: normal. Depends on: Task 4
 
 ### Task 5 — Connect the report and the history  `[ ]`
 - Goal: the command prints and records the numbers of a native run.
@@ -156,7 +170,7 @@ Standing answer: on, 2026-12-28
   - integration: the command on a native run in a real git repository, with one part and with two; the same subagent run as before, with the mode and the total added; an unreadable mode line, which exits with 1 and its reason; a history with a line of the earlier version, which stays; a line of the same run without `mode`, which is replaced; kept sizes of an earlier version, whose total becomes `null`; a plan file that is gone, with the same numbers as before; `without` for a folder that is in the range and one that is not
   - interactions: the same run recorded twice
 - References: core.md, testing.md, stacks/python.md
-- Complexity: normal. Depends on: Task 1, Task 3, Task 4
+- Complexity: normal. Depends on: Task 1, Task 3, Task 4b
 
 ### Task 6 — Parts and a size limit that holds  `[ ]`
 - Goal: a plan is grouped into parts, and no task above the limit passes unnamed.
@@ -222,8 +236,8 @@ Standing answer: on, 2026-12-28
 | R5, R6, G3, R21 to R23, AC2, AC7 | 6 |
 | G2, R17 to R20, AC6 | 8 |
 | G4, R24, AC10 | 3, 5 |
-| R25, R26, R27, AC8 | 1, 2, 3, 4 |
-| R28, AC9 | 2, 4, 5 |
+| R25, R26, R27, AC8 | 1, 2, 3, 4, 4b |
+| R28, AC9 | 2, 4, 4b, 5 |
 | R29 | 5 |
 | R30 | 1, 3, 4, 5 |
 
