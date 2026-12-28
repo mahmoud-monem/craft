@@ -165,3 +165,29 @@ def test_diff_line_without_a_range_gives_no_commit_range():
     block = DispatchBlock.parse("PLAN: /work/plan.md\nDIFF:\n")
 
     assert block.commit_range is None
+
+
+def test_review_of_a_part_names_the_part_and_is_about_that_part():
+    prompt = "ROLE: reviewer\nPLAN: /work/plan.md\nTASK: 1, 2, 3\nSCOPE: part\nPART: 1\n"
+
+    block = DispatchBlock.parse(prompt)
+
+    assert block.part == "1"
+    assert block.unit == "part 1"
+
+
+@pytest.mark.parametrize("line", ["", "PART:\n"], ids=["no-line", "bare-line"])
+def test_block_without_a_part_is_about_its_task(line):
+    block = DispatchBlock.parse(f"ROLE: reviewer\nPLAN: /work/plan.md\nTASK: 9\n{line}")
+
+    assert block.part is None
+    assert block.unit == "9"
+
+
+def test_part_line_quoted_in_the_findings_is_not_read():
+    prompt = "ROLE: reviewer\nPLAN: /work/plan.md\nTASK: 2\nFINDINGS:\nPART: 1\n"
+
+    block = DispatchBlock.parse(prompt)
+
+    assert block.part is None
+    assert block.unit == "2"

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from pathlib import Path
 
-_FIELD_LINE = re.compile(r"^(ROLE|WORKDIR|PLAN|TASK|SCOPE|DIFF):(.*)$", re.MULTILINE)
+_FIELD_LINE = re.compile(r"^(ROLE|WORKDIR|PLAN|TASK|SCOPE|PART|DIFF):(.*)$", re.MULTILINE)
 # FINDINGS is the last field of a block, and its text may run over several lines
 # that look like fields.
 _FINDINGS_LINE = re.compile(r"^FINDINGS:", re.MULTILINE)
@@ -39,6 +39,12 @@ class DispatchBlock:
     workdir: Path | None
     commit_range: str | None
     is_plan_review: bool = False
+    part: str | None = None
+
+    @property
+    def unit(self) -> str | None:
+        """What a review of this block covers."""
+        return f"part {self.part}" if self.part else self.task
 
     @classmethod
     def parse(cls, prompt: str) -> DispatchBlock | None:
@@ -55,6 +61,7 @@ class DispatchBlock:
             workdir=Path(workdir) if workdir else None,
             commit_range=fields.get("DIFF") or None,
             is_plan_review=fields.get("ROLE") == _PLAN_REVIEWER,
+            part=fields.get("PART") or None,
         )
 
 

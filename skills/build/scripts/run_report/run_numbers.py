@@ -77,13 +77,13 @@ class RunNumbers:
 def measure(
     run: Run, asleep: Timeline | None, added_lines: Mapping[str, int | None]
 ) -> RunNumbers:
-    reviews_by_task = first_reviews(run.dispatches)
+    reviews = reviews_by_unit(run)
     return RunNumbers(
         period=run.period,
         hours=_hours(run, asleep),
         cost=_cost(run),
-        tasks=_tasks(run.dispatches, reviews_by_task),
-        sizes=_sizes(reviews_by_task, added_lines),
+        tasks=_tasks(run.dispatches, reviews),
+        sizes=_sizes(reviews, added_lines),
     )
 
 
@@ -103,36 +103,36 @@ def _hours(run: Run, asleep: Timeline | None) -> Hours:
     )
 
 
-def first_reviews(dispatches: Iterable[Dispatch]) -> dict[str, Dispatch | None]:
-    """Map each task of the run to its earliest first review, None while it has none."""
-    reviews_by_task: dict[str, list[Dispatch]] = {}
-    for dispatch in dispatches:
-        task = dispatch.block.task
-        if task and dispatch.block.role in (Role.FIRST_BUILD, Role.FIRST_REVIEW):
-            reviews = reviews_by_task.setdefault(task, [])
+def reviews_by_unit(run: Run) -> dict[str, Dispatch | None]:
+    """Map each task or part of the run to its earliest first review, None while it has none."""
+    first_reviews: dict[str, list[Dispatch]] = {}
+    for dispatch in run.dispatches:
+        unit = dispatch.block.unit
+        if unit and dispatch.block.role in (Role.FIRST_BUILD, Role.FIRST_REVIEW):
+            reviews = first_reviews.setdefault(unit, [])
             if dispatch.block.role is Role.FIRST_REVIEW:
                 reviews.append(dispatch)
     return {
-        task: min(reviews, key=lambda review: review.span.start, default=None)
-        for task, reviews in reviews_by_task.items()
+        unit: min(reviews, key=lambda review: review.span.start, default=None)
+        for unit, reviews in first_reviews.items()
     }
 
 
 def _tasks(
-    dispatches: Collection[Dispatch], reviews_by_task: Mapping[str, Dispatch | None]
+    dispatches: Collection[Dispatch], reviews: Mapping[str, Dispatch | None]
 ) -> Tasks:
     fix_rounds = {
         _review_of(dispatch)
         for dispatch in dispatches
         if dispatch.block.role is Role.RE_REVIEW
-        and dispatch.block.task in reviews_by_task
+        and dispatch.block.unit in reviews
         and dispatch.verdict is not None
     }
     return Tasks(
-        count=len(reviews_by_task),
+        count=len(reviews),
         passed_first_review=sum(
             review is not None and _approved(review, dispatches)
-            for review in reviews_by_task.values()
+            for review in reviews.values()
         ),
         fix_rounds=len(fix_rounds),
     )
@@ -142,7 +142,7 @@ def _review_of(dispatch: Dispatch) -> tuple[str | None, Role, str | int]:
     """Equal for the reviewers who share one review, because a second one completes the
     first over the same commits. A dispatch without a commit range stands alone."""
     block = dispatch.block
-    return block.task, block.role, block.commit_range or id(dispatch)
+    return block.unit, block.role, block.commit_range or id(dispatch)
 
 
 def _approved(review: Dispatch, dispatches: Collection[Dispatch]) -> bool:
@@ -155,9 +155,9 @@ def _approved(review: Dispatch, dispatches: Collection[Dispatch]) -> bool:
     return verdicts - {None} == {APPROVE}
 
 
-def _sizes(tasks: Collection[str], added_lines: Mapping[str, int | None]) -> Sizes:
-    known = [lines for task in tasks if (lines := added_lines.get(task)) is not None]
-    missing = len(tasks) - len(known)
+def _sizes(units: Collection[str], added_lines: Mapping[str, int | None]) -> Sizes:
+    known = [lines for unit in units if (lines := added_lines.get(unit)) is not None]
+    missing = len(units) - len(known)
     none_known = missing > 0 and not known
     return Sizes(
         median=median(known) if known else None,

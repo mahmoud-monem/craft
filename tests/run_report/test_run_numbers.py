@@ -337,6 +337,77 @@ def test_re_reviews_of_different_commits_are_fix_rounds_of_their_own():
     assert numbers.tasks.fix_rounds == 2
 
 
+def test_part_is_counted_like_a_task_with_its_first_review_and_its_fix_rounds():
+    run = make_run(
+        make_dispatch(Role.FIRST_REVIEW, part="1", verdict="changes-required"),
+        make_dispatch(Role.RE_REVIEW, part="1", verdict="approve"),
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks == Tasks(count=1, passed_first_review=0, fix_rounds=1)
+
+
+def test_two_reviewers_of_one_part_over_the_same_commits_give_one_review():
+    built, fixed = "aaaaaaa..bbbbbbb", "bbbbbbb..ccccccc"
+    run = make_run(
+        make_dispatch(
+            Role.FIRST_REVIEW, part="1", span=hours(9, 10), commit_range=built, verdict="approve"
+        ),
+        make_dispatch(
+            Role.FIRST_REVIEW,
+            part="1",
+            span=hours(10, 11),
+            commit_range=built,
+            verdict="changes-required",
+        ),
+        make_dispatch(Role.RE_REVIEW, part="1", commit_range=fixed, verdict="approve"),
+        make_dispatch(Role.RE_REVIEW, part="1", commit_range=fixed, verdict="approve"),
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks == Tasks(count=1, passed_first_review=0, fix_rounds=1)
+
+
+def test_parts_and_tasks_of_one_run_are_counted_together():
+    run = make_run(
+        make_dispatch(Role.FIRST_BUILD, task="1"),
+        make_dispatch(Role.FIRST_REVIEW, task="1", verdict="approve"),
+        make_dispatch(Role.FIRST_REVIEW, part="2", verdict="changes-required"),
+        make_dispatch(Role.RE_REVIEW, part="2", verdict="approve"),
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks == Tasks(count=2, passed_first_review=1, fix_rounds=1)
+
+
+def test_part_and_task_with_the_same_number_are_kept_apart():
+    commits = "aaaaaaa..bbbbbbb"
+    run = make_run(
+        make_dispatch(Role.FIRST_REVIEW, task="1", commit_range=commits, verdict="approve"),
+        make_dispatch(
+            Role.FIRST_REVIEW, part="1", commit_range=commits, verdict="changes-required"
+        ),
+    )
+
+    numbers = measure(run, NO_SLEEP, {})
+
+    assert numbers.tasks == Tasks(count=2, passed_first_review=1, fix_rounds=0)
+
+
+def test_size_of_a_part_is_read_under_the_part():
+    run = make_run(
+        make_dispatch(Role.FIRST_REVIEW, part="1"),
+        make_dispatch(Role.FIRST_REVIEW, task="1"),
+    )
+
+    numbers = measure(run, NO_SLEEP, {"part 1": 900, "1": 100})
+
+    assert numbers.sizes == Sizes(median=500, above_cap=1, missing=0)
+
+
 def test_median_of_an_odd_number_of_sizes_is_the_middle_one():
     run = make_run(
         make_dispatch(Role.FIRST_BUILD, task="1"),

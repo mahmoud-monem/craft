@@ -37,6 +37,7 @@ def make_dispatch(
     requests: Sequence[Request] = (),
     verdict: str | None = None,
     commit_range: str | None = None,
+    part: str | None = None,
 ) -> Dispatch:
     block = DispatchBlock(
         plan=Path("/work/plan.md"),
@@ -44,6 +45,7 @@ def make_dispatch(
         task=task,
         workdir=None,
         commit_range=commit_range,
+        part=part,
     )
     return Dispatch(block, span or hours(9, 10), tuple(requests), verdict)
 

@@ -7,7 +7,7 @@ from pathlib import Path
 from .git_checkout import GitCheckout
 from .history import HistoryFile
 from .run import Dispatch, Run
-from .run_numbers import RunNumbers, Title, first_reviews, measure
+from .run_numbers import RunNumbers, Title, measure, reviews_by_unit
 from .sleep_log import asleep_during, read_sleep_log
 from .summary import render
 from .timeline import Span, Timeline
@@ -34,7 +34,7 @@ def main(argv: Sequence[str], environ: Mapping[str, str]) -> int:
     except NumbersNotAvailable as exc:
         print(f"numbers not available: {exc}", file=sys.stderr)
         return EXIT_NOT_AVAILABLE
-    numbers = measure(run, _time_asleep(run.period), _added_lines_by_task(run))
+    numbers = measure(run, _time_asleep(run.period), _added_lines_by_unit(run))
     title = Title(GitCheckout(plan.parent).name, _plan_name(plan))
     # Before anything goes to standard error, so that the report comes first.
     print(render(title, numbers), flush=True)
@@ -61,11 +61,11 @@ def _time_asleep(period: Span) -> Timeline | None:
     return None if log is None else asleep_during(log, period)
 
 
-def _added_lines_by_task(run: Run) -> dict[str, int | None]:
-    """Count what each task's first review looked at; fix rounds are not part of its size."""
+def _added_lines_by_unit(run: Run) -> dict[str, int | None]:
+    """Count what each first review looked at; fix rounds are not part of the size."""
     return {
-        task: _added_lines(review)
-        for task, review in first_reviews(run.dispatches).items()
+        unit: _added_lines(review)
+        for unit, review in reviews_by_unit(run).items()
         if review
     }
 
