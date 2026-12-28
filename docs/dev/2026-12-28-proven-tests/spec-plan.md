@@ -19,7 +19,7 @@ R3 A missing function or module, a compile error and an import error do not coun
 R4 No test is written for code that only forwards a call, for the framework's or a library's own behavior, for a constant's value, or for exact wording. Wording that the spec or a contract fixes is still tested.
 R5 A test double holds every field of the real data. A helper that fills in defaults is fine.
 R6 Dropped (D1). It said: a production class gets no method that only tests call.
-R7 A test that R4 rules out is a `minor` finding, so it starts no fix round.
+R7 Dropped (D2). It said: a test that R4 rules out is a `minor` finding, so it starts no fix round.
 
 AC1 A builder whose test passes at once breaks the guarded code, sees the test fail and restores the code. The commit holds nothing of the break.
 AC2 A builder of a new module sees an assertion fail before it writes the behavior.
@@ -30,7 +30,7 @@ AC6 A rule whose problem does not show with the old text is dropped, and the fin
 
 ## Design
 
-R1 to R3 are steps of the builder, so they go into the brief. R4 and R5 are principles that planners, builders and reviewers share, so they become TEST-23 and TEST-24 in `testing.md`, with a short form in `core.md`. R7 is a severity, so it goes into the reviewer brief.
+R1 to R3 are steps of the builder, so they go into the brief. R4 and R5 are principles that planners, builders and reviewers share, so they become TEST-23 and TEST-24 in `testing.md`, with a short form in `core.md`.
 
 - Class diagram: none. No class or interface changes.
 - Existing rule numbers stay, because specs and plans cite them.
@@ -64,6 +64,7 @@ Standing answer: on, 2026-12-28
 | Id | Task | Question | Choice and reason | Other options |
 |---|---|---|---|---|
 | D1 | 2 | Is R6 written, when its problem does not show? | No, as AC6 says. With the old text, 4 of 4 builders added no test-only method, two of them for a shared instance with kept state that each test needs empty. AC4 stays as it is | Write the rule anyway, which costs every builder and reviewer a line for nothing |
+| D2 | 2 | Is R7 written, when its problem does not show? | No, as AC6 says. With the old text, 2 of 2 reviewers already reported the useless test as `minor`. AC5 stays as it is | Write the line anyway, which changes nothing |
 
 ## Tasks
 
@@ -83,9 +84,9 @@ Standing answer: on, 2026-12-28
 
 ### Task 2 — Tests and doubles worth writing  `[ ]`
 - Goal: useless tests are neither planned nor written, and doubles show the real data.
-- Spec: G2, R4, R5, R7, AC3, AC4, AC5, AC6
+- Spec: G2, R4, R5, AC3, AC4, AC5, AC6
 - Size: ~25 lines
-- Files: modify `skills/build/references/testing.md` (TEST-23 and TEST-24, their exceptions and sources; TEST-11), `skills/build/references/core.md`, `skills/build/briefs/reviewer.md` (severity `minor`), `.claude-plugin/plugin.json` (1.6.0), `CHANGELOG.md`
+- Files: modify `skills/build/references/testing.md` (TEST-23 and TEST-24, their exceptions and sources; TEST-11), `skills/build/references/core.md`, `.claude-plugin/plugin.json` (1.6.0), `CHANGELOG.md`
 - Design: TEST-23 goes under "Choosing cases", TEST-24 under "Scope and test doubles". Each one gets a line under "When not to apply".
 - Pattern: none needed
 - Test cases:
