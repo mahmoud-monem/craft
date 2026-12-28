@@ -60,14 +60,23 @@ def dispatched(
     findings: str = "",
     workdir: Path | None = None,
     diff: str | None = None,
+    part: str | None = None,
     output: int = 1,
 ) -> list[dict]:
     lines = [f"ROLE: {role}", f"TASK: {task}"]
+    lines += ["SCOPE: part", f"PART: {part}"] if part else []
     lines += [f"PLAN: {plan}"] if plan else []
     lines += [f"WORKDIR: {workdir}"] if workdir else []
     lines += [f"DIFF: {diff}"] if diff else []
     lines += [f"FINDINGS: {findings}"] if findings else []
     return [user(start, "\n".join(lines)), assistant(end, text(reply), output=output)]
+
+
+def wrote_start(at: datetime, output: int = 1) -> dict:
+    """The reply that writes the start of a native session into the plan."""
+    line = f"Mode: native since {at:%Y-%m-%dT%H:%M:%SZ}"
+    call = {"type": "tool_use", "id": "w1", "name": "Edit", "input": {"new_string": line}}
+    return assistant(at, call, output=output)
 
 
 def write_session(

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from run_report.dispatch import DispatchBlock, Role
 from run_report.prices import Request, Tokens
-from run_report.run import Dispatch, Run
+from run_report.run import Dispatch, Mode, Run
 from run_report.timeline import Span
 
 
@@ -55,10 +55,12 @@ def make_run(
     windows: Sequence[Span] = (),
     main_requests: Sequence[Request] = (),
     waiting: Sequence[Span] = (),
+    mode: Mode = Mode.SUBAGENTS,
 ) -> Run:
     return Run(
         windows=tuple(windows) or (hours(9, 17),),
         dispatches=dispatches,
         main_requests=tuple(main_requests),
         waiting=tuple(waiting),
+        mode=mode,
     )

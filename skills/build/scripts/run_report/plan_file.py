@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from .records import NumbersNotAvailable
@@ -33,6 +33,11 @@ class PlanFile:
         starts = tuple(_start_time(line) for line in lines if line.startswith(_NATIVE_MODE))
         ticked = frozenset(match[1] for match in map(_TICKED.match, lines) if match)
         return cls(native_starts=starts, ticked_tasks=ticked)
+
+
+def native_start_line(start: datetime) -> str:
+    """The plan's line for this start, as a native session writes it."""
+    return f"{_NATIVE_MODE} since {start.astimezone(UTC):%Y-%m-%dT%H:%M:%SZ}"
 
 
 def _lines_outside_code(text: str) -> Iterator[str]:

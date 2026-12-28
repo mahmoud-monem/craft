@@ -1,12 +1,21 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum, auto
 
 from .dispatch import DispatchBlock
 from .prices import Request
 from .timeline import Span
 
 APPROVE = "approve"
+
+
+class Mode(Enum):
+    """Who built the tasks of a run: builders, its own sessions, or first one, then the other."""
+
+    SUBAGENTS = auto()
+    NATIVE = auto()
+    BOTH = auto()
 
 
 @dataclass(frozen=True)
@@ -23,6 +32,7 @@ class Run:
     dispatches: tuple[Dispatch, ...]
     main_requests: tuple[Request, ...]
     waiting: tuple[Span, ...]
+    mode: Mode
 
     @property
     def period(self) -> Span:
