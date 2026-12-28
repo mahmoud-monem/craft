@@ -15,6 +15,7 @@ Framework-independent testing practice: the TDD cycle, choosing cases, the shape
 - **TEST-4** Enumerate the cases of each behavior: happy path, boundaries, empty and null input, invalid input, each error path, each state transition (forbidden ones included), and concurrent calls when state is shared.
 - **TEST-5** Test both sides of every boundary: the limit and its neighbours (49.99, 50.00 and 50.01 for a threshold of 50). Developers are more likely to make errors at boundary values, and a mid-range value misses a misplaced boundary.
 - **TEST-6** For every fixed bug, first write a test that reproduces it and fails, then fix the code, and keep the test. When a broad test found the bug, reproduce it at the lowest level that shows it.
+- **TEST-23** Write a test only when a mistake in your code can make it fail. Leave out code that only forwards a call, what the framework or a library does, a constant's value, and exact wording: such a test fails only when somebody changes the code on purpose. Test the behavior that depends on the constant, and the type of an error instead of its text.
 
 ### Shape of a test
 
@@ -22,7 +23,7 @@ Framework-independent testing practice: the TDD cycle, choosing cases, the shape
 - **TEST-8** Test one behavior per test: when a test runs several scenarios in sequence, split it. A failure then names the broken behavior.
 - **TEST-9** Name a test for its scenario and expected outcome: `rejects_withdrawal_above_balance`, not `test_withdraw`. The list of test names should read as the unit's specification.
 - **TEST-10** Keep logic out of tests: no loops, conditionals or computed expected values; write literal inputs and outputs. For many cases, use a table of literal rows (a parameterized test).
-- **TEST-11** Assert the specific outcome: the exact value, the exact error type and the relevant message, not only "truthy", "not null" or "did not throw". A failing test should make its cause obvious.
+- **TEST-11** Assert the specific outcome: the exact value, the exact error type and the value its message has to name, not only "truthy", "not null" or "did not throw". A failing test should make its cause obvious.
 
 ### Scope and test doubles
 
@@ -31,6 +32,7 @@ Framework-independent testing practice: the TDD cycle, choosing cases, the shape
 - **TEST-14** Use the real dependency when it is fast, deterministic and simple to build; otherwise a fake; stub or mock only when neither fits. More than one or two mocks in one test signals over-mocking.
 - **TEST-15** Pick the double the test needs: dummy fills a parameter, stub returns canned answers, spy records calls, mock checks expected calls, fake is a light working implementation.
 - **TEST-16** Do not mock a type you do not own: use the real implementation or the vendor's fake. When neither works, wrap the type in an adapter you own, double the adapter, and test the adapter against the real service.
+- **TEST-24** Give a double every field of the real data, not only the ones this test reads: code that starts to read another field then meets a real value, not `undefined`. Build it with one helper that fills in the defaults.
 
 ### Determinism and independence
 
@@ -217,6 +219,8 @@ it("refuses to refund an order that is not paid", async () => {
 - TEST-17: the integration test of the clock adapter itself reads the real clock.
 - TEST-22: generated code, or glue code that integration tests already exercise: do not add unit tests only to raise the number.
 - TEST-22: a CI floor set at the current coverage, to catch untested new code (see `stacks/js-testing.md`), is a guard, not a target: keep it, and never meet it with tests that assert nothing.
+- TEST-23: the spec or a contract fixes the wording or the value, such as a legal sentence, an API error code or an exported default: assert it exactly.
+- TEST-24: the type itself makes the fields optional: leave out what the real source leaves out.
 
 ## Sources
 
@@ -239,7 +243,8 @@ it("refuses to refund an order that is not paid", async () => {
 - [Keep Tests Focused](https://testing.googleblog.com/2018/06/testing-on-toilet-keep-tests-focused.html), Ben Yu, Google Testing Blog. Supports TEST-8.
 - [Don't Overuse Mocks](https://testing.googleblog.com/2013/05/testing-on-toilet-dont-overuse-mocks.html), Andrew Trenk, Google Testing Blog. Supports TEST-14, TEST-21.
 - [Don't Mock Types You Don't Own](https://testing.googleblog.com/2020/07/testing-on-toilet-dont-mock-types-you.html), Stefan Kennedy and Andrew Trenk, Google Testing Blog: the real implementation first, then a fake ideally from the library owner, a wrapper only when neither exists. Supports TEST-16.
+- [Change-Detector Tests Considered Harmful](https://testing.googleblog.com/2015/01/testing-on-toilet-change-detector-tests.html), Alex Eagle, Google Testing Blog: a test that only mirrors the code fails on every intended change and finds no bug. Supports TEST-23.
 - [Testing Overview](https://abseil.io/resources/swe-book/html/ch11.html), Adam Bender, *Software Engineering at Google*: test scope, order independence, polling instead of sleep, coverage as a signal. Supports TEST-12, TEST-18, TEST-19, TEST-22.
 - [Unit Testing](https://abseil.io/resources/swe-book/html/ch12.html), Erik Kuefler, *Software Engineering at Google*: most unit tests need one "when" and one "then"; a multistep process may alternate them. Supports TEST-4, TEST-7, TEST-8, TEST-9, TEST-10, TEST-11, TEST-13.
-- [Test Doubles](https://abseil.io/resources/swe-book/html/ch13.html), Andrew Trenk and Dillon Bly, *Software Engineering at Google*: prefer realism, fakes over mocks, interaction tests for state-changing calls only. Supports TEST-14, TEST-15, TEST-21.
+- [Test Doubles](https://abseil.io/resources/swe-book/html/ch13.html), Andrew Trenk and Dillon Bly, *Software Engineering at Google*: prefer realism, fakes over mocks, interaction tests for state-changing calls only, and the fidelity of a double. Supports TEST-14, TEST-15, TEST-21, TEST-24.
 - [Certified Tester Foundation Level Syllabus v4.0.1](https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf), ISTQB, section 4.2.2: 3-value boundary value analysis tests each boundary and both neighbours, developers are more likely to make errors at boundary values, and the technique needs ordered partitions. Supports TEST-5.
