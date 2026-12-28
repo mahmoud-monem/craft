@@ -14,7 +14,7 @@ Do this once in a session, after the mode question and before the first task or 
 
 ## The task loop
 
-Read [builder.md](../briefs/builder.md) once. For each task, follow its "Before you write", "The loop" and "Rules" yourself, without its report and without its size limit: a native task is not split for its size. Where the brief reports `blocked` or `needs-decision`, do what sections 4 and 5 of phase 5 say for that case.
+Read [builder.md](../briefs/builder.md) once. For each task, follow its "Before you write", "The loop" and "Rules" yourself, without its report and without its size limit: a native task is not split for its size. Its REFS are the references the task names, `core.md` first. Where the brief reports `blocked` or `needs-decision`, do what sections 4 and 5 of phase 5 say for that case, and where they dispatch a builder, do that work yourself.
 
 Take the first unticked task, in plan order, once every earlier part with a review is `approved`.
 
@@ -63,7 +63,7 @@ A part gets two fix rounds. At `round 3`, stop and bring the open findings to th
 
 ## Change the mode
 
-- **To subagents.** First end the part in progress on the tasks built so far, and take it to `approved`. Then set each remaining `open` cell to `none`, commit, and go on with section 2 of phase 5.
+- **To subagents.** First end the part in progress on the tasks built so far, and take it to `approved`; a `none` part is left to the branch review. Then set each remaining `open` cell to `none`, commit, and go on with section 2 of phase 5.
 - **To native.** Do the steps of "Start". The review of a part covers only the tasks that native mode builds.
 
 ## After a compaction, or in a new session
