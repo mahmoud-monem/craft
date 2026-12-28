@@ -15,13 +15,14 @@ from .records import (
     blocks_of,
     has_known_shape,
     is_from_the_user,
+    is_reply,
     prompt_of,
     requests_of,
     time_of,
     verdict_of,
 )
 from .run import Dispatch, Mode, Run
-from .timeline import Span
+from .timeline import Span, Timeline
 
 _ASK_TOOL = "AskUserQuestion"
 
@@ -170,14 +171,8 @@ def _starts_by_session(
 
 def _time_of_last_reply(session_file: Path) -> datetime:
     """The earliest time there is for a session that holds no reply."""
-    return max(
-        (
-            time_of(record)
-            for record in _records(_read(session_file))
-            if record.get("type") == "assistant" and isinstance(record.get("timestamp"), str)
-        ),
-        default=datetime.min.replace(tzinfo=UTC),
-    )
+    replies = filter(is_reply, _records(_read(session_file)))
+    return max(_times_of(replies), default=datetime.min.replace(tzinfo=UTC))
 
 
 def _first_time_of(content: bytes, words: bytes) -> datetime | None:
@@ -185,10 +180,7 @@ def _first_time_of(content: bytes, words: bytes) -> datetime | None:
     if words not in content:
         return None
     holding = _records(b"\n".join(line for line in content.splitlines() if words in line))
-    return min(
-        (time_of(record) for record in holding if isinstance(record.get("timestamp"), str)),
-        default=None,
-    )
+    return min(_times_of(holding), default=None)
 
 
 def _session(
@@ -241,9 +233,7 @@ def _session_part(
     records = _records(_read(session.file))
     ticks = []
     if session.starts:
-        last_record = max(
-            time_of(record) for record in records if isinstance(record.get("timestamp"), str)
-        )
+        last_record = max(_times_of(records))
         written_by_then = [tick for tick in tick_times if tick <= last_record]
         ticks = _ticks_of(session.starts, stops, written_by_then)
     spans = [dispatch.span for dispatch in session.named.values()]
@@ -261,8 +251,21 @@ def _session_part(
         window,
         {**session.named, **inside},
         [record for record in records if _is_stamped_within(record, window)],
-        () if session.is_superseded_copy else tuple(_waiting(records, window)),
+        _counted_waits(session, records, window),
     )
+
+
+def _counted_waits(
+    session: _Session, records: Sequence[Record], window: Span
+) -> tuple[Span, ...]:
+    if session.is_superseded_copy:
+        return ()
+    waits = _waiting(records, window)
+    # A native session may hold the records of another one, up to where it was copied
+    # from it. A wait outside its own window would hide the work of that session.
+    if session.starts:
+        return Timeline(waits).within(window).spans
+    return tuple(waits)
 
 
 def _ticks_of(
@@ -382,6 +385,11 @@ def _records(content: bytes) -> list[Record]:
         if isinstance(record, dict):
             records.append(record)
     return records
+
+
+def _times_of(records: Iterable[Record]) -> Iterator[datetime]:
+    """The times of the records that say when they were written."""
+    return (time_of(record) for record in records if isinstance(record.get("timestamp"), str))
 
 
 def _check_shape(records: Sequence[Record]) -> None:

@@ -92,6 +92,14 @@ def is_from_the_user(record: Record) -> bool:
     return False
 
 
+def is_reply(record: Record) -> bool:
+    """Say whether a model wrote the record, and not Claude Code in its place."""
+    match record:
+        case {"type": "assistant", "message": {"model": model}}:
+            return model != _NOT_A_MODEL
+    return False
+
+
 def _words(blocks: list[object]) -> str:
     words = []
     for block in blocks:

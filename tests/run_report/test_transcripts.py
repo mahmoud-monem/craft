@@ -1052,6 +1052,17 @@ def test_start_belongs_to_the_copy_with_the_latest_reply_not_the_latest_record(t
     )
 
 
+def test_message_that_claude_code_made_up_does_not_give_a_copy_the_start(tmp_path):
+    begun = [wrote_start(moment(9))]
+    error = assistant(moment(17), text("API Error"), model="<synthetic>")
+    write_session(tmp_path, "s1", {}, records=[*begun, assistant(moment(16), output=2)])
+    write_session(tmp_path, "s2", {}, records=[*begun, assistant(moment(12), output=3), error])
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(16)])
+
+    assert [request.tokens.output for request in run.main_requests] == [1, 2]
+
+
 def test_copy_that_lost_the_start_adds_no_wait_although_it_holds_a_dispatch(tmp_path):
     review = {"a": reviewed_part("1", moment(10), moment(11))}
     begun = [wrote_start(moment(9)), turn_ended(moment(10, 30))]
@@ -1069,6 +1080,43 @@ def test_copy_that_lost_the_start_adds_no_wait_although_it_holds_a_dispatch(tmp_
     assert run.waiting == (Span(moment(10, 30), moment(10, 31)),)
 
 
+def test_copy_that_takes_a_later_start_counts_no_wait_from_before_it(tmp_path):
+    begun = [wrote_start(moment(9)), turn_ended(moment(11, 30))]
+    original = [*begun, went_on(moment(11, 31)), assistant(moment(16))]
+    fork = [
+        *begun,
+        went_on(moment(14)),
+        wrote_start(moment(14, 5)),
+        turn_ended(moment(14, 20)),
+        went_on(moment(14, 40)),
+        assistant(moment(15)),
+    ]
+    write_session(tmp_path, "s1", {}, records=original)
+    write_session(tmp_path, "s2", {}, records=fork)
+
+    run = run_of(tmp_path, starts=[moment(9), moment(14, 5)], ticks=[moment(13, 55), moment(15)])
+
+    assert run.windows == (Span(moment(9), moment(13, 55)), Span(moment(14, 5), moment(15)))
+    assert run.waiting == (
+        Span(moment(11, 30), moment(11, 31)),
+        Span(moment(14, 20), moment(14, 40)),
+    )
+
+
+def test_wait_of_a_native_session_counts_only_up_to_the_end_of_its_window(tmp_path):
+    write_session(
+        tmp_path,
+        "s1",
+        {},
+        records=[wrote_start(moment(9)), turn_ended(moment(10, 50)), went_on(moment(14))],
+    )
+    write_session(tmp_path, "s2", {}, records=[wrote_start(moment(12)), assistant(moment(14))])
+
+    run = run_of(tmp_path, starts=[moment(9), moment(12)], ticks=[moment(11), moment(13, 30)])
+
+    assert run.waiting == (Span(moment(10, 50), moment(11)),)
+
+
 def test_wait_of_a_subagent_session_stays_while_another_session_works(tmp_path):
     returned = user(moment(11), "go", origin={"kind": "human"})
     write_session(
@@ -1082,6 +1130,21 @@ def test_wait_of_a_subagent_session_stays_while_another_session_works(tmp_path):
     run = run_of(tmp_path)
 
     assert run.waiting == (Span(moment(10), moment(11)),)
+
+
+def test_wait_of_a_subagent_session_outside_its_window_is_kept(tmp_path):
+    returned = went_on(moment(11))
+    write_session(
+        tmp_path,
+        "s1",
+        {"a": dispatched(moment(9), moment(10))},
+        records=[turn_ended(moment(10, 30)), returned],
+    )
+    write_session(tmp_path, "s2", {"b": dispatched(moment(10, 15), moment(12))})
+
+    run = run_of(tmp_path)
+
+    assert run.waiting == (Span(moment(10, 30), moment(11)),)
 
 
 def test_run_with_a_native_start_and_no_builder_is_native(tmp_path):
