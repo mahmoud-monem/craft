@@ -71,6 +71,12 @@ run_numbers.py    RunNumbers + mode: Mode;  Tasks + reviewed: int, + parts: int 
                   reviews_by_unit(run) (replaces first_reviews)
 ```
 
+## Decisions taken
+Standing answer: on, 2026-12-28
+
+| Id | Task | Question | Choice and reason | Other options |
+|---|---|---|---|---|
+
 ## Tasks
 
 ### Task 1 — Read what the plan says about a run  `[ ]`
