@@ -124,7 +124,7 @@ Standing answer: on, 2026-12-28
 - References: core.md, testing.md, stacks/python.md
 - Complexity: complex. Depends on: Task 1, Task 2
 
-### Task 4 — Numbers of a native run  `[ ]`
+### Task 4 — Numbers of a native run  `[x]`
 - Goal: the calculation knows the mode, the ticked tasks, the parts and the lines in all.
 - Spec: R25, R26, R27, R28, R30, AC8, AC9
 - Size: ~290 lines
