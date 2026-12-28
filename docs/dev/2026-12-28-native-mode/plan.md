@@ -79,7 +79,7 @@ Standing answer: on, 2026-12-28
 
 ## Tasks
 
-### Task 1 — Read what the plan says about a run  `[ ]`
+### Task 1 — Read what the plan says about a run  `[x]`
 - Goal: the starts and the ticks of a run can be read from its plan and from git.
 - Spec: R9, R25, R28, R30
 - Size: ~190 lines
