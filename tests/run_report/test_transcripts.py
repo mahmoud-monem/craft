@@ -931,6 +931,34 @@ def test_tick_after_the_next_start_does_not_stretch_the_earlier_session(tmp_path
     assert run.windows == (Span(moment(9), moment(11)), Span(moment(12), moment(14)))
 
 
+def test_tick_at_the_last_record_of_a_session_belongs_to_it(tmp_path):
+    write_session(tmp_path, "s1", {}, records=[wrote_start(moment(9)), assistant(moment(12))])
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(11), moment(12)])
+
+    assert run.windows == (Span(moment(9), moment(12)),)
+
+
+def test_tick_at_the_next_start_belongs_to_the_earlier_session(tmp_path):
+    write_session(tmp_path, "s1", {}, records=[wrote_start(moment(9)), assistant(moment(17))])
+    write_session(tmp_path, "s2", {}, records=[wrote_start(moment(12)), assistant(moment(17))])
+
+    run = run_of(
+        tmp_path, starts=[moment(9), moment(12)], ticks=[moment(11), moment(12), moment(14)]
+    )
+
+    assert run.windows == (Span(moment(9), moment(12)), Span(moment(12), moment(14)))
+
+
+def test_tick_at_the_first_dispatch_of_another_session_belongs_to_the_earlier_one(tmp_path):
+    write_session(tmp_path, "s1", {}, records=[wrote_start(moment(9)), assistant(moment(17))])
+    write_session(tmp_path, "s2", {"a": dispatched(moment(13), moment(15))})
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(11), moment(13)])
+
+    assert run.windows == (Span(moment(9), moment(13)), Span(moment(13), moment(15)))
+
+
 def test_second_start_before_the_last_tick_of_a_session_keeps_its_later_ticks(tmp_path):
     write_session(
         tmp_path,
@@ -967,6 +995,16 @@ def test_copy_of_a_native_session_does_not_cut_its_ticks(tmp_path):
 
     assert Span(moment(9), moment(13)) in run.windows
     assert len(run.dispatches) == 1
+
+
+def test_fork_that_stopped_early_and_sorts_first_does_not_cut_the_ticks(tmp_path):
+    begun = [wrote_start(moment(9)), assistant(moment(10, 30))]
+    write_session(tmp_path, "s1-fork", {}, records=begun)
+    write_session(tmp_path, "s2-original", {}, records=[*begun, assistant(moment(17))])
+
+    run = run_of(tmp_path, starts=[moment(9)], ticks=[moment(9, 45), moment(16)])
+
+    assert run.windows == (Span(moment(9), moment(9, 45)), Span(moment(9), moment(16)))
 
 
 def test_run_with_a_native_start_and_no_builder_is_native(tmp_path):

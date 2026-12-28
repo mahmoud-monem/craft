@@ -130,10 +130,13 @@ def _session_parts(
 def _starts_by_session(
     session_files: Sequence[Path], native_starts: Sequence[datetime]
 ) -> dict[Path, list[datetime]]:
-    """Give each start to the session whose main transcript held its line first."""
+    """Give each start to the sessions whose main transcript held its line first.
+
+    A forked session copies the records of the original, so more than one may be first.
+    """
     if not native_starts:
         return {}
-    first_held: dict[datetime, tuple[datetime, Path]] = {}
+    held: dict[datetime, dict[Path, datetime]] = {}
     unread: list[NumbersNotAvailable] = []
     for session_file in session_files:
         try:
@@ -144,17 +147,20 @@ def _starts_by_session(
             continue
         for start in native_starts:
             held_at = _first_time_of(content, native_start_line(start).encode())
-            if held_at and (start not in first_held or held_at < first_held[start][0]):
-                first_held[start] = (held_at, session_file)
+            if held_at:
+                held.setdefault(start, {})[session_file] = held_at
     for start in native_starts:
-        if start not in first_held:
+        if start not in held:
             if unread:
                 raise unread[0]
             line = native_start_line(start)
             raise NumbersNotAvailable(f"no session holds the plan line: {line}")
     owned: dict[Path, list[datetime]] = {}
-    for start, (_, session_file) in first_held.items():
-        owned.setdefault(session_file, []).append(start)
+    for start, held_at in held.items():
+        first = min(held_at.values())
+        for session_file, at in held_at.items():
+            if at == first:
+                owned.setdefault(session_file, []).append(start)
     return owned
 
 

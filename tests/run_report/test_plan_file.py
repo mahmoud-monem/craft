@@ -49,6 +49,14 @@ def test_start_without_a_time_zone_leaves_the_numbers_unavailable(tmp_path):
         PlanFile.of(path)
 
 
+def test_start_in_another_time_zone_than_utc_leaves_the_numbers_unavailable(tmp_path):
+    path = plan_of(tmp_path, "Mode: native since 2026-12-28T11:15:00+02:00\n")
+
+    reason = r"not in the form .*: Mode: native since 2026-12-28T11:15:00\+02:00$"
+    with pytest.raises(NumbersNotAvailable, match=reason):
+        PlanFile.of(path)
+
+
 def test_mode_line_without_a_time_leaves_the_numbers_unavailable(tmp_path):
     path = plan_of(tmp_path, "Mode: native\n")
 

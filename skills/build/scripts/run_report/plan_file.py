@@ -60,11 +60,12 @@ def _start_time(line: str) -> datetime:
         at = datetime.fromisoformat(line.removeprefix(f"{_NATIVE_MODE} since ").rstrip())
     except ValueError as exc:
         raise _unreadable_start(line) from exc
-    # A time without a zone cannot be compared with those of the transcripts.
-    if at.tzinfo is None:
+    # The transcripts are searched for this very text, so no other form of the time will do.
+    if native_start_line(at) != line.rstrip():
         raise _unreadable_start(line)
     return at
 
 
 def _unreadable_start(line: str) -> NumbersNotAvailable:
-    return NumbersNotAvailable(f"cannot read the time in the plan line: {line}")
+    form = "YYYY-MM-DDTHH:MM:SSZ"
+    return NumbersNotAvailable(f"the time in the plan line is not in the form {form}: {line}")
