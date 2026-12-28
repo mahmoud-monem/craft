@@ -9,6 +9,7 @@ from checker.checks.release import ReleaseCheck
 from checker.repo import Repo
 from checker.set_version import main
 from checker.version_raise import problem_with
+from tests.checker.git import commit, git
 from tests.checker.tree import write_tree
 
 MANIFEST = ".claude-plugin/plugin.json"
@@ -22,13 +23,21 @@ def manifest(version: object) -> str:
 
 
 def contents(root: Path) -> dict[str, str]:
-    files = (path for path in root.rglob("*") if path.is_file())
-    return {path.relative_to(root).as_posix(): path.read_text(encoding="utf-8") for path in files}
+    files = [name for name in (MANIFEST, CHANGELOG) if (root / name).is_file()]
+    return {name: (root / name).read_text(encoding="utf-8") for name in files}
+
+
+def publish(files: dict[str, str]) -> None:
+    commit(files)
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
 
 
 @pytest.fixture
-def plugin(tmp_path):
-    write_tree(tmp_path, {MANIFEST: manifest("0.7.0"), CHANGELOG: f"# Changelog\n\n{OLD_ENTRIES}"})
+def plugin(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+    git("init", "-q", "-b", "main")
+    publish({MANIFEST: manifest("0.7.0"), CHANGELOG: f"# Changelog\n\n{OLD_ENTRIES}"})
     return tmp_path
 
 
@@ -87,7 +96,7 @@ def test_refused_version_changes_no_file(plugin, capsys, argv, reason):
 
 
 def test_raise_to_a_version_with_an_entry_changes_no_file(plugin, capsys):
-    write_tree(plugin, {MANIFEST: manifest("0.5.9"), CHANGELOG: "## 0.5.10 - 2026-12-28\n"})
+    publish({MANIFEST: manifest("0.5.9"), CHANGELOG: "## 0.5.10 - 2026-12-28\n"})
     before = contents(plugin)
 
     assert main([], plugin, TODAY) == 2
@@ -109,13 +118,12 @@ def test_missing_file_changes_no_file(plugin, capsys, missing):
     ("text", "reason"),
     [
         (manifest("0.7"), "error: version is not major.minor.patch: 0.7\n"),
-        ('{"name": "craft"}', "error: .claude-plugin/plugin.json has no version\n"),
-        ("[]", "error: .claude-plugin/plugin.json is not a JSON object\n"),
+        ('{"name": "craft"}', "error: origin/main has no version to raise\n"),
     ],
-    ids=["malformed version", "no version", "no object"],
+    ids=["malformed", "none"],
 )
-def test_manifest_without_a_version_to_raise_changes_no_file(plugin, capsys, text, reason):
-    write_tree(plugin, {MANIFEST: text})
+def test_base_without_a_version_to_raise_changes_no_file(plugin, capsys, text, reason):
+    publish({MANIFEST: text})
     before = contents(plugin)
 
     assert main([], plugin, TODAY) == 2
@@ -123,9 +131,82 @@ def test_manifest_without_a_version_to_raise_changes_no_file(plugin, capsys, tex
     assert contents(plugin) == before
 
 
+@pytest.mark.parametrize("argv", [[], ["1.0.0"]], ids=["raise", "by hand"])
+def test_manifest_that_is_no_object_changes_no_file(plugin, capsys, argv):
+    write_tree(plugin, {MANIFEST: "[]"})
+    before = contents(plugin)
+
+    assert main(argv, plugin, TODAY) == 2
+    assert capsys.readouterr().err == "error: .claude-plugin/plugin.json is not a JSON object\n"
+    assert contents(plugin) == before
+
+
+def test_checkout_without_the_base_changes_no_file(plugin, capsys):
+    git("update-ref", "-d", "refs/remotes/origin/main")
+    before = contents(plugin)
+
+    assert main([], plugin, TODAY) == 2
+    assert "origin/main" in capsys.readouterr().err
+    assert contents(plugin) == before
+
+
 @pytest.mark.parametrize("text", [manifest("0.7"), '{"name": "craft"}'], ids=["malformed", "none"])
 def test_version_set_by_hand_needs_no_valid_one_before_it(plugin, text):
-    write_tree(plugin, {MANIFEST: text})
+    publish({MANIFEST: text})
 
     assert main(["1.0.0"], plugin, TODAY) == 0
     assert contents(plugin)[MANIFEST] == manifest("1.0.0")
+
+
+def entry_with_text(root: Path, version: str) -> str:
+    heading = f"## {version} - 2027-01-02\n"
+    changelog = contents(root)[CHANGELOG]
+    return changelog.replace(heading, f"{heading}\n- New.\n")
+
+
+def write_only(files: dict[str, str]) -> None:
+    write_tree(Path.cwd(), files)
+
+
+@pytest.mark.parametrize("write", [write_only, commit], ids=["not committed", "committed"])
+def test_version_set_by_hand_after_a_raise_renames_the_entry(plugin, write):
+    main([], plugin, TODAY)
+    write({CHANGELOG: entry_with_text(plugin, "0.7.1")})
+
+    assert main(["0.8.0"], plugin, TODAY) == 0
+    assert contents(plugin) == {
+        MANIFEST: manifest("0.8.0"),
+        CHANGELOG: (
+            "# Changelog\n\n## 0.8.0 - 2027-01-02\n\nVersion set by hand.\n\n- New.\n\n"
+            f"{OLD_ENTRIES}"
+        ),
+    }
+
+
+def test_raise_after_a_version_set_by_hand_goes_back_to_one_step(plugin):
+    main(["0.8.0"], plugin, TODAY)
+
+    assert main([], plugin, TODAY) == 0
+    assert contents(plugin) == {
+        MANIFEST: manifest("0.7.1"),
+        CHANGELOG: f"# Changelog\n\n## 0.7.1 - 2027-01-02\n\n{OLD_ENTRIES}",
+    }
+
+
+def test_second_raise_stays_at_one_step(plugin):
+    main([], plugin, TODAY)
+    write_tree(plugin, {CHANGELOG: entry_with_text(plugin, "0.7.1")})
+    before = contents(plugin)
+
+    assert main([], plugin, TODAY) == 0
+    assert contents(plugin) == before
+
+
+def test_version_of_another_unreleased_entry_changes_no_file(plugin, capsys):
+    unreleased = "## 0.9.0 - 2026-12-30\n\n## 0.8.0 - 2026-12-29\n\n"
+    write_tree(plugin, {CHANGELOG: f"{unreleased}{OLD_ENTRIES}"})
+    before = contents(plugin)
+
+    assert main(["0.8.0"], plugin, TODAY) == 2
+    assert capsys.readouterr().err == "error: CHANGELOG.md already has an entry for 0.8.0\n"
+    assert contents(plugin) == before

@@ -14,7 +14,7 @@ uv run pytest -q
 uv run python -m checker .
 uv run python -m checker.version_raise origin/main
 uvx ruff check checker tests skills/build/scripts
-uv run python -m checker.set_version   # writes files: once in a pull request that changes the plugin
+uv run python -m checker.set_version   # writes files, in a pull request that changes the plugin
 ```
 
 ## Rules that are easy to break

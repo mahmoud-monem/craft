@@ -1,11 +1,10 @@
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
 
 from checker.version_raise import main, problem_with
-from tests.checker.tree import write_tree
+from tests.checker.git import commit, git
 
 MANIFEST = ".claude-plugin/plugin.json"
 SKILL = "skills/build/SKILL.md"
@@ -102,17 +101,6 @@ def repository(tmp_path, monkeypatch):
     commit({MANIFEST: manifest("1.5.0"), SKILL: "old\n", "README.md": "old\n"})
     git("switch", "-q", "-c", "feature")
     return tmp_path
-
-
-def git(*arguments: str) -> None:
-    identity = ["-c", "user.name=Test", "-c", "user.email=test@example.invalid"]
-    subprocess.run(["git", *identity, *arguments], check=True, capture_output=True)
-
-
-def commit(files: dict[str, str]) -> None:
-    write_tree(Path.cwd(), files)
-    git("add", "-A")
-    git("commit", "-q", "-m", "change")
 
 
 def manifest(version: str) -> str:

@@ -1,6 +1,9 @@
 """Raise the version of the plugin by one step, or set it by hand.
 
 Usage: python -m checker.set_version [<version>]
+
+The step starts from the version on origin/main. A second run on the same branch
+gives its changelog entry another version.
 """
 
 import sys
@@ -10,9 +13,11 @@ from pathlib import Path
 
 from checker.changelog import Changelog
 from checker.config import CHANGELOG_PATH, CLAUDE_MANIFEST_PATH
+from checker.git_checkout import GitCheckout, GitError
 from checker.manifest import parse_manifest, with_version, written_version
 from checker.version import Version
 
+BASE = "origin/main"
 EXIT_DONE = 0
 EXIT_FAILED = 2
 
@@ -27,7 +32,7 @@ def main(argv: Sequence[str], root: Path, today: date) -> int:
         return EXIT_FAILED
     try:
         version = _set_version(argv[0] if argv else None, root, today)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, GitError) as error:
         print(f"error: {error}", file=sys.stderr)
         return EXIT_FAILED
     print(
@@ -39,24 +44,30 @@ def main(argv: Sequence[str], root: Path, today: date) -> int:
 
 def _set_version(by_hand: str | None, root: Path, today: date) -> Version:
     manifest_text = (root / CLAUDE_MANIFEST_PATH).read_text(encoding="utf-8")
-    changelog = Changelog.parse((root / CHANGELOG_PATH).read_text(encoding="utf-8"))
-    manifest = parse_manifest(manifest_text)
-    if manifest is None:
+    if parse_manifest(manifest_text) is None:
         raise VersionError(f"{CLAUDE_MANIFEST_PATH.as_posix()} is not a JSON object")
-    version = _next_version(manifest) if by_hand is None else _parse(by_hand)
-    if changelog.has(version):
+    changelog = Changelog.parse((root / CHANGELOG_PATH).read_text(encoding="utf-8"))
+    checkout = GitCheckout(root)
+    start = checkout.merge_base(BASE)
+    released = Changelog.parse(checkout.file_at(start, CHANGELOG_PATH) or "")
+    version = _next_version(checkout, start) if by_hand is None else _parse(by_hand)
+    renames = changelog.newest is not None and not released.has(changelog.newest.version)
+    others = changelog.entries[1:] if renames else changelog.entries
+    if any(entry.version == version for entry in others):
         raise VersionError(f"{CHANGELOG_PATH.as_posix()} already has an entry for {version}")
+    write_entry = changelog.with_newest_renumbered if renames else changelog.with_entry
+    new_changelog = write_entry(version, today, set_by_hand=by_hand is not None)
     new_manifest = with_version(manifest_text, version)
-    new_changelog = changelog.with_entry(version, today, set_by_hand=by_hand is not None)
     (root / CLAUDE_MANIFEST_PATH).write_text(new_manifest, encoding="utf-8")
     (root / CHANGELOG_PATH).write_text(new_changelog, encoding="utf-8")
     return version
 
 
-def _next_version(manifest: dict[str, object]) -> Version:
-    written = written_version(manifest)
+def _next_version(checkout: GitCheckout, start: str) -> Version:
+    manifest = parse_manifest(checkout.file_at(start, CLAUDE_MANIFEST_PATH) or "")
+    written = None if manifest is None else written_version(manifest)
     if written is None:
-        raise VersionError(f"{CLAUDE_MANIFEST_PATH.as_posix()} has no version")
+        raise VersionError(f"{BASE} has no version to raise")
     return _parse(written).next_patch()
 
 

@@ -39,11 +39,27 @@ class Changelog:
     def with_entry(self, version: Version, day: date, set_by_hand: bool) -> str:
         lines = self.text.split("\n")
         place = self.newest.line - 1 if self.newest else len(lines)
-        entry = [f"## {version} - {day.isoformat()}"]
-        if set_by_hand:
-            entry.append(SET_BY_HAND_LINE)
-        parts = ["\n".join(lines[:place]), *entry, "\n".join(lines[place:])]
-        return "\n\n".join(part.strip("\n") for part in parts if part.strip("\n")) + "\n"
+        return _joined(lines[:place], _entry_head(version, day, set_by_hand), lines[place:])
+
+    def with_newest_renumbered(self, version: Version, day: date, set_by_hand: bool) -> str:
+        """Return the text with another version for the newest entry, which must exist."""
+        newest = self.entries[0]
+        lines = self.text.split("\n")
+        below = lines[newest.line :]
+        if newest.set_by_hand:
+            del below[[line.strip() for line in below].index(SET_BY_HAND_LINE)]
+        head = _entry_head(version, day, set_by_hand)
+        return _joined(lines[: newest.line - 1], head, below)
+
+
+def _entry_head(version: Version, day: date, set_by_hand: bool) -> list[str]:
+    heading = f"## {version} - {day.isoformat()}"
+    return [heading, "", SET_BY_HAND_LINE] if set_by_hand else [heading]
+
+
+def _joined(*parts: list[str]) -> str:
+    texts = ["\n".join(part).strip("\n") for part in parts]
+    return "\n\n".join(text for text in texts if text) + "\n"
 
 
 def _entries_in(doc: MarkdownDoc) -> Iterator[Entry]:

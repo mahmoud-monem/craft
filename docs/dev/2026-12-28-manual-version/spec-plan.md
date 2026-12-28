@@ -19,6 +19,7 @@ R2 Any other version, higher or lower, passes only when the newest entry of the 
 R3 An unchanged version fails, even when its entry holds that line.
 R4 A version set by hand is the base of the next raise.
 R5 The command without an argument raises the last number by one. With a version as its argument it sets that version and writes the line of R2. Both write the manifest and add an entry with the date of today at the top of the changelog. The author writes the text of the entry.
+R9 The step of R5 starts from the version on `origin/main`, where the branch left it. When the newest entry is not there yet, the command gives that entry the new version and keeps its text, so that no entry stays behind for a version that was never released. Added after the branch review, by decision of the owner.
 R6 The command refuses a version that is not `major.minor.patch`, and one that already has an entry in the changelog. It then writes nothing.
 R7 A model sets a version by hand only when the owner asks for that number.
 R8 The entries 1.0.0 to 1.7.0 become 0.0.0 to 0.7.0, with a note at the top that they were published as 1.x. The entry 0.7.0 holds the line of R2.
@@ -28,6 +29,7 @@ AC2 From a base of 0.7.0, the check refuses 0.7.2, 0.8.0 and 0.6.0 without the l
 AC3 From a base of 0.7.0 whose entry holds the line, the check refuses a changed skill with the version 0.7.0.
 AC4 A refusal names the version that the check expects, and what to do.
 AC5 After the command, with or without an argument, `python -m checker .` finds nothing wrong with the version and the changelog.
+AC9 After 0.7.1 and then 0.8.0 on one branch, the changelog has one new entry, 0.8.0, with the text that 0.7.1 had. A second raise stays at 0.7.1.
 AC6 The command leaves both files as they were when it refuses, and says why.
 AC7 This branch passes `python -m checker.version_raise origin/main`, which has 1.7.0.
 AC8 No document says that an update arrives only when the version goes up.
@@ -46,6 +48,7 @@ AC8 No document says that an update arrives only when the version goes up.
      |        |     newest -> Entry | None                       |
      |        |     has(version) -> bool                         |
      |        |     with_entry(version, day, set_by_hand) -> str |
+     |        |     with_newest_renumbered(the same) -> str      |
      |        |        ^            | has many                    |
      |        |        | uses       v                             |
      |        |        |          Entry  [NEW]                   |
@@ -63,6 +66,7 @@ AC8 No document says that an update arrives only when the version goes up.
 - `Changelog` takes over the reading of entries that is private in `ReleaseCheck`, because three callers need it.
 - `Changelog` and `Entry` are immutable. Only `main` reads and writes files.
 - The folder and the date are parameters of `main` in `set_version.py`, so its tests need no fixed clock.
+- `GitCheckout` [NEW, `checker/git_checkout.py`], used by both commands: `merge_base(base)`, `changed_since(commit)`, `file_at(commit, path)`. It raises `GitError`. Added with R9.
 - Error handling: both texts are computed before the first write. `set_version` exits with 0, or with 2 and a message on stderr. `version_raise` keeps its codes 0, 1 and 2.
 - Rejected: a script that edits only the manifest, because `ReleaseCheck` then fails until the changelog matches.
 

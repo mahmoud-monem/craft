@@ -124,7 +124,8 @@ transcripts.py --> run.py --> run_numbers.py --> summary.py   what the user sees
 - Each check is a class with `run(repo) -> list[Violation]`. `checker/config.py` lists the checks with their settings, `runner.py` runs them, and `Repo` is the only access to files.
 - It checks what a script can decide: links, line budgets, frontmatter, rule numbers, the paths in the manifest, the two copies of the always-on text, paths of a home folder, and that the version has its entry in the changelog.
 - `checker/version_raise.py` is a command of its own, because it compares with the base branch. The other checks need only the files.
-- `checker/set_version.py` is the only part that writes: it raises or sets the version in the manifest and adds the entry to the changelog.
+- `checker/set_version.py` is the only part that writes: it raises or sets the version in the manifest and adds the entry to the changelog, or renumbers the entry that is not on `origin/main` yet.
+- Both commands read git through `checker/git_checkout.py`.
 - It cannot say what a model does with a rule. Trials in scratch repositories show that.
 
 ## Decisions and their reasons

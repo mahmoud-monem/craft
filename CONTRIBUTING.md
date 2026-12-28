@@ -67,7 +67,7 @@ uv run python -m checker.set_version         # raises the last number by one
 uv run python -m checker.set_version 0.8.0   # sets a version by hand
 ```
 
-Both write the manifest and put a new entry at the top of [CHANGELOG.md](CHANGELOG.md). Run the command once in a pull request, and write the text of the entry:
+Both write the manifest and put a new entry at the top of [CHANGELOG.md](CHANGELOG.md). The step starts from the version on `origin/main`. A second run in the same pull request gives your entry the other number and keeps its text. Write the text of the entry:
 
 ```markdown
 ## 0.7.1 - 2026-12-31
