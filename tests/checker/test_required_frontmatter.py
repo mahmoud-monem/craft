@@ -114,3 +114,10 @@ def test_missing_required_and_present_forbidden_key_are_both_reported(tmp_path):
         "frontmatter lacks name",
         "frontmatter must not set model",
     ]
+
+
+def test_forbidden_only_path_that_does_not_exist_is_skipped(tmp_path):
+    write_tree(tmp_path, {"README.md": "text\n"})
+    check = RequiredFrontmatterCheck({}, {Path(AGENT): ("model",)})
+
+    assert check.run(Repo(tmp_path)) == []

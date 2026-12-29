@@ -38,7 +38,7 @@ uv run pytest                                        # tests of the checker and 
 uv run python -m checker .                           # structure of the plugin's files
 uv run python -m checker.version_raise origin/main   # the version went up, if it has to
 uvx ruff check checker tests skills/build/scripts    # lint
-uvx complexipy checker tests --max-complexity-allowed 15  # cognitive complexity
+uvx complexipy checker tests skills/build/scripts --max-complexity-allowed 15  # cognitive complexity
 claude plugin validate .                             # Claude Code's own check of the manifest
 ```
 

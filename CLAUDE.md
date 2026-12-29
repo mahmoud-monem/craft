@@ -14,7 +14,7 @@ uv run pytest -q
 uv run python -m checker .
 uv run python -m checker.version_raise origin/main
 uvx ruff check checker tests skills/build/scripts
-uvx complexipy checker tests --max-complexity-allowed 15
+uvx complexipy checker tests skills/build/scripts --max-complexity-allowed 15
 ```
 
 ## Rules that are easy to break
