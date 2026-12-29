@@ -94,6 +94,8 @@ REQUIRED_FILES = [
     Path("skills/build/briefs/reviewer.md"),
     Path("skills/debug/SKILL.md"),
     Path("skills/debug/references/techniques.md"),
+    Path("skills/finish-development-branch/SKILL.md"),
+    Path("skills/finish-development-branch/briefs/branch-reviewer.md"),
     *ID_PREFIXES,
     Path("skills/scout/SKILL.md"),
     Path("skills/scout/brief.md"),
@@ -109,6 +111,8 @@ BUDGETS = [
     Budget("skills/build/references/**/*.md", 300),
     Budget("skills/debug/SKILL.md", 120),
     Budget("skills/debug/references/**/*.md", 300),
+    Budget("skills/finish-development-branch/SKILL.md", 120),
+    Budget("skills/finish-development-branch/briefs/*.md", 80),
     Budget("skills/scout/SKILL.md", 80),
     Budget("skills/scout/brief.md", 60),
 ]
