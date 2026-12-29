@@ -143,7 +143,7 @@ Mode: native since 2026-12-29T14:10:10Z
 - References: core.md.
 - Complexity: complex. Depends on: Task 1, Task 2.
 
-### Task 4 — Add forbidden-key support to `RequiredFrontmatterCheck` and update `debug` and `scout` skills  `[ ]`
+### Task 4 — Add forbidden-key support to `RequiredFrontmatterCheck` and update `debug` and `scout` skills  `[x]`
 - Goal: Extend `RequiredFrontmatterCheck` (TDD) to forbid specified frontmatter keys, and update `skills/debug/SKILL.md` and `skills/scout/SKILL.md` for opt-in triggers, inline harness actions, localized debug fixes, and automatic model+effort selection.
 - Spec: G1, G5, G6, R2, R3, R9, R11, R12, AC2, AC6, AC9.
 - Size: ~175 lines.
