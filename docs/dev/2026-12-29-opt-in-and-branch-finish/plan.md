@@ -37,7 +37,7 @@ claude plugin validate .
 
 | Id | Do this, and expect this | After task | Needs | Who | Result |
 |---|---|---|---|---|---|
-| RSC1 | In a scratch git repository outside this checkout, run `claude -p --plugin-dir <old/new> --model sonnet` on a 1-line rename request and on a multi-component feature request; confirm the new plugin handles the 1-line edit directly and loads `craft:build` for the large request, and record before/after results in the commit message. | Task 5 | Claude Code CLI auth | craft | open |
+| RSC1 | In a scratch git repository outside this checkout, run `claude -p --plugin-dir <old/new> --model sonnet` on a 1-line rename request and on a multi-component feature request; confirm the new plugin handles the 1-line edit directly and loads `craft:build` for the large request, and record before/after results in the commit message. | Task 5 | Claude Code CLI auth | craft | passed, 2026-12-29 |
 | RSC2 | In a scratch git repository with a planted concurrency or error-path bug on a branch, run `finish-development-branch`'s single branch reviewer (`branch-reviewer.md`) and compare against the old `reviewer.md` (`BUG_HUNT: no`); confirm the single reviewer finds and verifies the planted bug, and record before/after results in the commit message. | Task 1 | Claude Code CLI auth | craft | passed, 2026-12-29 |
 
 ## Code-level decisions
@@ -162,7 +162,7 @@ Mode: native since 2026-12-29T14:10:10Z
 - References: core.md, clean-code.md, pragmatic-engineering.md, testing.md, stacks/python.md.
 - Complexity: normal. Depends on: Task 1, Task 2.
 
-### Task 5 — Remove always-on layer, drop hardcoded agent model/effort, bump to `2.0.0`, and finalize `checker/`  `[ ]`
+### Task 5 — Remove always-on layer, drop hardcoded agent model/effort, bump to `2.0.0`, and finalize `checker/`  `[x]`
 - Goal: Delete `claude/output-styles/craft.md`, `rules/AGENTS.md`, `AlwaysOnParityCheck`, and its tests; remove `model`/`effort` from `claude/agents/*.md`; bump plugin to `2.0.0` with `CHANGELOG.md`; and enforce forbidden `model`/`effort` keys in `checker/config.py`.
 - Spec: G1, G5, R1, R10, AC1, AC6, AC9, AC10.
 - Size: ~210 lines.
