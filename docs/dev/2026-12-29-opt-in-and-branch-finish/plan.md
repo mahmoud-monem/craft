@@ -183,7 +183,7 @@ Mode: native since 2026-12-29T14:10:10Z
 - References: core.md, clean-code.md, testing.md, stacks/python.md.
 - Complexity: normal. Depends on: Task 3, Task 4.
 
-### Task 6 — Update repository documentation (`README.md`, `docs/ARCHITECTURE.md`, `CLAUDE.md`, `CONTRIBUTING.md`)  `[ ]`
+### Task 6 — Update repository documentation (`README.md`, `docs/ARCHITECTURE.md`, `CLAUDE.md`, `CONTRIBUTING.md`)  `[x]`
 - Goal: Align all user and contributor documentation with v2.0.0 in ASD-STE100.
 - Spec: G1, G2, G3, G4, G5, G6, AC1, AC5, AC9.
 - Size: ~210 lines.
