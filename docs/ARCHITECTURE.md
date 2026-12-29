@@ -132,7 +132,7 @@ transcripts.py --> run.py --> run_numbers.py --> summary.py   formatted report
 | Plans describe the design, with code only for tricky parts | Avoids writing the implementation twice |
 | A new session after a plan | The planning session is large, and each turn pays for all of it again |
 | One unified build flow without tiers or standing answer | Once small edits stay outside craft, one clear flow removes redundant gates and prompts |
-| Mandatory plan review before approval | About half of the serious findings in measured runs came from gaps in the plan; checking writers, callers, error paths, and wiring catches them before coding starts |
+| Mandatory plan review before approval | About half of the serious findings in measured runs came from plan gaps. Checking writers, callers, error paths, and wiring catches them before coding starts |
 | Single comprehensive branch reviewer in `finish-development-branch` | Replaces two parallel reviewers (`craft:reviewer` + built-in `code-review`), cuts latency, and combines adversarial bug hunting with spec and rule checks |
 | No hardcoded `model` or `effort` in `claude/agents/*.md` | Lets skills pick both per dispatch and lets branch review inherit non-Claude session models cleanly |
 | Combined post-review fix round for recorded minors | Eliminates a duplicate pre-review minor-fix builder pass |

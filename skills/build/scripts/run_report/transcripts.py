@@ -374,7 +374,7 @@ def _waiting(records: Sequence[Record], window: Span) -> Iterator[Span]:
             turn_ended = None  # the session works again
             _record_assistant_asks(record, asked)
         elif record["type"] == "user":
-            spans, turn_ended = _user_wait_spans(record, asked, turn_ended)
+            spans, turn_ended = _pop_user_wait_spans(record, asked, turn_ended)
             yield from spans
 
 
@@ -393,7 +393,7 @@ def _record_assistant_asks(record: Record, asked: dict[str, datetime]) -> None:
             asked[block["id"]] = time_of(record)
 
 
-def _user_wait_spans(
+def _pop_user_wait_spans(
     record: Record, asked: dict[str, datetime], turn_ended: datetime | None
 ) -> tuple[list[Span], datetime | None]:
     at = time_of(record)
