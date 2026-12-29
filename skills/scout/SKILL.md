@@ -1,11 +1,11 @@
 ---
 name: scout
-description: Dispatches read-only investigators to locate code or trace a flow across many files. Use when the location is unknown or the search is broad; not for a question one file answers. Picks the model by question difficulty and returns file and line facts with a short conclusion.
+description: Dispatches read-only investigators to locate code or trace a flow across many files. Use when the location is unknown or the search is broad across modules; search inline when one file or named symbol answers the question.
 ---
 
 # scout
 
-Find or trace code with read-only investigators, so the search stays out of the main context.
+Find or trace code with read-only investigators so broad searches stay out of the main context.
 
 ## 1. Search inline or dispatch
 
@@ -14,22 +14,24 @@ Search inline, with no scout, when the file or symbol is named, or when one sear
 Dispatch a scout when any of these holds:
 
 - the location is unknown;
-- the sweep is broad: every use, every caller, a whole folder to map;
-- the answer needs a flow followed across several files.
+- the sweep is broad: every use, every caller, or a whole folder to map;
+- the answer needs a flow traced across several files.
 
-## 2. Pick the model tier by the question
+## 2. Pick model and effort automatically
 
-| Tier | Question | Example |
-|---|---|---|
-| fast | Locate, list or map | "Where is the retry limit set, and what reads it?" |
-| balanced | Trace a flow or explain behavior across modules | "How does a request get from the controller to the queue?" |
-| strongest | Find a root cause or judge the architecture | "Why do two workers sometimes process the same job?" |
+Run `printenv CLAUDE_CODE_SUBAGENT_MODEL_FORCE CLAUDE_CODE_SUBAGENT_MODEL` once before dispatching. Pick the lowest tier that fits the question without asking:
 
-Pick the lowest tier that fits the question.
+| Tier | Model | Effort | Question | Example |
+|---|---|---|---|---|
+| fast | `haiku` | `low` | Locate, list, or map | "Where is the retry limit set, and what reads it?" |
+| balanced | `sonnet` | `medium` | Trace a flow across modules | "How does a request get from the controller to the queue?" |
+| strongest | `opus` | `high` | Find a root cause or judge architecture | "Why do two workers process the same job?" |
+
+When `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is `1`, omit `model` and still pass `effort`. On Antigravity, omit both. If a dispatch fails because its model does not exist, report the failing alias (or `CLAUDE_CODE_SUBAGENT_MODEL` when forced) and ask; never fall back silently.
 
 ## 3. Write the dispatch
 
-Dispatch a subagent in the scout role, at the model tier picked in section 2, with exactly this block. Paste nothing from files into it.
+Dispatch a scout at the chosen model and effort with exactly this block. Paste nothing from files into it.
 
 ```
 Read the BRIEF file first and follow it. If you cannot read it, reply `NO BRIEF: <reason>` and stop.
@@ -43,22 +45,25 @@ QUESTIONS:
 ```
 
 - The brief is [brief.md](brief.md). Pass its path; the scout reads it first.
-- One scout takes at most three questions, all about the same area and of the same tier. Other questions go to separate scouts.
-- KNOWN holds facts, not guesses. A guess goes into QUESTIONS as something to test, because a scout handed a conclusion tends to confirm it.
-- Ask for a fix proposal only when the user asked for one, and ask it as a question.
+- One scout takes at most three questions about the same area and tier; other questions go to separate scouts.
+- `KNOWN` holds facts, not guesses. Put guesses into `QUESTIONS` to test.
+- Ask for a fix proposal only when the user asked for one, as a question.
 
 ## 4. Fan out
 
-- Independent scouts go out together in one batch.
-- At most three scouts run at a time, unless the user asks for more. The rest go out as scouts return.
-- A question that needs another question's answer waits for it.
+- Dispatch independent scouts together in one batch, at most three at a time unless the user asks for more.
+- Questions that depend on another question's answer wait for it.
 
 ## 5. Use the report
 
 A scout returns rows of `path:line — fact`, then `CONCLUSION:` of at most five lines.
 
-- A row marked `(unverified)` is a lead, not a fact. Read the line yourself before relying on it.
-- Open a cited file only when the next step needs it.
-- Tell the user the conclusion and only the rows that matter to their question.
-- When prose replaces the rows or a question is left unanswered, dispatch once more, one tier higher if there is one, and name what is missing. A lead-in line or a line range is not a reason. After a second failure, search inline and tell the user.
-- A reply `NO BRIEF` means the scout could not read the plugin's files. Search inline, and tell the user that the permission settings block reads of the plugin folder (the README gives the rule that allows them).
+- Treat `(unverified)` rows as leads; read the line yourself before relying on them.
+- Open cited files only when the next step needs them.
+- Report the conclusion and only the rows that matter.
+- When prose replaces rows, a question is unanswered, or the reply is empty, dispatch once more (one tier higher if available) naming what is missing. After a second failure, search inline and tell the user.
+- On `NO BRIEF`, search inline and tell the user that settings block reads of the plugin folder (see README).
+
+## Harness actions
+
+- **Dispatch scout.** Claude Code: `Agent` tool with `subagent_type: craft:scout`, passing `model` and `effort` from section 2. Antigravity: `invoke_subagent` with type `research` (session model runs).
