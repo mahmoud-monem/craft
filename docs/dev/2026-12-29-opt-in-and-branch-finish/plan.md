@@ -104,7 +104,7 @@ Mode: native since 2026-12-29T14:10:10Z
 - References: core.md.
 - Complexity: complex. Depends on: none.
 
-### Task 2 — Unify `skills/build/SKILL.md`, harden planning/plan-review, and remove `small.md` and `standing-answer.md`  `[ ]`
+### Task 2 — Unify `skills/build/SKILL.md`, harden planning/plan-review, and remove `small.md` and `standing-answer.md`  `[x]`
 - Goal: Remove tier selection, `phases/small.md`, and `phases/standing-answer.md`, update `checker/config.py` for those removals, inline harness actions and non-git rules in `skills/build/SKILL.md`, and strengthen `4-plan.md` and `briefs/plan-reviewer.md` for first-pass implementation quality.
 - Spec: G1, G2, G4, R2, R3, R4, R5, R6, R7, R8, R9, R11, R12, R18, AC2, AC3, AC4, AC5.
 - Size: ~245 lines.
