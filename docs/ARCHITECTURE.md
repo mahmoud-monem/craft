@@ -64,7 +64,14 @@ A task or part gets at most two fix rounds; then craft stops and asks the user.
 - **Gates** pass only on explicit user approval. craft never merges.
 - **Plan review** runs once on every plan before approval, at `opus` / `high`, checking spec coverage, writers, callers, contracts, error and boundary paths, concurrency, and auth/config wiring.
 - **Execution** builds one task at a time in plan order. Subagent mode dispatches a fresh builder and reviewer per task. Native mode builds in the session and reviews each part (at most eight consecutive tasks of one repository). A one-part plan skips part review and uses the whole-branch review.
-- **Finish (`craft:finish-development-branch`)** runs full tests, lint, and type checks, dispatches one comprehensive branch reviewer (`effort: xhigh`, inheriting the session model or using `opus` when the session runs on Haiku/Sonnet), fixes worthy findings together with recorded minor findings in one fix round, runs at most one re-review if a blocker or major finding was fixed, runs open real-service checks, prints `run_report` when a plan exists, and opens a pull request after confirmation.
+- **Finish (`craft:finish-development-branch`)** runs these steps in order:
+  1. Run the full test suite, lint, and type check.
+  2. Dispatch one comprehensive branch reviewer at `effort: xhigh`, inheriting the session model (or using `opus` when the session runs on Haiku or Sonnet).
+  3. Fix worthy branch findings together with recorded minor findings in one fix round.
+  4. Run at most one re-review if a blocker or major finding was fixed.
+  5. Run open real-service checks when a plan exists.
+  6. Print `run_report` when a plan exists.
+  7. Ask before pushing and opening the pull request.
 - **Other skills:** `craft:debug` proves a root cause before fixing (applying localized fixes directly and handing off multi-component redesigns to `craft:build`). `craft:scout` dispatches read-only investigators at automatic `(model, effort)` tiers.
 
 ## Subagents
@@ -121,10 +128,13 @@ transcripts.py --> run.py --> run_numbers.py --> summary.py   formatted report
 | Decision | Reason |
 |---|---|
 | Opt-in skills with no always-on output style | Avoids overriding the host output style and keeps small edits out of heavy workflow ceremony |
+| One file per phase | A session loads only the phase it is in |
+| Plans describe the design, with code only for tricky parts | Avoids writing the implementation twice |
+| A new session after a plan | The planning session is large, and each turn pays for all of it again |
 | One unified build flow without tiers or standing answer | Once small edits stay outside craft, one clear flow removes redundant gates and prompts |
+| Mandatory plan review before approval | About half of the serious findings in measured runs came from gaps in the plan; checking writers, callers, error paths, and wiring catches them before coding starts |
 | Single comprehensive branch reviewer in `finish-development-branch` | Replaces two parallel reviewers (`craft:reviewer` + built-in `code-review`), cuts latency, and combines adversarial bug hunting with spec and rule checks |
 | No hardcoded `model` or `effort` in `claude/agents/*.md` | Lets skills pick both per dispatch and lets branch review inherit non-Claude session models cleanly |
 | Combined post-review fix round for recorded minors | Eliminates a duplicate pre-review minor-fix builder pass |
-| Mandatory plan review for first-pass completeness | Catches missing writers, callers, error paths, and wiring before coding starts |
 | Project rules win over bundled references | Lets craft serve repositories with established conventions |
 | Version bump on every plugin change | Ensures Claude Code updates installed copies after merge |

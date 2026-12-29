@@ -6,10 +6,10 @@ Versions before 1.5.0 had no number when they were merged. Their numbers were gi
 
 ## 2.0.0 - 2026-12-29
 
-- **Opt-in loading.** craft no longer installs a forced output style or always-on rules. Your agent chooses `craft:build` for substantial features and refactors, `craft:debug` for non-trivial bugs, `craft:scout` for broad searches, and `craft:finish-development-branch` to review and finish a branch, while handling small edits directly.
-- **One unified build flow.** Tier selection (`trivial`, `small`, `full`), the 300-line and 450-line task caps, and the standing-answer feature are removed. Every build run brainstorms, writes a spec, writes a complete plan scoped by responsibility, runs a stricter plan review for first-pass quality, executes, and hands off to finish.
-- **Single-reviewer `finish-development-branch` skill.** Whole-branch verification, review, and pull-request creation now live in a standalone skill with one comprehensive reviewer (adversarial bug hunting, self-verification, spec traceability, whole-branch coherence, and project conventions), replacing the two-reviewer setup and folding recorded minor findings into the single post-review fix round.
-- **Automatic model and effort selection.** Subagent models and reasoning effort are chosen automatically by role and complexity without a Phase 5 prompt, and agent files no longer hardcode `model` or `effort` so branch review inherits your session model.
+- **Opt-in loading.** craft no longer installs a forced output style or always-on rules. The agent loads `craft:build`, `craft:debug`, `craft:scout`, or `craft:finish-development-branch` only when needed, and handles small edits directly.
+- **One unified build flow.** This release removes tier selection, the 300-line and 450-line task caps, and the standing-answer feature. Every build run brainstorms, writes a spec and complete plan, runs a stricter plan review, executes, and hands off to finish.
+- **Single-reviewer `finish-development-branch` skill.** A new standalone skill owns whole-branch verification, review, and pull-request creation. One comprehensive reviewer replaces the two-reviewer setup, and recorded minor findings fold into the single post-review fix round.
+- **Automatic model and effort selection.** Skills choose subagent models and reasoning effort automatically without a Phase 5 prompt. Agent files no longer pin `model` or `effort`, so branch review can inherit your session model.
 
 ## 1.7.0 - 2026-12-28
 

@@ -50,7 +50,17 @@ Fix limits:
 
 ### Plan review
 
-Before you approve any plan, a fresh `opus` reviewer (`effort: high`) audits the plan against the real code. It checks spec coverage, data writers, callers, external contracts, error and boundary paths, concurrency and lifecycle, auth and config wiring, interactions, and facts. craft verifies each finding against the code, updates the plan, asks any question that changes the spec, and reports what changed before the gate.
+Before you approve any plan, a fresh `opus` reviewer (`effort: high`) audits the plan against the real code. It checks:
+
+- spec coverage;
+- data writers and direct callers;
+- external contracts;
+- error and boundary paths;
+- concurrency and lifecycle;
+- auth and config wiring;
+- interactions and stated facts.
+
+craft verifies each finding against the code, updates the plan, and asks any question that changes the spec. It then reports what changed before the gate.
 
 ### Whole-branch finish (`craft:finish-development-branch`)
 
@@ -96,7 +106,10 @@ Claude Code resolves each alias (`haiku`, `sonnet`, `opus`, `fable`) through env
 }
 ```
 
-The variables are `ANTHROPIC_DEFAULT_HAIKU_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_OPUS_MODEL`, and `ANTHROPIC_DEFAULT_FABLE_MODEL`. When a subagent omits `model` (as the branch reviewer does), it inherits your main session's model, including non-Claude models.
+The variables are `ANTHROPIC_DEFAULT_HAIKU_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_OPUS_MODEL`, and `ANTHROPIC_DEFAULT_FABLE_MODEL`. When a subagent omits `model` and `CLAUDE_CODE_SUBAGENT_MODEL` is unset, it inherits your main session's model, including non-Claude models. Two exceptions apply to the branch reviewer:
+
+- On a Haiku or Sonnet session, the branch reviewer passes `opus` explicitly.
+- When `CLAUDE_CODE_SUBAGENT_MODEL` is set without `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`, the branch reviewer passes the session model's alias (or `opus`) explicitly so `CLAUDE_CODE_SUBAGENT_MODEL` does not downgrade the review.
 
 To force every subagent onto one model, set:
 
@@ -119,7 +132,15 @@ The final report of a `craft:build` run prints run metrics via `skills/build/scr
 python3 skills/build/scripts/run_report <plan file>
 ```
 
-The report prints execution mode, wall/agent/asleep/waiting hours, list-price costs by role, task or part review counts, and added lines (excluding lock files, snapshots, generated files, fixtures, JSON, CSV, and SVG). Unknown values display as unknown, never zero. Each run appends or updates one sanitized line in `craft/runs.jsonl` inside your Claude config folder (no code, no paths, no conversation text, no network calls). Pass `--no-history` to skip updating that file.
+The report prints these metrics:
+
+- execution mode;
+- wall, agent, asleep, and waiting hours;
+- list-price costs by role;
+- task or part review counts;
+- added lines (excluding lock files, snapshots, generated files, fixtures, JSON, CSV, and SVG).
+
+Subagent-mode reports still print the count of tasks above 300 lines only so you can compare runs across versions. Unknown values display as unknown, never zero. Each run writes or updates one sanitized line in `craft/runs.jsonl` inside your Claude config folder. It stores no code, no paths, and no conversation text, and sends nothing over the network. Pass `--no-history` to skip updating that file.
 
 ## Skills
 
