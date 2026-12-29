@@ -38,7 +38,7 @@ claude plugin validate .
 | Id | Do this, and expect this | After task | Needs | Who | Result |
 |---|---|---|---|---|---|
 | RSC1 | In a scratch git repository outside this checkout, run `claude -p --plugin-dir <old/new> --model sonnet` on a 1-line rename request and on a multi-component feature request; confirm the new plugin handles the 1-line edit directly and loads `craft:build` for the large request, and record before/after results in the commit message. | Task 5 | Claude Code CLI auth | craft | open |
-| RSC2 | In a scratch git repository with a planted concurrency or error-path bug on a branch, run `finish-development-branch`'s single branch reviewer (`branch-reviewer.md`) and compare against the old `reviewer.md` (`BUG_HUNT: no`); confirm the single reviewer finds and verifies the planted bug, and record before/after results in the commit message. | Task 1 | Claude Code CLI auth | craft | open |
+| RSC2 | In a scratch git repository with a planted concurrency or error-path bug on a branch, run `finish-development-branch`'s single branch reviewer (`branch-reviewer.md`) and compare against the old `reviewer.md` (`BUG_HUNT: no`); confirm the single reviewer finds and verifies the planted bug, and record before/after results in the commit message. | Task 1 | Claude Code CLI auth | craft | passed, 2026-12-29 |
 
 ## Code-level decisions
 
@@ -80,7 +80,7 @@ Mode: native since 2026-12-29T14:10:10Z
 
 ## Tasks
 
-### Task 1 — Create standalone `finish-development-branch` skill and register it in `checker/`  `[ ]`
+### Task 1 — Create standalone `finish-development-branch` skill and register it in `checker/`  `[x]`
 - Goal: Add `skills/finish-development-branch/SKILL.md` and `skills/finish-development-branch/briefs/branch-reviewer.md` and register their required files and line budgets in `checker/`.
 - Spec: G3, G5, G6, R2, R3, R11, R12, R13, R14, R15, R17, R18, R19, AC2, AC7, AC10.
 - Size: ~215 lines.
