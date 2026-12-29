@@ -63,14 +63,12 @@ def test_builder_and_reviewer_files_must_run_at_high_effort(tmp_path):
 @pytest.mark.parametrize(
     "required_file",
     [
-        "skills/build/phases/standing-answer.md",
         "skills/build/phases/multi-repo.md",
         "skills/build/briefs/plan-reviewer.md",
         "skills/finish-development-branch/SKILL.md",
         "skills/finish-development-branch/briefs/branch-reviewer.md",
     ],
     ids=[
-        "standing-answer",
         "multi-repo",
         "plan-reviewer",
         "finish-skill",
@@ -78,7 +76,7 @@ def test_builder_and_reviewer_files_must_run_at_high_effort(tmp_path):
     ],
 )
 def test_plugin_without_a_required_skill_file_is_reported(tmp_path, required_file):
-    write_tree(tmp_path, {"skills/build/phases/small.md": "# Small tier\n"})
+    write_tree(tmp_path, {"skills/build/SKILL.md": "# build\n"})
 
     violations = run_checks(config.build_checks(), Repo(tmp_path))
 

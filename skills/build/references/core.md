@@ -1,6 +1,6 @@
 # Core rules
 
-Every builder and reviewer reads this page first, in every tier. Each line is the short form of a rule, and the ID in brackets names the full rule. The prefix names its file in this folder: CC `clean-code.md`, OOP `solid-oop.md`, ARCH `clean-architecture.md`, PAT `design-patterns.md`, PRAG `pragmatic-engineering.md`, TEST `testing.md`, BE `backend.md`, REST `rest-api.md`, GIT `git-github.md`. Open a file only when the task names it or a finding needs the full rule. Where the project's rule files or its established code differ from a rule, the project wins.
+Every builder and reviewer reads this page first. Each line is the short form of a rule, and the ID in brackets names the full rule. The prefix names its file in this folder: CC `clean-code.md`, OOP `solid-oop.md`, ARCH `clean-architecture.md`, PAT `design-patterns.md`, PRAG `pragmatic-engineering.md`, TEST `testing.md`, BE `backend.md`, REST `rest-api.md`, GIT `git-github.md`. Open a file only when the task names it or a finding needs the full rule. Where the project's rule files or its established code differ from a rule, the project wins.
 
 ## Scope and size
 
