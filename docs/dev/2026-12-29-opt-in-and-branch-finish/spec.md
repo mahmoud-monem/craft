@@ -1,6 +1,6 @@
 # Opt-in craft, tierless build, and single-reviewer branch finish
 
-Date: 2026-12-29. Branch: feat/opt-in-and-branch-finish. Status: draft.
+Date: 2026-12-29. Branch: feat/opt-in-and-branch-finish. Status: approved.
 
 ## Context
 
