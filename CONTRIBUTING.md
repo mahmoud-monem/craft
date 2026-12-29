@@ -38,6 +38,7 @@ uv run pytest                                        # tests of the checker and 
 uv run python -m checker .                           # structure of the plugin's files
 uv run python -m checker.version_raise origin/main   # the version went up by one, if it has to
 uvx ruff check checker tests skills/build/scripts    # lint
+uvx complexipy checker tests skills/build/scripts --max-complexity-allowed 15  # cognitive complexity
 claude plugin validate .                             # Claude Code's own check of the manifest
 ```
 
@@ -60,7 +61,7 @@ Run it on the old text and on the new one, and write both results into the commi
 
 The version is in `.claude-plugin/plugin.json` and nowhere else. On Claude Code an installed craft updates only when it changes, so a change that is merged under the old number reaches nobody there. On Antigravity an update is a `git pull`, which brings every change.
 
-A pull request that changes a file in `skills/`, `claude/`, `rules/`, `.claude-plugin/` or `.antigravity-plugin/` raises the last number by one, whatever the size of the change: 0.7.0, 0.7.1, 0.7.2.
+A pull request that changes a file in `skills/`, `claude/`, `.claude-plugin/`, or `.antigravity-plugin/` raises the last number by one, whatever the size of the change: 0.7.0, 0.7.1, 0.7.2.
 
 ```bash
 uv run python -m checker.set_version         # raises the last number by one

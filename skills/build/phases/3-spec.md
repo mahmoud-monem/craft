@@ -4,7 +4,7 @@ Write down what was agreed, on its own branch, so the plan and the review have o
 
 ## Steps
 
-1. Create the branch by the rule "Branch" in section 3 of the skill file: ask about the worktree first.
+1. Create the branch by the rule "Branch" in section 2 of the skill file: ask about the worktree first.
 2. Write `docs/dev/<YYYY-MM-DD>-<slug>/spec.md` with today's date, `Status: draft` and the template below. When the repository keeps its specs elsewhere, use that place.
 3. Self-check the spec:
    - every decision from discovery and from the design report is in it;

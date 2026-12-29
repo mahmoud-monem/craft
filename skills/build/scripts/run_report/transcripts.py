@@ -142,6 +142,14 @@ def _starts_by_session(
     """
     if not native_starts:
         return {}
+    held, unread = _collect_start_times(session_files, native_starts)
+    _require_all_starts(native_starts, held, unread)
+    return _assign_start_owners(held)
+
+
+def _collect_start_times(
+    session_files: Sequence[Path], native_starts: Sequence[datetime]
+) -> tuple[dict[datetime, dict[Path, datetime]], list[NumbersNotAvailable]]:
     held: dict[datetime, dict[Path, datetime]] = {}
     unread: list[NumbersNotAvailable] = []
     for session_file in session_files:
@@ -151,16 +159,39 @@ def _starts_by_session(
             # It matters only when no other transcript holds a start.
             unread.append(exc)
             continue
-        for start in native_starts:
-            held_at = _first_time_of(content, native_start_line(start).encode())
-            if held_at:
-                held.setdefault(start, {})[session_file] = held_at
+        _record_session_starts(session_file, content, native_starts, held)
+    return held, unread
+
+
+def _record_session_starts(
+    session_file: Path,
+    content: bytes,
+    native_starts: Sequence[datetime],
+    held: dict[datetime, dict[Path, datetime]],
+) -> None:
     for start in native_starts:
-        if start not in held:
-            if unread:
-                raise unread[0]
-            line = native_start_line(start)
-            raise NumbersNotAvailable(f"no session holds the plan line: {line}")
+        held_at = _first_time_of(content, native_start_line(start).encode())
+        if held_at:
+            held.setdefault(start, {})[session_file] = held_at
+
+
+def _require_all_starts(
+    native_starts: Sequence[datetime],
+    held: Mapping[datetime, Mapping[Path, datetime]],
+    unread: Sequence[NumbersNotAvailable],
+) -> None:
+    for start in native_starts:
+        if start in held:
+            continue
+        if unread:
+            raise unread[0]
+        line = native_start_line(start)
+        raise NumbersNotAvailable(f"no session holds the plan line: {line}")
+
+
+def _assign_start_owners(
+    held: Mapping[datetime, Mapping[Path, datetime]],
+) -> dict[Path, list[datetime]]:
     owned: dict[Path, list[datetime]] = {}
     for start, held_at in held.items():
         first = min(held_at.values())
@@ -334,29 +365,50 @@ def _waiting(records: Sequence[Record], window: Span) -> Iterator[Span]:
     asked: dict[str, datetime] = {}
     turn_ended: datetime | None = None
     for record in records:
-        # A record of another shape is left only outside the window, where it is not
-        # one of the run and is passed over, unless it may end a wait of the run.
         if not has_known_shape(record):
-            if _may_end_a_wait_of_the_run(record, (*asked.values(), turn_ended), window):
-                raise NumbersNotAvailable(UNKNOWN_FORMAT)
-        elif record.get("subtype") == "turn_duration":
+            _raise_if_wait_ended(record, (*asked.values(), turn_ended), window)
+            continue
+        if record.get("subtype") == "turn_duration":
             turn_ended = None if record.get("pendingBackgroundAgentCount") else time_of(record)
         elif record["type"] == "assistant":
             turn_ended = None  # the session works again
-            for block in blocks_of(record):
-                if block.get("type") == "tool_use" and block.get("name") == _ASK_TOOL:
-                    asked[block["id"]] = time_of(record)
+            _record_assistant_asks(record, asked)
         elif record["type"] == "user":
-            for block in blocks_of(record):
-                if block.get("type") == "tool_result" and block.get("tool_use_id") in asked:
-                    yield Span(asked.pop(block["tool_use_id"]), time_of(record))
-            # A record of neither kind, such as the summary of a compacted session, is
-            # not the user's and changes nothing.
-            origin = (record.get("origin") or {}).get("kind")
-            if turn_ended and origin == "human":
-                yield Span(turn_ended, time_of(record))
-            if origin in ("human", "task-notification"):
-                turn_ended = None
+            spans, turn_ended = _pop_user_wait_spans(record, asked, turn_ended)
+            yield from spans
+
+
+def _raise_if_wait_ended(
+    record: Record, open_since: Sequence[datetime | None], window: Span
+) -> None:
+    # A record of another shape is left only outside the window, where it is not
+    # one of the run and is passed over, unless it may end a wait of the run.
+    if _may_end_a_wait_of_the_run(record, open_since, window):
+        raise NumbersNotAvailable(UNKNOWN_FORMAT)
+
+
+def _record_assistant_asks(record: Record, asked: dict[str, datetime]) -> None:
+    for block in blocks_of(record):
+        if block.get("type") == "tool_use" and block.get("name") == _ASK_TOOL:
+            asked[block["id"]] = time_of(record)
+
+
+def _pop_user_wait_spans(
+    record: Record, asked: dict[str, datetime], turn_ended: datetime | None
+) -> tuple[list[Span], datetime | None]:
+    at = time_of(record)
+    spans = [
+        Span(asked.pop(block["tool_use_id"]), at)
+        for block in blocks_of(record)
+        if block.get("type") == "tool_result" and block.get("tool_use_id") in asked
+    ]
+    # A record of neither kind, such as the summary of a compacted session, is
+    # not the user's and changes nothing.
+    origin = (record.get("origin") or {}).get("kind")
+    if turn_ended and origin == "human":
+        spans.append(Span(turn_ended, at))
+    next_turn_ended = None if origin in ("human", "task-notification") else turn_ended
+    return spans, next_turn_ended
 
 
 def _may_end_a_wait_of_the_run(

@@ -4,6 +4,13 @@ What changed for people who use craft. The newest version comes first. [CONTRIBU
 
 The versions 0.0.0 to 0.7.0 were published as 1.0.0 to 1.7.0. Those before 0.5.0 had no number when they were merged and got one afterwards, in the order of the pull requests.
 
+## 0.7.1 - 2026-12-29
+
+- **Opt-in loading.** craft no longer installs a forced output style or always-on rules. The agent loads `craft:build`, `craft:debug`, `craft:scout`, or `craft:finish-development-branch` only when needed, and handles small edits directly.
+- **One unified build flow.** This release removes tier selection, the 300-line and 450-line task caps, and the standing-answer feature. Every build run brainstorms, writes a spec and complete plan, runs a stricter plan review, executes, and hands off to finish.
+- **Single-reviewer `finish-development-branch` skill.** A new standalone skill owns whole-branch verification, review, and pull-request creation. One comprehensive reviewer replaces the two-reviewer setup, and recorded minor findings fold into the single post-review fix round.
+- **Automatic model and effort selection.** Skills choose subagent models and reasoning effort automatically without a Phase 5 prompt. Agent files no longer pin `model` or `effort`, so branch review can inherit your session model.
+
 ## 0.7.0 - 2026-12-28
 
 Version set by hand.
