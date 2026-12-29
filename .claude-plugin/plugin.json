@@ -1,6 +1,6 @@
 {
   "name": "craft",
-  "version": "2.0.0",
+  "version": "0.7.1",
   "description": "An opt-in gated development workflow for substantial tasks and debugging: brainstorm, design, spec, plan, test-driven execution, and whole-branch review.",
   "author": {
     "name": "mahmoud-monem",

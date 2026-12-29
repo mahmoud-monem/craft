@@ -121,7 +121,10 @@ transcripts.py --> run.py --> run_numbers.py --> summary.py   formatted report
 
 - Each check implements `run(repo) -> list[Violation]`. `checker/config.py` configures all checks, `runner.py` executes them, and `Repo` mediates file reads.
 - Active checks cover required files, line budgets, skill frontmatter, standalone relative links, portable paths, reference shape, rule IDs, manifest paths, required and forbidden agent frontmatter (`model` and `effort` are forbidden in `claude/agents/*.md`), and changelog release parity.
-- `checker/version_raise.py` compares the branch against the base branch to verify the version increased when plugin files changed.
+- `checker/version_raise.py` compares the branch against the base branch to verify the version rose by one step when plugin files changed (or was explicitly set by hand).
+- `checker/set_version.py` is the only command that writes: it updates the manifest version and adds or renumbers the top changelog entry.
+- Both version commands read git through `checker/git_checkout.py`.
+- Static checks cannot predict how a model follows a rule; scratch-repository trials verify rule behavior.
 
 ## Decisions and their reasons
 
@@ -137,4 +140,5 @@ transcripts.py --> run.py --> run_numbers.py --> summary.py   formatted report
 | No hardcoded `model` or `effort` in `claude/agents/*.md` | Lets skills pick both per dispatch and lets branch review inherit non-Claude session models cleanly |
 | Combined post-review fix round for recorded minors | Eliminates a duplicate pre-review minor-fix builder pass |
 | Project rules win over bundled references | Lets craft serve repositories with established conventions |
-| Version bump on every plugin change | Ensures Claude Code updates installed copies after merge |
+| Version change on every plugin change | Ensures Claude Code updates installed copies after merge |
+| Each raise is one step of the last number, and any other version is set by hand | Removes guesswork about change size and records explicit owner jumps in the changelog |
