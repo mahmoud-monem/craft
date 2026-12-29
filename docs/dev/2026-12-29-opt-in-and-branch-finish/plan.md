@@ -1,6 +1,6 @@
 # Plan: Opt-in craft, tierless build, and single-reviewer branch finish
 
-Spec: docs/dev/2026-12-29-opt-in-and-branch-finish/spec.md. Status: draft. Plan review: 2026-12-29, 21 findings.
+Spec: docs/dev/2026-12-29-opt-in-and-branch-finish/spec.md. Status: approved. Plan review: 2026-12-29, 21 findings.
 
 ## Commands
 
