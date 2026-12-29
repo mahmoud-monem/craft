@@ -1,8 +1,6 @@
 ---
 name: reviewer
-description: Reviews a task, a part or a whole branch for the craft plugin, without changing anything. Dispatch it only through the craft:build skill, with that skill's dispatch block.
-model: sonnet
-effort: high
+description: Reviews a plan, task, part, or whole branch for the craft plugin, without changing anything. Dispatch it through craft:build or craft:finish-development-branch with that skill's dispatch block.
 tools: Read, Grep, Glob, Bash
 ---
 

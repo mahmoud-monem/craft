@@ -1,7 +1,6 @@
 ---
 name: scout
 description: Read-only code investigator of the craft plugin. Dispatch it only through the craft:scout skill, with that skill's dispatch block.
-model: haiku
 tools: Read, Grep, Glob
 omitClaudeMd: true
 maxTurns: 40

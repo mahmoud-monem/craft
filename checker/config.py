@@ -1,6 +1,5 @@
 from pathlib import Path
 
-from checker.checks.always_on_parity import AlwaysOnParityCheck
 from checker.checks.line_budget import Budget, LineBudgetCheck
 from checker.checks.links import LinkCheck
 from checker.checks.manifest_paths import ManifestPathsCheck
@@ -13,10 +12,8 @@ from checker.checks.rule_ids import RuleIdCheck
 from checker.checks.skill_frontmatter import SkillFrontmatterCheck
 from checker.runner import Check
 
-RULES_PATH = Path("rules/AGENTS.md")
-OUTPUT_STYLE_PATH = Path("claude/output-styles/craft.md")
 CLAUDE_MANIFEST_PATH = Path(".claude-plugin/plugin.json")
-CLAUDE_MANIFEST_PATH_KEYS = ("agents", "outputStyles")
+CLAUDE_MANIFEST_PATH_KEYS = ("agents",)
 CHANGELOG_PATH = Path("CHANGELOG.md")
 
 REFERENCES_FOLDER = Path("skills/build/references")
@@ -52,24 +49,21 @@ ANY_VALUE = None
 AGENT_FRONTMATTER: dict[str, str | None] = {
     "name": ANY_VALUE,
     "description": ANY_VALUE,
-    "model": ANY_VALUE,
     "tools": ANY_VALUE,
 }
-HIGH_EFFORT_AGENT_FRONTMATTER = {**AGENT_FRONTMATTER, "effort": "high"}
 REQUIRED_FRONTMATTER: dict[Path, dict[str, str | None]] = {
-    OUTPUT_STYLE_PATH: {
-        "name": ANY_VALUE,
-        "description": ANY_VALUE,
-        "keep-coding-instructions": "true",
-        "force-for-plugin": "true",
-    },
     Path("claude/agents/scout.md"): {
         **AGENT_FRONTMATTER,
         "omitClaudeMd": "true",
         "maxTurns": ANY_VALUE,
     },
-    Path("claude/agents/builder.md"): HIGH_EFFORT_AGENT_FRONTMATTER,
-    Path("claude/agents/reviewer.md"): HIGH_EFFORT_AGENT_FRONTMATTER,
+    Path("claude/agents/builder.md"): AGENT_FRONTMATTER,
+    Path("claude/agents/reviewer.md"): AGENT_FRONTMATTER,
+}
+FORBIDDEN_AGENT_FRONTMATTER: dict[Path, tuple[str, ...]] = {
+    Path("claude/agents/scout.md"): ("model", "effort"),
+    Path("claude/agents/builder.md"): ("model", "effort"),
+    Path("claude/agents/reviewer.md"): ("model", "effort"),
 }
 
 REQUIRED_FILES = [
@@ -77,7 +71,6 @@ REQUIRED_FILES = [
     CLAUDE_MANIFEST_PATH,
     Path(".claude-plugin/marketplace.json"),
     Path(".antigravity-plugin/plugin.json"),
-    RULES_PATH,
     Path("skills/build/SKILL.md"),
     Path("skills/build/phases/1-discovery.md"),
     Path("skills/build/phases/2-design.md"),
@@ -101,7 +94,6 @@ REQUIRED_FILES = [
 ]
 
 BUDGETS = [
-    Budget("rules/AGENTS.md", 40),
     Budget("skills/build/SKILL.md", 120),
     Budget("skills/build/phases/*.md", 120),
     Budget("skills/build/briefs/*.md", 60),
@@ -131,8 +123,7 @@ def build_checks() -> list[Check]:
         PortablePathCheck(),
         ReferenceShapeCheck(REFERENCES_GLOB, REFERENCE_SECTIONS, CORE_REFERENCE),
         RuleIdCheck(ID_PREFIXES, REFERENCES_GLOB),
-        AlwaysOnParityCheck(RULES_PATH, OUTPUT_STYLE_PATH),
         ManifestPathsCheck(CLAUDE_MANIFEST_PATH, CLAUDE_MANIFEST_PATH_KEYS),
-        RequiredFrontmatterCheck(REQUIRED_FRONTMATTER),
+        RequiredFrontmatterCheck(REQUIRED_FRONTMATTER, FORBIDDEN_AGENT_FRONTMATTER),
         ReleaseCheck(CLAUDE_MANIFEST_PATH, CHANGELOG_PATH),
     ]

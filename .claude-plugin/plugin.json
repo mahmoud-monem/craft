@@ -1,7 +1,7 @@
 {
   "name": "craft",
-  "version": "1.7.0",
-  "description": "A gated development workflow: brainstorm, design, spec, plan, test-driven execution and review, with terse output.",
+  "version": "2.0.0",
+  "description": "An opt-in gated development workflow for substantial tasks and debugging: brainstorm, design, spec, plan, test-driven execution, and whole-branch review.",
   "author": {
     "name": "mahmoud-monem",
     "url": "https://github.com/mahmoud-monem"
@@ -15,7 +15,6 @@
     "code-review",
     "clean-code"
   ],
-  "outputStyles": "./claude/output-styles/",
   "agents": [
     "./claude/agents/scout.md",
     "./claude/agents/builder.md",

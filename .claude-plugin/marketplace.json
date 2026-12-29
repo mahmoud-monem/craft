@@ -8,7 +8,7 @@
     {
       "name": "craft",
       "source": "./",
-      "description": "A gated development workflow: brainstorm, design, spec, plan, test-driven execution and review, with terse output."
+      "description": "An opt-in gated development workflow for substantial tasks and debugging: brainstorm, design, spec, plan, test-driven execution, and whole-branch review."
     }
   ]
 }

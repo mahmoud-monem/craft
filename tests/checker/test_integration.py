@@ -8,11 +8,10 @@ from checker.runner import run_checks
 from tests.checker.tree import write_tree
 
 PLUGIN_WITHOUT_README_AND_WITH_ONE_PROBLEM_OF_EACH_KIND = {
-    "rules/AGENTS.md": "line\n" * 41,
+    "skills/scout/brief.md": "line\n" * 61,
     "skills/build/SKILL.md": "---\nname: wrong\ndescription: Builds\n---\n[gone](gone.md)\n",
     "skills/scout/SKILL.md": "---\nname: scout\ndescription: Scouts\n---\ncd /Users/mo\n",
     "skills/build/references/clean-code.md": "## Rules\n- **CC-1** One.\n- **CC-1** Again.\n",
-    "claude/output-styles/craft.md": "different\n",
     ".claude-plugin/plugin.json": '{"agents": ["./claude/agents/gone.md"]}',
     "claude/agents/scout.md": "---\nname: scout\n---\n",
 }
@@ -25,26 +24,26 @@ def test_each_rule_reports_on_the_file_that_breaks_it(tmp_path):
 
     assert {(violation.path, violation.rule) for violation in violations} >= {
         (Path("README.md"), "required-files"),
-        (Path("rules/AGENTS.md"), "line-budget"),
+        (Path("skills/scout/brief.md"), "line-budget"),
         (Path("skills/build/SKILL.md"), "skill-frontmatter"),
         (Path("skills/build/SKILL.md"), "links"),
         (Path("skills/scout/SKILL.md"), "portable-paths"),
         (Path("skills/build/references/clean-code.md"), "reference-shape"),
         (Path("skills/build/references/clean-code.md"), "rule-ids"),
-        (Path("claude/output-styles/craft.md"), "always-on-parity"),
         (Path(".claude-plugin/plugin.json"), "manifest-paths"),
         (Path(".claude-plugin/plugin.json"), "release"),
         (Path("claude/agents/scout.md"), "required-frontmatter"),
     }
 
 
-def test_builder_and_reviewer_files_must_run_at_high_effort(tmp_path):
-    header = "---\nname: agent\ndescription: Works\nmodel: sonnet\ntools: Read\n"
+def test_agent_files_must_not_hardcode_model_or_effort(tmp_path):
+    base = "---\nname: agent\ndescription: Works\ntools: Read\n"
     write_tree(
         tmp_path,
         {
-            "claude/agents/builder.md": f"{header}---\n",
-            "claude/agents/reviewer.md": f"{header}effort: medium\n---\n",
+            "claude/agents/builder.md": f"{base}model: sonnet\n---\n",
+            "claude/agents/reviewer.md": f"{base}effort: high\n---\n",
+            "claude/agents/scout.md": f"{base}omitClaudeMd: true\nmaxTurns: 40\nmodel: haiku\n---\n",
         },
     )
 
@@ -55,8 +54,9 @@ def test_builder_and_reviewer_files_must_run_at_high_effort(tmp_path):
         for violation in violations
         if violation.rule == "required-frontmatter"
     ] == [
-        (Path("claude/agents/builder.md"), "frontmatter lacks effort"),
-        (Path("claude/agents/reviewer.md"), "frontmatter effort must be high, got medium"),
+        (Path("claude/agents/builder.md"), "frontmatter must not set model"),
+        (Path("claude/agents/reviewer.md"), "frontmatter must not set effort"),
+        (Path("claude/agents/scout.md"), "frontmatter must not set model"),
     ]
 
 
