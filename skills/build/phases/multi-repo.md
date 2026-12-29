@@ -37,7 +37,7 @@ In merge order: a repository comes after the ones it depends on. Checkouts are r
 - Each task belongs to one repository (`- Repo: <name>` after `- Goal:`), with paths relative to that repository's root.
 - Put tasks that provide a contract before tasks that consume it.
 - Each part in `## Parts` holds tasks of one repository only, starting a new part where the repository changes.
-- One plan review covers all repositories: `WORKDIR` is the home and `REPOS` names every other checkout. If the reviewer cannot read one, obtain access (section 4) and re-dispatch with `Plan review: open`. If the user declines access, write `Plan review: failed, <reason>` in the header, commit, and report at the gate.
+- One plan review covers all repositories: `WORKDIR` is the home and `REPOS` names every other checkout. If the reviewer cannot read one, obtain access (section 4) and re-dispatch the same block. Until every checkout was read, the header says `Plan review: open`. If the user declines access, write `Plan review: failed, <reason>` in the header, commit, and report at the gate.
 
 ## 4. Execute
 

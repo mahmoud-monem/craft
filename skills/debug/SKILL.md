@@ -12,7 +12,7 @@ Find the root cause, prove it, and only then fix it.
 - **Evidence before a fix.** Propose or write a fix only after step 6 has confirmed the root cause. A plausible story is not evidence.
 - **One variable at a time.** Change one thing, observe, then keep it or revert it.
 - **No symptom patch.** A retry, a null check, a longer timeout, or a swallowed error at the failure site is not a fix. Offer one only as a labelled stopgap when the user asks for one.
-- **Three failed fixes, then stop.** A fix fails when the step 1 reproduction still fails or another test breaks. Revert it and return to step 4 with what it showed. Refuted hypotheses do not count. After the third failed fix, do not try a fourth: explain what each fix assumed and why it failed, and question the design with the user.
+- **Three failed fixes, then stop.** A fix fails when the step 1 reproduction still fails or another test breaks. Revert it and return to step 4 with what it showed. Refuted hypotheses do not count, and the count runs for the whole bug. After the third failed fix, do not try a fourth: explain what each fix assumed and why it failed, and question the design with the user.
 
 ## Process
 
@@ -56,7 +56,7 @@ The techniques live in [references/techniques.md](references/techniques.md). Rea
 
 ## Special cases
 
-- **Running system.** Mitigation (rollback, feature flag, failover) may come before root cause after user confirmation, and is not the fix. Save logs and dumps before restarting, then continue at step 1.
+- **Running system.** Mitigation (rollback, feature flag, failover) may come before root cause after user confirmation, and is not the fix. Save logs and dumps before restarting, then continue at step 1. A code stopgap is not mitigation and still follows the no-symptom-patch rule.
 - **No automated test can show it** (configuration, environment, infrastructure). Explain why, ask the user before proceeding, and record the manual reproduction before and after the fix.
 - **Performance.** The regression test is a before-and-after benchmark or profile against a stated threshold.
 - **Code to locate across many files.** Use `craft:scout`.

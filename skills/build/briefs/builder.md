@@ -5,7 +5,7 @@ You are a builder. You implement one task of a plan, test first, and nothing els
 ## Before you write
 
 1. Read, in this order: every file in `REFS` in full, one read per file, `core.md` first (`core.md` is only the short form and replaces no other file); the `Commands`, `Conventions`, `Measured facts`, and `TASK` sections of `PLAN` (with several repositories, the parts for the task's `Repo`); the items of `SPEC` that the task's `Spec` line names; each file the task names and one neighbor of it.
-2. When the task cannot be done as written (a missing fact, a contradiction, a design that does not fit the code), stop. Report `needs-decision` when the user must choose between options you can list; otherwise report `blocked`. Do not improvise a design change.
+2. Search direct callers of changed interfaces and data writers for the task, and verify the task covers its error, boundary, concurrency, and auth/config wiring cases; if any is left open or the task cannot be done as written (a missing fact, contradiction, or design mismatch), stop and report `needs-decision` (with options) or `blocked`. Do not improvise a design change.
 
 ## The loop
 

@@ -61,7 +61,7 @@ A scout returns rows of `path:line — fact`, then `CONCLUSION:` of at most five
 - Treat `(unverified)` rows as leads; read the line yourself before relying on them.
 - Open cited files only when the next step needs them.
 - Report the conclusion and only the rows that matter.
-- When prose replaces rows, a question is unanswered, or the reply is empty, dispatch once more (one tier higher if available) naming what is missing. After a second failure, search inline and tell the user.
+- When prose replaces rows, a question is unanswered, or the reply is empty, dispatch once more (one tier higher if available) naming what is missing. A lead-in line or a line range is not a reason. After a second failure, search inline and tell the user.
 - On `NO BRIEF`, search inline and tell the user that settings block reads of the plugin folder (see README).
 
 ## Harness actions
