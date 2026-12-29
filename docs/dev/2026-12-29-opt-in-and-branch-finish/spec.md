@@ -49,13 +49,13 @@ R3 Each skill that dispatches subagents or asks questions carries its own concis
 
 R4 Remove tier selection (`trivial`, `small`, `full`), the trivial section of `skills/build/SKILL.md`, and `skills/build/phases/small.md`.
 R5 Every `craft:build` run follows one sequence: Discovery, Design (gate), Spec on a feature branch (gate), Plan and Plan Review (gate), Execute (mode gate), and Finish.
-R6 The plan scales its task count naturally to the complexity of the spec, from one task upward, and includes test code in each task size estimate.
+R6 The plan scales its task count naturally to the complexity of the spec, from one task upward. Tasks split by responsibility (one reviewable commit per responsibility), not by a 300-line or 450-line cap; remove the 300-line plan rule and the 450-line builder size cap.
 R7 Plan review runs on every plan before user approval. `skills/build/phases/4-plan.md` and `skills/build/briefs/plan-reviewer.md` require complete coverage so implementation succeeds on the first pass without post-implementation fix waves:
 
 - Every spec goal, rule, and acceptance criterion maps to concrete tasks and tests.
 - Every data writer, caller, and external contract is identified and covered or excluded with a reason.
 - Error paths, boundary inputs, concurrency or lifecycle races, and configuration or authorization wiring are explicit.
-- Task size estimates count both production code and test code so builders do not hit unexpected splits.
+- Tasks have clear single responsibilities with complete, concrete file paths, signatures, and test cases.
 
 R8 Remove the standing-answer feature completely, including `skills/build/phases/standing-answer.md` and all standing-answer prompts and references. When a builder needs a decision, a plan is wrong, or two fix rounds fail, craft stops and asks the user.
 R9 `craft:debug` handles localized fixes directly (steps 7 to 9) and hands off to `craft:build` only when the root cause needs a larger multi-component change, or returns the root cause to an active build task.
@@ -92,7 +92,7 @@ R15 `finish-development-branch` drops the separate pre-review minor-fix pass. Re
 
 ### Execution resilience and run-analysis improvements
 
-R16 Broaden native-mode recommendation in `skills/build/phases/5-execute.md`: recommend native mode when tasks build on each other, share files, or form a small or medium plan with few `complex` tasks, and note that native mode avoids the 450-line task split limit.
+R16 Broaden native-mode recommendation in `skills/build/phases/5-execute.md`: recommend native mode when tasks build on each other, share files, or form a small or medium plan with few `complex` tasks.
 R17 Add a recovery rule for empty or truncated subagent output (missing `STATUS:` or `VERDICT:`): retry once with the same dispatch block, then stop and report to the user.
 R18 Handle non-git directories cleanly in `build` and `finish-development-branch` by skipping branch creation, commit-range diffs, push, and pull-request steps while still reviewing changed files.
 R19 Suggest starting a fresh session after finishing a branch to prevent multi-spec context bloat.
@@ -181,7 +181,7 @@ Each skill folder stands alone and contains only relative links within its own d
 AC1 `.claude-plugin/plugin.json` has `version` `"2.0.0"` and no `outputStyles` key; `claude/output-styles/craft.md` and `rules/AGENTS.md` are absent; `CHANGELOG.md` has a `2.0.0` entry.
 AC2 All four skills (`build`, `debug`, `scout`, `finish-development-branch`) have valid single-line descriptions under 50 words expressing opt-in usage, and inline harness action mappings where needed.
 AC3 `skills/build/SKILL.md` has no tier choice or trivial flow, and `skills/build/phases/small.md` is absent.
-AC4 `skills/build/phases/4-plan.md` and `skills/build/briefs/plan-reviewer.md` check full spec coverage, writers, callers, contracts, error paths, edge cases, concurrency/lifecycle, auth/config wiring, and test-inclusive task sizing.
+AC4 `skills/build/phases/4-plan.md`, `skills/build/briefs/plan-reviewer.md`, and `skills/build/briefs/builder.md` enforce full first-pass coverage (writers, callers, contracts, error paths, edge cases, concurrency/lifecycle, auth/config wiring) and contain no 300-line or 450-line task size cap.
 AC5 `skills/build/phases/standing-answer.md` is absent and no active skill, phase, brief, checker config, or documentation file offers standing answer.
 AC6 `claude/agents/{builder,reviewer,scout}.md` do not pin a concrete `model` or `effort`; skills specify automatic model and effort selection with no Phase 5 model prompt.
 AC7 `skills/finish-development-branch/SKILL.md` and `skills/finish-development-branch/briefs/branch-reviewer.md` exist, keep all relative links inside their folder, use one single comprehensive reviewer (adversarial bug hunt, self-verification, spec traceability, whole-branch coherence, project rules/refs, no `docs/dev/` prose nits), fold recorded minors into the post-review fix round, and never invoke built-in `code-review`.
