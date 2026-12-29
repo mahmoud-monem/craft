@@ -76,6 +76,8 @@ classDiagram
 |---|---|---|---|
 | 1 | Task 1, Task 2, Task 3, Task 4, Task 5, Task 6 | Full opt-in v2.0.0 plugin with tierless build, standalone single-reviewer finish-development-branch, automatic model/effort selection, updated checker/tests, and updated docs | none |
 
+Mode: native since 2026-12-29T14:10:10Z
+
 ## Tasks
 
 ### Task 1 — Create standalone `finish-development-branch` skill and register it in `checker/`  `[ ]`
