@@ -124,7 +124,7 @@ Mode: native since 2026-12-29T14:10:10Z
 - References: core.md.
 - Complexity: complex. Depends on: Task 1.
 
-### Task 3 — Update execution, native, finish, multi-repo phases, and task/part reviewer brief  `[ ]`
+### Task 3 — Update execution, native, finish, multi-repo phases, and task/part reviewer brief  `[x]`
 - Goal: Automate model and effort selection in execution, remove standing answer and leftover tier wording, broaden native-mode recommendation, delegate Phase 6 to `finish-development-branch`, and scope `briefs/reviewer.md` to task and part reviews.
 - Spec: G3, G4, G5, G6, R4, R8, R11, R12, R13, R14, R15, R16, R17, R18, AC3, AC5, AC6, AC7, AC8.
 - Size: ~230 lines.
